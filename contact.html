@@ -1,0 +1,148 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Contact Atuseri's Nexus to discuss professional business support for your organisation.">
+  <meta name="theme-color" content="#17243A">
+  <title>Contact Us | Atuseri's Nexus</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container nav-wrap">
+    <a class="brand" href="index.html"><img src="assets/logo/header-logo.png" alt="Atuseri's Nexus logo"><span>ATUSERI'S <strong>NEXUS</strong></span></a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false"><span></span><span></span><span></span></button>
+    <nav class="main-nav" id="navMenu">
+      <a href="index.html">Home</a>
+      <a href="about.html">About</a>
+      <div class="nav-dropdown"><a href="services.html">Services <span class="chevron">⌄</span></a>
+        <div class="dropdown-menu">
+          <a href="services.html#customer-experience">Customer Experience</a>
+          <a href="services.html#email-management">Email Management</a>
+          <a href="services.html#admin-support">Administrative Support</a>
+          <a href="services.html#business-operations">Business Operations</a>
+        </div>
+      </div>
+      <a class="active" href="contact.html">Contact</a>
+      <a class="nav-whatsapp" href="https://wa.me/2348134606572" target="_blank" rel="noopener noreferrer">Chat on WhatsApp ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="page-hero contact-page-hero">
+    <div class="container">
+      <span class="eyebrow eyebrow-light">START A CONVERSATION</span>
+      <h1>Let's talk about <em>your business.</em></h1>
+      <p>Tell us where you need support. We'll work with you to understand your priorities and explore the right next step.</p>
+      <div class="breadcrumb"><a href="index.html">Home</a> <span> / </span> Contact</div>
+    </div>
+  </section>
+
+  <section class="section-pad">
+    <div class="container contact-page-grid">
+      <div class="contact-page-info">
+        <span class="eyebrow">WE'RE READY TO LISTEN</span>
+        <h2>Good conversations lead to <em>better operations.</em></h2>
+        <p>Whether you need ongoing business support or help with a specific project, tell us a little about what you have in mind.</p>
+
+        <div class="contact-method">
+          <span class="method-icon">◉</span>
+          <div><small>WHATSAPP / PHONE</small><a href="https://wa.me/2348134606572" target="_blank" rel="noopener noreferrer">+234 813 460 6572</a></div>
+        </div>
+
+        <div class="contact-method">
+          <span class="method-icon">◷</span>
+          <div><small>STANDARD SERVICE SCHEDULE</small><strong>Monday – Friday</strong><p>Service hours and response expectations are agreed during onboarding.</p></div>
+        </div>
+
+        <div class="contact-method">
+          <span class="method-icon">⌂</span>
+          <div><small>DELIVERY MODEL</small><strong>Remote-first support</strong><p>Supporting organisations across locations and time zones by agreement.</p></div>
+        </div>
+
+        <a class="contact-whatsapp-card" href="https://wa.me/2348134606572" target="_blank" rel="noopener noreferrer">
+          <span>Prefer WhatsApp?</span>
+          <strong>Start a conversation ↗</strong>
+        </a>
+      </div>
+
+      <form class="contact-form contact-page-form" id="enquiryForm">
+        <div class="form-heading">
+          <span>BUSINESS ENQUIRY</span>
+          <h2>Tell us what you need.</h2>
+          <p>Complete the details below and we'll review your enquiry.</p>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="clientName">Full name *</label>
+            <input id="clientName" name="clientName" type="text" placeholder="Your full name" autocomplete="name" required>
+          </div>
+          <div class="form-group">
+            <label for="businessName">Business name</label>
+            <input id="businessName" name="businessName" type="text" placeholder="Your organisation">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="clientEmail">Email address *</label>
+            <input id="clientEmail" name="clientEmail" type="email" placeholder="you@example.com" autocomplete="email" required>
+          </div>
+          <div class="form-group">
+            <label for="clientPhone">Phone number</label>
+            <input id="clientPhone" name="clientPhone" type="tel" placeholder="+234..." autocomplete="tel">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="service">Service of interest *</label>
+          <select id="service" name="service" required>
+            <option value="">Choose a service</option>
+            <option>Customer Experience Management</option>
+            <option>Email Management</option>
+            <option>Calendar & Appointment Management</option>
+            <option>Virtual Administrative Support</option>
+            <option>Business Data & Operations</option>
+            <option>One-off Project Support</option>
+            <option>Multiple Services</option>
+            <option>Not Sure Yet</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="message">How can we support you? *</label>
+          <textarea id="message" name="message" rows="5" placeholder="Tell us about your business and the support you need..." required></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-dark submit-btn" id="submitBtn">Submit enquiry <span>→</span></button>
+        <p id="formMessage" class="form-message" role="status" aria-live="polite"></p>
+        <p class="privacy-note">Your information will be handled with discretion and used to respond to your enquiry.</p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-main">
+    <div class="footer-brand"><a class="brand brand-footer" href="index.html"><img src="assets/logo/header-logo.png" alt=""><span>ATUSERI'S <strong>NEXUS</strong></span></a><p>Connected Business Operations.</p></div>
+    <div class="footer-column"><strong>EXPLORE</strong><a href="index.html">Home</a><a href="about.html">About us</a><a href="services.html">Our services</a></div>
+    <div class="footer-column"><strong>CONNECT</strong><a href="contact.html">Contact</a><a href="https://wa.me/2348134606572">WhatsApp ↗</a></div>
+    <div class="footer-contact"><strong>LET'S TALK</strong><a href="https://wa.me/2348134606572">+234 813 460 6572</a><small>Remote-first business support</small></div>
+  </div>
+  <div class="container footer-bottom"><p>© <span id="currentYear"></span> Atuseri's Nexus Business Solutions.</p><p>All rights reserved.</p></div>
+</footer>
+
+<a class="floating-whatsapp" href="https://wa.me/2348134606572" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp">◉</a>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase-config.js"></script>
+<script src="js/script.js"></script>
+</body>
+</html>
