@@ -4,55 +4,336 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Login | ATUSERI'S NEXUS</title>
-    <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/dashboard.css">
+    <meta name="theme-color" content="#17243A">
+
+    <title>Admin Login | Atuseri's Nexus</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Dedicated Admin Login Stylesheet -->
+    <link rel="stylesheet" href="css/admin-login.css">
 </head>
+
 <body>
 
-    <section class="admin-login">
-        <div class="admin-login-card">
+    <main class="login-layout">
 
-            <img src="assets/logo/header-logo.png"
-                 alt="Atuseri's Nexus Business Solutions">
+        <!-- LEFT BRAND SECTION -->
+        <section class="brand-panel">
 
-            <h1>Administrator Login</h1>
-            <p>Sign in to manage your business enquiries.</p>
-
-            <form id="adminLoginForm">
-
-                <div class="form-group">
-                    <label for="adminEmail">Email Address</label>
-                    <input
-                        type="email"
-                        id="adminEmail"
-                        placeholder="Enter your email"
-                        required
+            <div class="brand-header">
+                <a href="index.html" class="brand-logo">
+                    <img
+                        src="assets/logo/header-logo.png"
+                        alt="Atuseri's Nexus Business Solutions"
                     >
+                </a>
+
+                <span class="brand-category">
+                    BUSINESS SOLUTIONS
+                </span>
+            </div>
+
+
+            <div class="brand-main">
+
+                <span class="brand-eyebrow">
+                    CONNECTED BUSINESS OPERATIONS
+                </span>
+
+                <h1>
+                    Everything<br>
+                    connected.<br>
+                    <span>Business in control.</span>
+                </h1>
+
+                <p class="brand-description">
+                    A central workspace for managing enquiries,
+                    client relationships and business operations
+                    with clarity, confidence and professionalism.
+                </p>
+
+
+                <div class="brand-line"></div>
+
+
+                <div class="brand-features">
+
+                    <div class="brand-feature">
+                        <span>01</span>
+                        <p>Client management</p>
+                    </div>
+
+                    <div class="brand-feature">
+                        <span>02</span>
+                        <p>Business enquiries</p>
+                    </div>
+
+                    <div class="brand-feature">
+                        <span>03</span>
+                        <p>Operational oversight</p>
+                    </div>
+
                 </div>
 
-                <div class="form-group">
-                    <label for="adminPassword">Password</label>
-                    <input
-                        type="password"
-                        id="adminPassword"
-                        placeholder="Enter your password"
-                        required
-                    >
+            </div>
+
+
+            <div class="brand-footer">
+                <span>ATUSERI'S NEXUS</span>
+                <span>CONNECTED BUSINESS OPERATIONS</span>
+            </div>
+
+            <div class="brand-decoration decoration-one"></div>
+            <div class="brand-decoration decoration-two"></div>
+
+        </section>
+
+
+        <!-- RIGHT LOGIN SECTION -->
+        <section class="login-panel">
+
+            <div class="login-header">
+
+                <a href="index.html" class="back-link">
+                    <span>←</span>
+                    Back to website
+                </a>
+
+                <div class="portal-status">
+                    <span class="status-dot"></span>
+                    SECURE ADMIN PORTAL
                 </div>
 
-                <button type="submit">Sign In</button>
+            </div>
 
-                <p id="loginMessage"></p>
 
-            </form>
+            <div class="login-content">
 
-        </div>
-    </section>
+                <div class="login-icon">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                        aria-hidden="true"
+                    >
+                        <path
+                            d="M12 3L19 6V11C19 15.5 16.1 19.5 12 21C7.9 19.5 5 15.5 5 11V6L12 3Z"
+                            stroke="currentColor"
+                            stroke-width="1.6"
+                            stroke-linejoin="round"
+                        />
+                        <path
+                            d="M9 12L11 14L15 10"
+                            stroke="currentColor"
+                            stroke-width="1.6"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        />
+                    </svg>
+                </div>
 
+
+                <span class="login-eyebrow">
+                    ADMINISTRATOR ACCESS
+                </span>
+
+                <h2>Welcome back.</h2>
+
+                <p class="login-description">
+                    Sign in to access your business workspace
+                    and manage your operations.
+                </p>
+
+
+                <!-- KEEP EXISTING AUTHENTICATION FORM ID -->
+                <form id="adminLoginForm">
+
+                    <div class="login-field">
+
+                        <label for="adminEmail">
+                            Email address
+                        </label>
+
+                        <input
+                            type="email"
+                            id="adminEmail"
+                            placeholder="Enter your email address"
+                            autocomplete="username"
+                            required
+                        >
+
+                    </div>
+
+
+                    <div class="login-field">
+
+                        <label for="adminPassword">
+                            Password
+                        </label>
+
+                        <div class="password-wrapper">
+
+                            <input
+                                type="password"
+                                id="adminPassword"
+                                placeholder="Enter your password"
+                                autocomplete="current-password"
+                                required
+                            >
+
+                            <button
+                                type="button"
+                                id="togglePassword"
+                                class="password-toggle"
+                                aria-label="Show password"
+                                aria-pressed="false"
+                            >
+                                Show
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <button type="submit" class="login-button" id="loginButton">
+
+                        <span>Sign in to workspace</span>
+
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                            aria-hidden="true"
+                        >
+                            <path
+                                d="M5 12H19M19 12L12 5M19 12L12 19"
+                                stroke="currentColor"
+                                stroke-width="1.7"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            />
+                        </svg>
+
+                    </button>
+
+
+                    <!-- KEEP EXISTING AUTHENTICATION MESSAGE ID -->
+                    <p id="loginMessage" class="login-message"
+                       role="alert" aria-live="polite"></p>
+
+                </form>
+
+
+                <div class="login-security">
+
+                    <div class="security-icon">
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                            aria-hidden="true"
+                        >
+                            <rect
+                                x="5"
+                                y="10"
+                                width="14"
+                                height="11"
+                                rx="2"
+                                stroke="currentColor"
+                                stroke-width="1.6"
+                            />
+                            <path
+                                d="M8 10V7C8 4.8 9.8 3 12 3C14.2 3 16 4.8 16 7V10"
+                                stroke="currentColor"
+                                stroke-width="1.6"
+                                stroke-linecap="round"
+                            />
+                            <circle cx="12" cy="15" r="1.2" fill="currentColor"/>
+                        </svg>
+                    </div>
+
+                    <p>
+                        Your access is protected by secure authentication.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="login-footer">
+                <span>
+                    © <span id="loginYear"></span> Atuseri's Nexus
+                </span>
+
+                <span>PRIVATE ADMINISTRATOR ACCESS</span>
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- SUPABASE AUTHENTICATION: PRESERVED -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
     <script src="js/supabase-config.js"></script>
+
     <script src="js/admin.js"></script>
+
+
+    <!-- LOGIN PAGE VISUAL CONTROLS -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const passwordInput =
+                document.getElementById("adminPassword");
+
+            const togglePassword =
+                document.getElementById("togglePassword");
+
+            const yearElement =
+                document.getElementById("loginYear");
+
+            if (yearElement) {
+                yearElement.textContent = new Date().getFullYear();
+            }
+
+            if (passwordInput && togglePassword) {
+
+                togglePassword.addEventListener("click", function () {
+
+                    const passwordVisible =
+                        passwordInput.type === "text";
+
+                    passwordInput.type =
+                        passwordVisible ? "password" : "text";
+
+                    togglePassword.textContent =
+                        passwordVisible ? "Show" : "Hide";
+
+                    togglePassword.setAttribute(
+                        "aria-label",
+                        passwordVisible ? "Show password" : "Hide password"
+                    );
+
+                    togglePassword.setAttribute(
+                        "aria-pressed",
+                        String(!passwordVisible)
+                    );
+
+                });
+
+            }
+
+        });
+    </script>
 
 </body>
 </html>
