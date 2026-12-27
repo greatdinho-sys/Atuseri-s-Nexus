@@ -177,6 +177,13 @@
                     <strong id="conversionRate">0%</strong>
                     <small>Converted enquiries / total</small>
                 </article>
+
+                <article class="kpi-card">
+                    <div class="kpi-icon rose-icon"><i class="fa-solid fa-hourglass-end"></i></div>
+                    <div class="kpi-label">Overdue Responses</div>
+                    <strong id="overdueEnquiries">0</strong>
+                    <small>Enquiries awaiting a response</small>
+                </article>
             </div>
 
             <div class="overview-grid">
@@ -469,6 +476,31 @@
             <div class="client-message">
                 <small>Client message</small>
                 <p id="modalMessage"></p>
+            </div>
+
+            <!-- RESPONSE TIMELINE -->
+            <div class="response-timeline">
+                <div class="response-timeline-heading">
+                    <h3><i class="fa-solid fa-clock"></i> Response Timeline</h3>
+                    <span id="responseTimelineBadge" class="response-badge">Loading</span>
+                </div>
+
+                <div class="response-timeline-details">
+                    <div>
+                        <small>Response deadline</small>
+                        <strong id="responseDeadline">—</strong>
+                    </div>
+                    <div>
+                        <small>Response recorded</small>
+                        <strong id="responseRecorded">Not yet responded</strong>
+                    </div>
+                </div>
+
+                <p id="responseTimelineMessage">Response tracking will appear here.</p>
+
+                <button class="primary-button" id="markRespondedButton" type="button">
+                    <i class="fa-solid fa-check"></i> Mark as Responded
+                </button>
             </div>
 
             <div class="modal-status-area">

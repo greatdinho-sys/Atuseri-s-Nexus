@@ -1125,3 +1125,183 @@
         grid-row: 1;
     }
 }
+
+/* =========================================
+   RESPONSE TIMELINE AND SLA TRACKING
+========================================= */
+
+/* Overdue response KPI */
+.kpi-card:has(#overdueEnquiries) {
+    border-color: #F0D9D9;
+}
+
+.kpi-card:has(#overdueEnquiries) .kpi-icon {
+    background: #FBEAEA;
+    color: #B54747;
+}
+
+/* Timeline badges on enquiry cards */
+.response-list-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: fit-content;
+    max-width: 100%;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.response-within-window {
+    background: #E8EEF6;
+    color: #456486;
+}
+
+.response-due-soon {
+    background: #FFF2D9;
+    color: #946313;
+}
+
+.response-overdue {
+    background: #FBE8E8;
+    color: #B54747;
+}
+
+.response-responded {
+    background: #E5F2EC;
+    color: #347653;
+}
+
+/* Stack status and response timeline on enquiry cards */
+.enquiry-status-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 7px;
+}
+
+/* Recent enquiries layout */
+.dashboard-body .recent-status {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 7px;
+}
+
+.dashboard-body .recent-status .response-list-badge {
+    font-size: 9px;
+}
+
+/* Response timeline inside enquiry modal */
+.response-timeline {
+    margin-top: 23px;
+    padding: 19px;
+    border: 1px solid #E2E8F0;
+    border-radius: 11px;
+    background: #F7F9FC;
+}
+
+.response-timeline-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.response-timeline-heading h3 {
+    margin: 0;
+    font-size: 13px;
+    color: var(--navy);
+}
+
+.response-timeline-heading h3 i {
+    color: #52749B;
+    margin-right: 6px;
+}
+
+.response-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 11px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.response-timeline-details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+}
+
+.response-timeline-details > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.response-timeline-details small {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.response-timeline-details strong {
+    color: var(--navy);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+#responseTimelineMessage {
+    margin: 17px 0 13px;
+    color: #65748A;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+#markRespondedButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 39px;
+}
+
+#markRespondedButton:disabled {
+    background: #E5F2EC;
+    border-color: #D2E8DA;
+    color: #347653;
+    opacity: 1;
+    cursor: default;
+}
+
+/* Mobile adjustments */
+@media (max-width: 650px) {
+    .enquiry-status-stack {
+        align-items: flex-start;
+    }
+
+    .response-timeline {
+        padding: 15px;
+    }
+
+    .response-timeline-details {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .response-timeline-heading {
+        align-items: flex-start;
+    }
+
+    #markRespondedButton {
+        width: 100%;
+    }
+}
