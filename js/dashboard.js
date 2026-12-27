@@ -20,6 +20,11 @@ const statusColors = {
     "Closed": "#9B7180"
 };
 
+function on(id, event, handler) {
+    const element = $(id);
+    if (element) element.addEventListener(event, handler);
+}
+
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, character => ({
         "&": "&amp;",
@@ -32,16 +37,29 @@ function escapeHTML(value) {
 
 function formatDate(value) {
     if (!value) return "—";
-    return new Date(value).toLocaleDateString("en-GB", {
-        day: "2-digit", month: "short", year: "numeric"
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "—";
+
+    return date.toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
     });
 }
 
 function formatDateTime(value) {
     if (!value) return "—";
-    return new Date(value).toLocaleString("en-GB", {
-        day: "2-digit", month: "short", year: "numeric",
-        hour: "2-digit", minute: "2-digit"
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "—";
+
+    return date.toLocaleString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
     });
 }
 
@@ -125,6 +143,18 @@ function formatLagosDate(key) {
 }
 
 function getResponseTimeline(item) {
+    if (!item.created_at) {
+        return {
+            type: "within-window",
+            label: "Date unavailable",
+            message: "The enquiry submission date is unavailable.",
+            deadline: "—",
+            recorded: item.responded_at
+                ? formatDateTime(item.responded_at)
+                : "Not yet responded"
+        };
+    }
+
     const submitted = lagosDateParts(new Date(item.created_at));
 
     const submittedKey =
@@ -173,10 +203,12 @@ function getResponseTimeline(item) {
         };
     }
 
+    const remaining = Math.max(0, 3 - elapsed);
+
     return {
         type: "within-window",
         label: "Within window",
-        message: `Within the 3-5 business day response window. ${Math.max(0, 3 - elapsed)} business ${Math.max(0, 3 - elapsed) === 1 ? "day" : "days"} until the due-soon period.`,
+        message: `Within the 3-5 business day response window. ${remaining} business ${remaining === 1 ? "day" : "days"} until the due-soon period.`,
         deadline: formatLagosDate(deadlineKey),
         recorded: "Not yet responded"
     };
@@ -199,24 +231,33 @@ function localDateString(date = new Date()) {
 function initialiseDashboard() {
     const hour = new Date().getHours();
 
-    const greeting = hour < 12 ? "Good morning" :
-        hour < 17 ? "Good afternoon" : "Good evening";
+    const greeting = hour < 12
+        ? "Good morning"
+        : hour < 17
+            ? "Good afternoon"
+            : "Good evening";
 
-    $("welcomeGreeting").textContent = `${greeting}, ${ADMIN_NAME}!`;
+    if ($("welcomeGreeting")) {
+        $("welcomeGreeting").textContent = `${greeting}, ${ADMIN_NAME}!`;
+    }
 
-    $("currentDate").textContent = new Date().toLocaleDateString("en-GB", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric"
-    });
+    if ($("currentDate")) {
+        $("currentDate").textContent = new Date().toLocaleDateString("en-GB", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+        });
+    }
 
-    $("topbarDate").textContent = new Date().toLocaleDateString("en-GB", {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-        year: "numeric"
-    });
+    if ($("topbarDate")) {
+        $("topbarDate").textContent = new Date().toLocaleDateString("en-GB", {
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+            year: "numeric"
+        });
+    }
 }
 
 async function checkAdminAccess() {
@@ -239,18 +280,25 @@ async function checkAdminAccess() {
 function setConnection(connected) {
     const indicator = document.querySelector(".status-indicator");
 
-    indicator.classList.toggle("connected", connected);
+    if (indicator) {
+        indicator.classList.toggle("connected", connected);
+    }
 
-    $("connectionText").textContent = connected
-        ? "Connected to Supabase"
-        : "Connection issue";
+    if ($("connectionText")) {
+        $("connectionText").textContent = connected
+            ? "Connected to Supabase"
+            : "Connection issue";
+    }
 }
 
 async function loadEnquiries() {
-    $("refreshButton").disabled = true;
+    const refreshButton = $("refreshButton");
 
-    $("refreshButton").innerHTML =
-        '<i class="fa-solid fa-spinner fa-spin"></i> Refreshing';
+    if (refreshButton) {
+        refreshButton.disabled = true;
+        refreshButton.innerHTML =
+            '<i class="fa-solid fa-spinner fa-spin"></i> Refreshing';
+    }
 
     try {
         const { data, error } = await supabaseClient
@@ -278,10 +326,11 @@ async function loadEnquiries() {
         setConnection(false);
 
     } finally {
-        $("refreshButton").disabled = false;
-
-        $("refreshButton").innerHTML =
-            '<i class="fa-solid fa-rotate"></i> Refresh Data';
+        if (refreshButton) {
+            refreshButton.disabled = false;
+            refreshButton.innerHTML =
+                '<i class="fa-solid fa-rotate"></i> Refresh Data';
+        }
     }
 }
 
@@ -295,17 +344,24 @@ function updateDashboard() {
     const closed = countStatus("Closed");
     const pending = total - converted - closed;
 
-    $("totalEnquiries").textContent = total;
-    $("onboardedClients").textContent = converted;
-    $("pendingOnboarding").textContent = pending;
-    $("closedEnquiries").textContent = closed;
+    if ($("totalEnquiries")) $("totalEnquiries").textContent = total;
+    if ($("onboardedClients")) $("onboardedClients").textContent = converted;
+    if ($("pendingOnboarding")) $("pendingOnboarding").textContent = pending;
+    if ($("closedEnquiries")) $("closedEnquiries").textContent = closed;
 
-    $("conversionRate").textContent = total
-        ? `${Math.round(converted / total * 100)}%`
-        : "0%";
+    if ($("conversionRate")) {
+        $("conversionRate").textContent = total
+            ? `${Math.round(converted / total * 100)}%`
+            : "0%";
+    }
 
-    $("contactedEnquiries").textContent = countStatus("Contacted");
-    $("insightClosed").textContent = closed;
+    if ($("contactedEnquiries")) {
+        $("contactedEnquiries").textContent = countStatus("Contacted");
+    }
+
+    if ($("insightClosed")) {
+        $("insightClosed").textContent = closed;
+    }
 
     const now = new Date();
 
@@ -316,14 +372,17 @@ function updateDashboard() {
             date.getFullYear() === now.getFullYear();
     }).length;
 
-    $("thisMonthEnquiries").textContent = thisMonth;
+    if ($("thisMonthEnquiries")) {
+        $("thisMonthEnquiries").textContent = thisMonth;
+    }
 
     let average = 0;
 
     if (total) {
         const oldest = new Date(enquiries[enquiries.length - 1].created_at);
 
-        const months = Math.max(1,
+        const months = Math.max(
+            1,
             (now.getFullYear() - oldest.getFullYear()) * 12 +
             now.getMonth() - oldest.getMonth() + 1
         );
@@ -331,20 +390,31 @@ function updateDashboard() {
         average = (total / months).toFixed(1);
     }
 
-    $("averageEnquiries").textContent = average;
-    $("sidebarEnquiryCount").textContent = countStatus("New");
-    $("clientDirectoryCount").textContent = converted;
+    if ($("averageEnquiries")) $("averageEnquiries").textContent = average;
+    if ($("sidebarEnquiryCount")) {
+        $("sidebarEnquiryCount").textContent = countStatus("New");
+    }
 
-    $("clientServiceCount").textContent = new Set(
-        enquiries.filter(item => item.status === "Converted")
-            .map(item => item.service_required)
-    ).size;
+    if ($("clientDirectoryCount")) {
+        $("clientDirectoryCount").textContent = converted;
+    }
 
-    // Count enquiries that have passed the five-business-day response window.
-    $("overdueEnquiries").textContent = enquiries.filter(item =>
+    if ($("clientServiceCount")) {
+        $("clientServiceCount").textContent = new Set(
+            enquiries
+                .filter(item => item.status === "Converted")
+                .map(item => item.service_required)
+        ).size;
+    }
+
+    const overdue = enquiries.filter(item =>
         !item.responded_at &&
         getResponseTimeline(item).type === "overdue"
     ).length;
+
+    if ($("overdueEnquiries")) {
+        $("overdueEnquiries").textContent = overdue;
+    }
 }
 
 function statusBadge(status) {
@@ -353,9 +423,11 @@ function statusBadge(status) {
 
 function renderRecentEnquiries() {
     const container = $("recentEnquiriesList");
+    if (!container) return;
 
     if (!enquiries.length) {
-        container.innerHTML = '<p class="empty-state">No client enquiries yet. Website submissions will appear here.</p>';
+        container.innerHTML =
+            '<p class="empty-state">No client enquiries yet. Website submissions will appear here.</p>';
         return;
     }
 
@@ -390,8 +462,10 @@ function renderRecentEnquiries() {
 
 function renderEnquiries() {
     const container = $("enquiriesList");
-    const search = $("enquirySearch").value.trim().toLowerCase();
-    const status = $("statusFilter").value;
+    if (!container) return;
+
+    const search = $("enquirySearch")?.value.trim().toLowerCase() || "";
+    const status = $("statusFilter")?.value || "All";
 
     const filtered = enquiries.filter(item => {
         const text = [
@@ -407,11 +481,14 @@ function renderEnquiries() {
             (status === "All" || item.status === status);
     });
 
-    $("resultCount").textContent =
-        `${filtered.length} ${filtered.length === 1 ? "enquiry" : "enquiries"}`;
+    if ($("resultCount")) {
+        $("resultCount").textContent =
+            `${filtered.length} ${filtered.length === 1 ? "enquiry" : "enquiries"}`;
+    }
 
     if (!filtered.length) {
-        container.innerHTML = '<p class="empty-state">No enquiries match your search.</p>';
+        container.innerHTML =
+            '<p class="empty-state">No enquiries match your search.</p>';
         return;
     }
 
@@ -450,9 +527,12 @@ function renderEnquiries() {
 
 function renderClients() {
     const container = $("clientsList");
-    const search = $("clientSearch").value.trim().toLowerCase();
+    if (!container) return;
 
-    const clients = enquiries.filter(item => item.status === "Converted")
+    const search = $("clientSearch")?.value.trim().toLowerCase() || "";
+
+    const clients = enquiries
+        .filter(item => item.status === "Converted")
         .filter(item => [
             item.full_name,
             item.business_name,
@@ -462,7 +542,8 @@ function renderClients() {
         ].join(" ").toLowerCase().includes(search));
 
     if (!clients.length) {
-        container.innerHTML = '<p class="empty-state">No onboarded clients yet. When an enquiry is marked Converted, it will appear here.</p>';
+        container.innerHTML =
+            '<p class="empty-state">No onboarded clients yet. When an enquiry is marked Converted, it will appear here.</p>';
         return;
     }
 
@@ -489,57 +570,63 @@ function renderClients() {
 }
 
 function openEnquiryModal(id) {
-    const item = enquiries.find(enquiry => enquiry.id === id);
-
+    const item = enquiries.find(enquiry => String(enquiry.id) === String(id));
     if (!item) return;
 
     selectedEnquiry = item;
 
-    $("modalClientName").textContent = item.full_name || "Client Details";
-    $("modalBusinessName").textContent = item.business_name || "";
-    $("modalFullName").textContent = item.full_name || "—";
-    $("modalBusiness").textContent = item.business_name || "—";
-    $("modalEmail").textContent = item.email || "—";
-    $("modalPhone").textContent = item.phone || "—";
-    $("modalService").textContent = item.service_required || "—";
-    $("modalDate").textContent = formatDateTime(item.created_at);
-    $("modalMessage").textContent = item.message || "No message supplied.";
+    if ($("modalClientName")) $("modalClientName").textContent = item.full_name || "Client Details";
+    if ($("modalBusinessName")) $("modalBusinessName").textContent = item.business_name || "";
+    if ($("modalFullName")) $("modalFullName").textContent = item.full_name || "—";
+    if ($("modalBusiness")) $("modalBusiness").textContent = item.business_name || "—";
+    if ($("modalEmail")) $("modalEmail").textContent = item.email || "—";
+    if ($("modalPhone")) $("modalPhone").textContent = item.phone || "—";
+    if ($("modalService")) $("modalService").textContent = item.service_required || "—";
+    if ($("modalDate")) $("modalDate").textContent = formatDateTime(item.created_at);
+    if ($("modalMessage")) $("modalMessage").textContent = item.message || "No message supplied.";
 
-    $("modalStatus").value = item.status;
-    $("modalStatusMessage").textContent = "";
+    if ($("modalStatus")) $("modalStatus").value = item.status;
+    if ($("modalStatusMessage")) $("modalStatusMessage").textContent = "";
 
-    // Populate the response timeline.
     const timeline = getResponseTimeline(item);
-
     const timelineBadge = $("responseTimelineBadge");
 
-    timelineBadge.textContent = timeline.label;
-    timelineBadge.className = `response-badge response-${timeline.type}`;
+    if (timelineBadge) {
+        timelineBadge.textContent = timeline.label;
+        timelineBadge.className = `response-badge response-${timeline.type}`;
+    }
 
-    $("responseDeadline").textContent = timeline.deadline;
-    $("responseRecorded").textContent = timeline.recorded;
-    $("responseTimelineMessage").textContent = timeline.message;
+    if ($("responseDeadline")) {
+        $("responseDeadline").textContent = timeline.deadline;
+    }
+
+    if ($("responseRecorded")) {
+        $("responseRecorded").textContent = timeline.recorded;
+    }
+
+    if ($("responseTimelineMessage")) {
+        $("responseTimelineMessage").textContent = timeline.message;
+    }
 
     const respondedButton = $("markRespondedButton");
 
-    respondedButton.disabled = Boolean(item.responded_at);
+    if (respondedButton) {
+        respondedButton.disabled = Boolean(item.responded_at);
+        respondedButton.innerHTML = item.responded_at
+            ? '<i class="fa-solid fa-check"></i> Response Recorded'
+            : '<i class="fa-solid fa-check"></i> Mark as Responded';
+    }
 
-    respondedButton.innerHTML = item.responded_at
-        ? '<i class="fa-solid fa-check"></i> Response Recorded'
-        : '<i class="fa-solid fa-check"></i> Mark as Responded';
-
-    $("enquiryModal").hidden = false;
+    if ($("enquiryModal")) $("enquiryModal").hidden = false;
 
     document.body.classList.add("modal-open");
-
-    $("closeEnquiryModal").focus();
+    $("closeEnquiryModal")?.focus();
 }
 
 function closeEnquiryModal() {
-    $("enquiryModal").hidden = true;
+    if ($("enquiryModal")) $("enquiryModal").hidden = true;
 
     document.body.classList.remove("modal-open");
-
     selectedEnquiry = null;
 }
 
@@ -547,13 +634,15 @@ async function saveEnquiryStatus() {
     if (!selectedEnquiry) return;
 
     const id = selectedEnquiry.id;
-    const newStatus = $("modalStatus").value;
+    const newStatus = $("modalStatus")?.value;
     const button = $("saveModalStatus");
     const message = $("modalStatusMessage");
 
+    if (!button || !newStatus) return;
+
     button.disabled = true;
     button.textContent = "Saving...";
-    message.textContent = "";
+    if (message) message.textContent = "";
 
     try {
         const { error } = await supabaseClient
@@ -563,22 +652,26 @@ async function saveEnquiryStatus() {
 
         if (error) throw error;
 
-        message.style.color = "#43866A";
-        message.textContent = "Status updated successfully.";
+        if (message) {
+            message.style.color = "#43866A";
+            message.textContent = "Status updated successfully.";
+        }
 
         await loadEnquiries();
 
         selectedEnquiry = enquiries.find(item => item.id === id) || null;
 
-        if (selectedEnquiry) {
+        if (selectedEnquiry && $("modalStatus")) {
             $("modalStatus").value = selectedEnquiry.status;
         }
 
     } catch (error) {
         console.error(error);
 
-        message.style.color = "#B54747";
-        message.textContent = error.message || "Unable to update status.";
+        if (message) {
+            message.style.color = "#B54747";
+            message.textContent = error.message || "Unable to update status.";
+        }
 
     } finally {
         button.disabled = false;
@@ -586,13 +679,14 @@ async function saveEnquiryStatus() {
     }
 }
 
-// Record the actual response date separately from the enquiry status.
 async function markEnquiryResponded() {
     if (!selectedEnquiry || selectedEnquiry.responded_at) return;
 
     const id = selectedEnquiry.id;
     const button = $("markRespondedButton");
     const message = $("responseTimelineMessage");
+
+    if (!button) return;
 
     button.disabled = true;
     button.textContent = "Saving response...";
@@ -608,18 +702,17 @@ async function markEnquiryResponded() {
         if (error) throw error;
 
         await loadEnquiries();
-
-        // Refresh the open modal with the updated database record.
         openEnquiryModal(id);
 
     } catch (error) {
         console.error(error);
 
-        message.textContent =
-            error.message || "Unable to record the response. Please try again.";
+        if (message) {
+            message.textContent =
+                error.message || "Unable to record the response. Please try again.";
+        }
 
         button.disabled = false;
-
         button.innerHTML =
             '<i class="fa-solid fa-check"></i> Mark as Responded';
     }
@@ -633,8 +726,7 @@ function updateCharts() {
 
 function updateMonthlyChart() {
     const canvas = $("monthlyChart");
-
-    if (!canvas) return;
+    if (!canvas || typeof Chart === "undefined") return;
 
     const now = new Date();
     const labels = [];
@@ -656,9 +748,7 @@ function updateMonthlyChart() {
         }).length);
     }
 
-    if (monthlyChart) {
-        monthlyChart.destroy();
-    }
+    if (monthlyChart) monthlyChart.destroy();
 
     monthlyChart = new Chart(canvas, {
         type: "line",
@@ -679,16 +769,12 @@ function updateMonthlyChart() {
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-                legend: {
-                    display: false
-                }
+                legend: { display: false }
             },
             scales: {
                 y: {
                     beginAtZero: true,
-                    ticks: {
-                        precision: 0
-                    }
+                    ticks: { precision: 0 }
                 }
             }
         }
@@ -697,15 +783,12 @@ function updateMonthlyChart() {
 
 function updateStatusChart() {
     const canvas = $("statusChart");
-
-    if (!canvas) return;
+    if (!canvas || typeof Chart === "undefined") return;
 
     const labels = Object.keys(statusColors);
     const values = labels.map(status => countStatus(status));
 
-    if (statusChart) {
-        statusChart.destroy();
-    }
+    if (statusChart) statusChart.destroy();
 
     statusChart = new Chart(canvas, {
         type: "doughnut",
@@ -721,9 +804,7 @@ function updateStatusChart() {
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-                legend: {
-                    position: "bottom"
-                }
+                legend: { position: "bottom" }
             }
         }
     });
@@ -731,8 +812,7 @@ function updateStatusChart() {
 
 function updateServiceChart() {
     const canvas = $("serviceChart");
-
-    if (!canvas) return;
+    if (!canvas || typeof Chart === "undefined") return;
 
     const services = {};
 
@@ -741,9 +821,7 @@ function updateServiceChart() {
         services[service] = (services[service] || 0) + 1;
     });
 
-    if (serviceChart) {
-        serviceChart.destroy();
-    }
+    if (serviceChart) serviceChart.destroy();
 
     serviceChart = new Chart(canvas, {
         type: "bar",
@@ -760,16 +838,12 @@ function updateServiceChart() {
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-                legend: {
-                    display: false
-                }
+                legend: { display: false }
             },
             scales: {
                 y: {
                     beginAtZero: true,
-                    ticks: {
-                        precision: 0
-                    }
+                    ticks: { precision: 0 }
                 }
             }
         }
@@ -777,8 +851,8 @@ function updateServiceChart() {
 }
 
 function renderJourney() {
-    const container = $("journeyList");
-
+    // The HTML container is journeyPipeline.
+    const container = $("journeyPipeline");
     if (!container) return;
 
     const stages = [
@@ -799,7 +873,6 @@ function renderJourney() {
 
 function renderServiceBreakdown() {
     const container = $("serviceBreakdown");
-
     if (!container) return;
 
     const services = {};
@@ -827,38 +900,35 @@ function renderServiceBreakdown() {
 }
 
 function openSection(section) {
+    const allowedSections = [
+        "overview",
+        "enquiries",
+        "clients",
+        "insights",
+        "tasks",
+        "settings"
+    ];
+
+    if (!allowedSections.includes(section)) return;
+
+    // HTML uses the section IDs directly and active-section as the active class.
     document.querySelectorAll(".dashboard-section").forEach(element => {
-        element.classList.remove("active");
+        element.classList.toggle("active-section", element.id === section);
     });
 
     document.querySelectorAll(".sidebar-link[data-section]").forEach(link => {
-        link.classList.toggle(
-            "active",
-            link.dataset.section === section
-        );
+        link.classList.toggle("active", link.dataset.section === section);
     });
 
-    const target = $(`${section}Section`);
+    history.replaceState(null, "", `#${section}`);
 
-    if (target) {
-        target.classList.add("active");
-    }
-
-    const titles = {
-        overview: "Overview",
-        enquiries: "Client Enquiries",
-        clients: "Onboarded Clients",
-        insights: "Business Insights",
-        tasks: "Tasks & Follow-ups",
-        settings: "Settings"
-    };
-
-    $("pageTitle").textContent = titles[section] || "Dashboard";
+    // Close the mobile sidebar after navigation.
+    $("dashboardSidebar")?.classList.remove("sidebar-open");
+    $("sidebarOverlay")?.classList.remove("show");
 }
 
 function populateTaskEnquiryOptions() {
     const select = $("taskEnquiry");
-
     if (!select) return;
 
     const currentValue = select.value;
@@ -901,12 +971,24 @@ function updateTaskCounts() {
     const pending = tasks.filter(task => task.status === "Pending").length;
     const completed = tasks.filter(task => task.status === "Completed").length;
 
+    const today = localDateString();
+
+    const overdue = tasks.filter(task =>
+        task.status === "Pending" &&
+        task.due_date &&
+        task.due_date < today
+    ).length;
+
     if ($("pendingTaskCount")) {
         $("pendingTaskCount").textContent = pending;
     }
 
     if ($("completedTaskCount")) {
         $("completedTaskCount").textContent = completed;
+    }
+
+    if ($("overdueTaskCount")) {
+        $("overdueTaskCount").textContent = overdue;
     }
 
     if ($("sidebarTaskCount")) {
@@ -916,7 +998,6 @@ function updateTaskCounts() {
 
 function renderTasks() {
     const container = $("tasksList");
-
     if (!container) return;
 
     const filtered = activeTaskFilter === "All"
@@ -931,7 +1012,7 @@ function renderTasks() {
 
     container.innerHTML = filtered.map(task => {
         const linkedEnquiry = enquiries.find(
-            item => item.id === task.enquiry_id
+            item => String(item.id) === String(task.enquiry_id)
         );
 
         return `
@@ -974,6 +1055,8 @@ function renderTasks() {
 }
 
 function openTaskModal(task = null) {
+    if (!$("taskModal")) return;
+
     $("taskModalTitle").textContent = task ? "Edit Task" : "New Task";
 
     $("taskId").value = task?.id || "";
@@ -986,34 +1069,35 @@ function openTaskModal(task = null) {
 
     document.body.classList.add("modal-open");
 
-    $("taskTitle").focus();
+    $("taskTitle")?.focus();
 }
 
 function closeTaskModal() {
-    $("taskModal").hidden = true;
+    if ($("taskModal")) $("taskModal").hidden = true;
 
     document.body.classList.remove("modal-open");
 
-    $("taskForm").reset();
-    $("taskId").value = "";
+    $("taskForm")?.reset();
+
+    if ($("taskId")) $("taskId").value = "";
 }
 
 async function saveTask(event) {
     event.preventDefault();
 
-    const id = $("taskId").value;
+    const id = $("taskId")?.value;
 
     const payload = {
-        title: $("taskTitle").value.trim(),
-        description: $("taskDescription").value.trim(),
-        due_date: $("taskDueDate").value || null,
-        enquiry_id: $("taskEnquiry").value || null,
-        status: "Pending"
+        title: $("taskTitle")?.value.trim() || "",
+        description: $("taskDescription")?.value.trim() || "",
+        due_date: $("taskDueDate")?.value || null,
+        enquiry_id: $("taskEnquiry")?.value || null
     };
 
     if (!payload.title) return;
 
     const button = $("saveTaskButton");
+    if (!button) return;
 
     button.disabled = true;
     button.textContent = "Saving...";
@@ -1022,11 +1106,14 @@ async function saveTask(event) {
         let query;
 
         if (id) {
+            // Preserve the task's existing status when editing.
             query = supabaseClient
                 .from("admin_tasks")
                 .update(payload)
                 .eq("id", id);
         } else {
+            payload.status = "Pending";
+
             query = supabaseClient
                 .from("admin_tasks")
                 .insert(payload);
@@ -1037,7 +1124,6 @@ async function saveTask(event) {
         if (error) throw error;
 
         closeTaskModal();
-
         await loadTasks();
 
     } catch (error) {
@@ -1051,8 +1137,7 @@ async function saveTask(event) {
 }
 
 async function toggleTask(id) {
-    const task = tasks.find(item => item.id === id);
-
+    const task = tasks.find(item => String(item.id) === String(id));
     if (!task) return;
 
     const newStatus = task.status === "Completed"
@@ -1077,7 +1162,6 @@ async function toggleTask(id) {
 
 async function deleteTask(id) {
     const confirmed = confirm("Are you sure you want to delete this task?");
-
     if (!confirmed) return;
 
     try {
@@ -1097,7 +1181,11 @@ async function deleteTask(id) {
 }
 
 async function logout() {
-    const logoutButtons = document.querySelectorAll("[data-logout]");
+    const logoutButtons = [
+        $("logoutButton"),
+        $("profileLogoutButton"),
+        $("settingsLogoutButton")
+    ].filter(Boolean);
 
     logoutButtons.forEach(button => {
         button.disabled = true;
@@ -1114,7 +1202,7 @@ async function logout() {
         console.error("Unable to sign out:", error);
 
         logoutButtons.forEach(button => {
-            if (button) button.disabled = false;
+            button.disabled = false;
         });
     }
 }
@@ -1135,16 +1223,26 @@ function attachEventListeners() {
         });
     });
 
-    $("refreshButton").addEventListener("click", async () => {
+    on("mobileMenuButton", "click", () => {
+        $("dashboardSidebar")?.classList.toggle("sidebar-open");
+        $("sidebarOverlay")?.classList.toggle("show");
+    });
+
+    on("sidebarOverlay", "click", () => {
+        $("dashboardSidebar")?.classList.remove("sidebar-open");
+        $("sidebarOverlay")?.classList.remove("show");
+    });
+
+    on("refreshButton", "click", async () => {
         await loadEnquiries();
         await loadTasks();
     });
 
-    $("enquirySearch").addEventListener("input", renderEnquiries);
-    $("statusFilter").addEventListener("change", renderEnquiries);
-    $("clientSearch").addEventListener("input", renderClients);
+    on("enquirySearch", "input", renderEnquiries);
+    on("statusFilter", "change", renderEnquiries);
+    on("clientSearch", "input", renderClients);
 
-    $("recentEnquiriesList").addEventListener("click", event => {
+    on("recentEnquiriesList", "click", event => {
         const button = event.target.closest("[data-view-enquiry]");
 
         if (button) {
@@ -1152,7 +1250,7 @@ function attachEventListeners() {
         }
     });
 
-    $("enquiriesList").addEventListener("click", event => {
+    on("enquiriesList", "click", event => {
         const button = event.target.closest("[data-view-enquiry]");
 
         if (button) {
@@ -1160,7 +1258,7 @@ function attachEventListeners() {
         }
     });
 
-    $("clientsList").addEventListener("click", event => {
+    on("clientsList", "click", event => {
         const button = event.target.closest("[data-view-enquiry]");
 
         if (button) {
@@ -1168,36 +1266,36 @@ function attachEventListeners() {
         }
     });
 
-    $("closeEnquiryModal").addEventListener("click", closeEnquiryModal);
+    on("closeEnquiryModal", "click", closeEnquiryModal);
 
-    $("enquiryModal").addEventListener("click", event => {
+    on("enquiryModal", "click", event => {
         if (event.target === $("enquiryModal")) {
             closeEnquiryModal();
         }
     });
 
-    $("saveModalStatus").addEventListener("click", saveEnquiryStatus);
-    $("markRespondedButton").addEventListener("click", markEnquiryResponded);
+    on("saveModalStatus", "click", saveEnquiryStatus);
+    on("markRespondedButton", "click", markEnquiryResponded);
 
-    $("newTaskButton").addEventListener("click", () => openTaskModal());
+    on("newTaskButton", "click", () => openTaskModal());
 
-    $("quickNewTask").addEventListener("click", () => {
+    on("quickNewTask", "click", () => {
         openSection("tasks");
         openTaskModal();
     });
 
-    $("closeTaskModal").addEventListener("click", closeTaskModal);
-    $("cancelTaskButton").addEventListener("click", closeTaskModal);
+    on("closeTaskModal", "click", closeTaskModal);
+    on("cancelTaskButton", "click", closeTaskModal);
 
-    $("taskModal").addEventListener("click", event => {
+    on("taskModal", "click", event => {
         if (event.target === $("taskModal")) {
             closeTaskModal();
         }
     });
 
-    $("taskForm").addEventListener("submit", saveTask);
+    on("taskForm", "submit", saveTask);
 
-    $("tasksList").addEventListener("click", event => {
+    on("tasksList", "click", event => {
         const toggle = event.target.closest("[data-toggle-task]");
         const edit = event.target.closest("[data-edit-task]");
         const remove = event.target.closest("[data-delete-task]");
@@ -1207,11 +1305,11 @@ function attachEventListeners() {
         }
 
         if (edit) {
-            const task = tasks.find(item => item.id === edit.dataset.editTask);
+            const task = tasks.find(
+                item => String(item.id) === String(edit.dataset.editTask)
+            );
 
-            if (task) {
-                openTaskModal(task);
-            }
+            if (task) openTaskModal(task);
         }
 
         if (remove) {
@@ -1231,55 +1329,81 @@ function attachEventListeners() {
         });
     });
 
-    document.querySelectorAll("[data-logout]").forEach(button => {
-        button.addEventListener("click", logout);
+    // Connect all three logout buttons in the dashboard HTML.
+    [
+        "logoutButton",
+        "profileLogoutButton",
+        "settingsLogoutButton"
+    ].forEach(id => {
+        on(id, "click", logout);
     });
 
-    $("globalSearch").addEventListener("input", () => {
-        $("enquirySearch").value = $("globalSearch").value;
+    on("globalSearch", "input", () => {
+        if ($("enquirySearch")) {
+            $("enquirySearch").value = $("globalSearch").value;
+        }
 
         openSection("enquiries");
         renderEnquiries();
     });
 
-    $("globalSearch").addEventListener("keydown", event => {
+    on("globalSearch", "keydown", event => {
         if (event.key !== "Enter") return;
 
-        $("enquirySearch").value = $("globalSearch").value;
+        if ($("enquirySearch")) {
+            $("enquirySearch").value = $("globalSearch").value;
+        }
 
         openSection("enquiries");
         renderEnquiries();
+    });
+
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+            if ($("enquiryModal") && !$("enquiryModal").hidden) {
+                closeEnquiryModal();
+            }
+
+            if ($("taskModal") && !$("taskModal").hidden) {
+                closeTaskModal();
+            }
+        }
     });
 }
 
 async function startDashboard() {
-    initialiseDashboard();
+    try {
+        initialiseDashboard();
 
-    const authorised = await checkAdminAccess();
+        const authorised = await checkAdminAccess();
+        if (!authorised) return;
 
-    if (!authorised) return;
+        attachEventListeners();
 
-    attachEventListeners();
+        const requestedSection = window.location.hash.replace("#", "");
 
-    const requestedSection = window.location.hash.replace("#", "");
+        const allowedSections = [
+            "overview",
+            "enquiries",
+            "clients",
+            "insights",
+            "tasks",
+            "settings"
+        ];
 
-    const allowedSections = [
-        "overview",
-        "enquiries",
-        "clients",
-        "insights",
-        "tasks",
-        "settings"
-    ];
+        openSection(
+            allowedSections.includes(requestedSection)
+                ? requestedSection
+                : "overview"
+        );
 
-    openSection(
-        allowedSections.includes(requestedSection)
-            ? requestedSection
-            : "overview"
-    );
+        await loadEnquiries();
+        await loadTasks();
 
-    await loadEnquiries();
-    await loadTasks();
+    } catch (error) {
+        console.error("Dashboard startup error:", error);
+        setConnection(false);
+    }
 }
 
 startDashboard();
