@@ -1233,18 +1233,14 @@ async function signOutAdmin() {
         if (error) throw error;
 
         window.location.href = "admin.html";
-
     } catch (error) {
         console.error("Unable to sign out:", error);
 
         logoutButtons.forEach(button => {
             if (button) button.disabled = false;
         });
-
-        // No browser confirmation or error alert.
     }
 }
-
 
 // =========================================
 // EVENT LISTENERS
