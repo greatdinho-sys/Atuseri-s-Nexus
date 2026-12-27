@@ -1,6 +1,6 @@
 
 const ADMIN_USER_ID = "989014d1-a958-4915-8652-d1637626e50a";
-const ADMIN_NAME = "Riliwan";
+const ADMIN_NAME = "Riliwan Great Atuseri";
 
 let enquiries = [];
 let tasks = [];
@@ -62,13 +62,83 @@ function formatDateTime(value) {
 }
 
 // =====================================================
+// ADMIN PROFILE DROPDOWN
+// =====================================================
+
+async function loadAdminProfile() {
+    try {
+        const { data, error } = await supabaseClient.auth.getUser();
+
+        if (error) throw error;
+
+        const user = data?.user;
+
+        if (!user) {
+            window.location.href = "admin.html";
+            return;
+        }
+
+        if ($("profileFullName")) {
+            $("profileFullName").textContent = ADMIN_NAME;
+        }
+
+        if ($("profileRole")) {
+            $("profileRole").textContent = "Administrator";
+        }
+
+        if ($("profileEmail")) {
+            $("profileEmail").textContent = user.email || "Email unavailable";
+        }
+
+        if ($("topbarAvatar")) {
+            $("topbarAvatar").textContent = "R";
+        }
+
+    } catch (error) {
+        console.error("Unable to load administrator profile:", error);
+
+        if ($("profileEmail")) {
+            $("profileEmail").textContent = "Unable to load email";
+        }
+    }
+}
+
+function openProfileDropdown() {
+    const dropdown = $("profileDropdown");
+    const avatar = $("topbarAvatar");
+
+    if (!dropdown || !avatar) return;
+
+    dropdown.hidden = false;
+    avatar.setAttribute("aria-expanded", "true");
+}
+
+function closeProfileDropdown() {
+    const dropdown = $("profileDropdown");
+    const avatar = $("topbarAvatar");
+
+    if (!dropdown || !avatar) return;
+
+    dropdown.hidden = true;
+    avatar.setAttribute("aria-expanded", "false");
+}
+
+function toggleProfileDropdown() {
+    const dropdown = $("profileDropdown");
+
+    if (!dropdown) return;
+
+    if (dropdown.hidden) {
+        openProfileDropdown();
+    } else {
+        closeProfileDropdown();
+    }
+}
+
+// =====================================================
 // NIGERIAN PUBLIC HOLIDAY CALENDAR
 // Excludes weekends and nationwide public holidays.
 // =====================================================
-
-// Officially declared Nigerian public holidays for 2026.
-// Add future Eid and special government-declared dates
-// here when the Federal Government announces them.
 
 const NIGERIAN_DECLARED_HOLIDAYS = {
     2026: {
@@ -84,7 +154,6 @@ const NIGERIAN_DECLARED_HOLIDAYS = {
     }
 };
 
-// Calculate Easter Sunday using the Gregorian calendar.
 function calculateEasterSunday(year) {
     const a = year % 19;
     const b = Math.floor(year / 100);
@@ -97,11 +166,20 @@ function calculateEasterSunday(year) {
     const i = Math.floor(c / 4);
     const k = c % 4;
     const l = (32 + 2 * e + 2 * i - h - k) % 7;
-    const m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const m = Math.floor((a + 11 * h + 22 * k) / 451);
     const month = Math.floor((h + l - 7 * m + 114) / 31);
     const day = ((h + l - 7 * m + 114) % 31) + 1;
 
     return new Date(Date.UTC(year, month - 1, day, 12));
+}
+
+function dateKeyToUTC(key) {
+    const [year, month, day] = key.split("-").map(Number);
+    return new Date(Date.UTC(year, month - 1, day, 12));
+}
+
+function utcDateKey(date) {
+    return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
 }
 
 function shiftDateKey(key, days) {
@@ -111,10 +189,7 @@ function shiftDateKey(key, days) {
 }
 
 function getNigeriaPublicHolidays(year) {
-    const holidays = {};
-
-    // Nationwide fixed-date public holidays.
-    const fixedHolidays = {
+    const holidays = {
         [`${year}-01-01`]: "New Year's Day",
         [`${year}-05-01`]: "Workers' Day",
         [`${year}-06-12`]: "Democracy Day",
@@ -123,16 +198,12 @@ function getNigeriaPublicHolidays(year) {
         [`${year}-12-26`]: "Boxing Day"
     };
 
-    Object.assign(holidays, fixedHolidays);
-
-    // Good Friday and Easter Monday.
     const easter = calculateEasterSunday(year);
     const easterKey = utcDateKey(easter);
 
     holidays[shiftDateKey(easterKey, -2)] = "Good Friday";
     holidays[shiftDateKey(easterKey, 1)] = "Easter Monday";
 
-    // Add officially declared holidays for the relevant year.
     if (NIGERIAN_DECLARED_HOLIDAYS[year]) {
         Object.assign(holidays, NIGERIAN_DECLARED_HOLIDAYS[year]);
     }
@@ -143,13 +214,14 @@ function getNigeriaPublicHolidays(year) {
 function isNigeriaPublicHoliday(date) {
     const key = utcDateKey(date);
     const year = date.getUTCFullYear();
-    const holidays = getNigeriaPublicHolidays(year);
 
-    return Boolean(holidays[key]);
+    return Boolean(getNigeriaPublicHolidays(year)[key]);
 }
 
-// RESPONSE TIMELINE: 3-5 Nigerian business days.
-// Timezone: Africa/Lagos.
+// =====================================================
+// RESPONSE TIMELINE: 3-5 NIGERIAN BUSINESS DAYS
+// TIMEZONE: AFRICA/LAGOS
+// =====================================================
 
 function lagosDateParts(value = new Date()) {
     const parts = new Intl.DateTimeFormat("en-CA", {
@@ -172,15 +244,6 @@ function lagosDateParts(value = new Date()) {
         month: Number(result.month),
         day: Number(result.day)
     };
-}
-
-function dateKeyToUTC(key) {
-    const [year, month, day] = key.split("-").map(Number);
-    return new Date(Date.UTC(year, month - 1, day, 12));
-}
-
-function utcDateKey(date) {
-    return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
 }
 
 function isBusinessDay(date) {
@@ -328,7 +391,7 @@ function initialiseDashboard() {
             : "Good evening";
 
     if ($("welcomeGreeting")) {
-        $("welcomeGreeting").textContent = `${greeting}, ${ADMIN_NAME}!`;
+        $("welcomeGreeting").textContent = `${greeting}, Riliwan!`;
     }
 
     if ($("currentDate")) {
@@ -481,6 +544,7 @@ function updateDashboard() {
     }
 
     if ($("averageEnquiries")) $("averageEnquiries").textContent = average;
+
     if ($("sidebarEnquiryCount")) {
         $("sidebarEnquiryCount").textContent = countStatus("New");
     }
@@ -1245,6 +1309,24 @@ function attachEventListeners() {
         });
     });
 
+    // Profile dropdown
+    on("topbarAvatar", "click", event => {
+        event.stopPropagation();
+        toggleProfileDropdown();
+    });
+
+    on("profileDropdown", "click", event => {
+        event.stopPropagation();
+    });
+
+    document.addEventListener("click", event => {
+        const wrapper = document.querySelector(".profile-menu-wrapper");
+
+        if (wrapper && !wrapper.contains(event.target)) {
+            closeProfileDropdown();
+        }
+    });
+
     on("mobileMenuButton", "click", () => {
         $("dashboardSidebar")?.classList.toggle("sidebar-open");
         $("sidebarOverlay")?.classList.toggle("show");
@@ -1362,6 +1444,8 @@ function attachEventListeners() {
 
     document.addEventListener("keydown", event => {
         if (event.key === "Escape") {
+            closeProfileDropdown();
+
             if ($("enquiryModal") && !$("enquiryModal").hidden) {
                 closeEnquiryModal();
             }
@@ -1385,6 +1469,8 @@ async function startDashboard() {
         if (!authorised) return;
 
         attachEventListeners();
+
+        await loadAdminProfile();
 
         const requestedSection = window.location.hash.replace("#", "");
 
