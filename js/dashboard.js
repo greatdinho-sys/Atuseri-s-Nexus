@@ -37,7 +37,6 @@ function escapeHTML(value) {
 
 function formatDate(value) {
     if (!value) return "—";
-
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return "—";
 
@@ -50,7 +49,6 @@ function formatDate(value) {
 
 function formatDateTime(value) {
     if (!value) return "—";
-
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return "—";
 
@@ -63,7 +61,95 @@ function formatDateTime(value) {
     });
 }
 
-// RESPONSE TIMELINE: 3-5 business days, Monday-Friday, Africa/Lagos.
+// =====================================================
+// NIGERIAN PUBLIC HOLIDAY CALENDAR
+// Excludes weekends and nationwide public holidays.
+// =====================================================
+
+// Officially declared Nigerian public holidays for 2026.
+// Add future Eid and special government-declared dates
+// here when the Federal Government announces them.
+
+const NIGERIAN_DECLARED_HOLIDAYS = {
+    2026: {
+        "2026-03-19": "Eid al-Fitr",
+        "2026-03-20": "Eid al-Fitr",
+        "2026-04-03": "Good Friday",
+        "2026-04-06": "Easter Monday",
+        "2026-05-27": "Eid al-Adha",
+        "2026-05-28": "Eid al-Adha",
+        "2026-06-12": "Democracy Day",
+        "2026-08-25": "Eid al-Mawlid",
+        "2026-12-28": "Boxing Day observed"
+    }
+};
+
+// Calculate Easter Sunday using the Gregorian calendar.
+function calculateEasterSunday(year) {
+    const a = year % 19;
+    const b = Math.floor(year / 100);
+    const c = year % 100;
+    const d = Math.floor(b / 4);
+    const e = b % 4;
+    const f = Math.floor((b + 8) / 25);
+    const g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4);
+    const k = c % 4;
+    const l = (32 + 2 * e + 2 * i - h - k) % 7;
+    const m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const month = Math.floor((h + l - 7 * m + 114) / 31);
+    const day = ((h + l - 7 * m + 114) % 31) + 1;
+
+    return new Date(Date.UTC(year, month - 1, day, 12));
+}
+
+function shiftDateKey(key, days) {
+    const date = dateKeyToUTC(key);
+    date.setUTCDate(date.getUTCDate() + days);
+    return utcDateKey(date);
+}
+
+function getNigeriaPublicHolidays(year) {
+    const holidays = {};
+
+    // Nationwide fixed-date public holidays.
+    const fixedHolidays = {
+        [`${year}-01-01`]: "New Year's Day",
+        [`${year}-05-01`]: "Workers' Day",
+        [`${year}-06-12`]: "Democracy Day",
+        [`${year}-10-01`]: "Independence Day",
+        [`${year}-12-25`]: "Christmas Day",
+        [`${year}-12-26`]: "Boxing Day"
+    };
+
+    Object.assign(holidays, fixedHolidays);
+
+    // Good Friday and Easter Monday.
+    const easter = calculateEasterSunday(year);
+    const easterKey = utcDateKey(easter);
+
+    holidays[shiftDateKey(easterKey, -2)] = "Good Friday";
+    holidays[shiftDateKey(easterKey, 1)] = "Easter Monday";
+
+    // Add officially declared holidays for the relevant year.
+    if (NIGERIAN_DECLARED_HOLIDAYS[year]) {
+        Object.assign(holidays, NIGERIAN_DECLARED_HOLIDAYS[year]);
+    }
+
+    return holidays;
+}
+
+function isNigeriaPublicHoliday(date) {
+    const key = utcDateKey(date);
+    const year = date.getUTCFullYear();
+    const holidays = getNigeriaPublicHolidays(year);
+
+    return Boolean(holidays[key]);
+}
+
+// RESPONSE TIMELINE: 3-5 Nigerian business days.
+// Timezone: Africa/Lagos.
 
 function lagosDateParts(value = new Date()) {
     const parts = new Intl.DateTimeFormat("en-CA", {
@@ -99,7 +185,11 @@ function utcDateKey(date) {
 
 function isBusinessDay(date) {
     const day = date.getUTCDay();
-    return day !== 0 && day !== 6;
+
+    if (day === 0 || day === 6) return false;
+    if (isNigeriaPublicHoliday(date)) return false;
+
+    return true;
 }
 
 function addBusinessDays(startKey, amount) {
@@ -434,28 +524,17 @@ function renderRecentEnquiries() {
     container.innerHTML = enquiries.slice(0, 5).map(item => `
         <div class="recent-enquiry-row">
             <div class="recent-client-avatar">${escapeHTML((item.full_name || "?").charAt(0).toUpperCase())}</div>
-
             <div class="recent-client-info">
                 <strong>${escapeHTML(item.full_name)}</strong>
                 <small>${escapeHTML(item.business_name)}</small>
             </div>
-
-            <div class="recent-service">
-                ${escapeHTML(item.service_required)}
-            </div>
-
+            <div class="recent-service">${escapeHTML(item.service_required)}</div>
             <div class="recent-status">
                 ${statusBadge(item.status)}
                 ${responseTimelineMarkup(item)}
             </div>
-
-            <div class="recent-date">
-                ${formatDate(item.created_at)}
-            </div>
-
-            <button class="view-enquiry-button" data-view-enquiry="${escapeHTML(item.id)}">
-                View
-            </button>
+            <div class="recent-date">${formatDate(item.created_at)}</div>
+            <button class="view-enquiry-button" data-view-enquiry="${escapeHTML(item.id)}">View</button>
         </div>
     `).join("");
 }
@@ -497,26 +576,21 @@ function renderEnquiries() {
             <div class="enquiry-card-avatar">
                 ${escapeHTML((item.full_name || "?").charAt(0).toUpperCase())}
             </div>
-
             <div class="enquiry-card-main">
                 <h3>${escapeHTML(item.full_name)}</h3>
                 <p>${escapeHTML(item.business_name)}</p>
-
                 <div class="enquiry-card-meta">
                     <span><i class="fa-solid fa-envelope"></i>${escapeHTML(item.email)}</span>
                     <span><i class="fa-solid fa-phone"></i>${escapeHTML(item.phone)}</span>
                     <span><i class="fa-solid fa-briefcase"></i>${escapeHTML(item.service_required)}</span>
                 </div>
             </div>
-
             <div class="enquiry-card-side">
                 <div class="enquiry-status-stack">
                     ${statusBadge(item.status)}
                     ${responseTimelineMarkup(item)}
                 </div>
-
                 <small>${formatDate(item.created_at)}</small>
-
                 <button class="view-details-button" data-view-enquiry="${escapeHTML(item.id)}">
                     View Details <i class="fa-solid fa-arrow-right"></i>
                 </button>
@@ -552,19 +626,14 @@ function renderClients() {
             <div class="client-card-avatar">
                 ${escapeHTML((item.full_name || "?").charAt(0).toUpperCase())}
             </div>
-
             <div>
                 <h3>${escapeHTML(item.full_name)}</h3>
                 <p>${escapeHTML(item.business_name)}</p>
                 <small>${escapeHTML(item.email)}</small><br>
                 <small>${escapeHTML(item.service_required)} · ${formatDate(item.created_at)}</small>
             </div>
-
             <div class="client-active">Onboarded</div>
-
-            <button class="view-details-button" data-view-enquiry="${escapeHTML(item.id)}">
-                Profile
-            </button>
+            <button class="view-details-button" data-view-enquiry="${escapeHTML(item.id)}">Profile</button>
         </article>
     `).join("");
 }
@@ -596,17 +665,9 @@ function openEnquiryModal(id) {
         timelineBadge.className = `response-badge response-${timeline.type}`;
     }
 
-    if ($("responseDeadline")) {
-        $("responseDeadline").textContent = timeline.deadline;
-    }
-
-    if ($("responseRecorded")) {
-        $("responseRecorded").textContent = timeline.recorded;
-    }
-
-    if ($("responseTimelineMessage")) {
-        $("responseTimelineMessage").textContent = timeline.message;
-    }
+    if ($("responseDeadline")) $("responseDeadline").textContent = timeline.deadline;
+    if ($("responseRecorded")) $("responseRecorded").textContent = timeline.recorded;
+    if ($("responseTimelineMessage")) $("responseTimelineMessage").textContent = timeline.message;
 
     const respondedButton = $("markRespondedButton");
 
@@ -625,7 +686,6 @@ function openEnquiryModal(id) {
 
 function closeEnquiryModal() {
     if ($("enquiryModal")) $("enquiryModal").hidden = true;
-
     document.body.classList.remove("modal-open");
     selectedEnquiry = null;
 }
@@ -851,7 +911,6 @@ function updateServiceChart() {
 }
 
 function renderJourney() {
-    // The HTML container is journeyPipeline.
     const container = $("journeyPipeline");
     if (!container) return;
 
@@ -911,7 +970,6 @@ function openSection(section) {
 
     if (!allowedSections.includes(section)) return;
 
-    // HTML uses the section IDs directly and active-section as the active class.
     document.querySelectorAll(".dashboard-section").forEach(element => {
         element.classList.toggle("active-section", element.id === section);
     });
@@ -922,7 +980,6 @@ function openSection(section) {
 
     history.replaceState(null, "", `#${section}`);
 
-    // Close the mobile sidebar after navigation.
     $("dashboardSidebar")?.classList.remove("sidebar-open");
     $("sidebarOverlay")?.classList.remove("show");
 }
@@ -932,16 +989,13 @@ function populateTaskEnquiryOptions() {
     if (!select) return;
 
     const currentValue = select.value;
-
     select.innerHTML = '<option value="">No linked enquiry</option>';
 
     enquiries.forEach(item => {
         const option = document.createElement("option");
-
         option.value = item.id;
         option.textContent =
             `${item.full_name || "Unknown"} — ${item.business_name || "No business name"}`;
-
         select.appendChild(option);
     });
 
@@ -958,7 +1012,6 @@ async function loadTasks() {
         if (error) throw error;
 
         tasks = data || [];
-
         renderTasks();
         updateTaskCounts();
 
@@ -970,7 +1023,6 @@ async function loadTasks() {
 function updateTaskCounts() {
     const pending = tasks.filter(task => task.status === "Pending").length;
     const completed = tasks.filter(task => task.status === "Completed").length;
-
     const today = localDateString();
 
     const overdue = tasks.filter(task =>
@@ -979,21 +1031,10 @@ function updateTaskCounts() {
         task.due_date < today
     ).length;
 
-    if ($("pendingTaskCount")) {
-        $("pendingTaskCount").textContent = pending;
-    }
-
-    if ($("completedTaskCount")) {
-        $("completedTaskCount").textContent = completed;
-    }
-
-    if ($("overdueTaskCount")) {
-        $("overdueTaskCount").textContent = overdue;
-    }
-
-    if ($("sidebarTaskCount")) {
-        $("sidebarTaskCount").textContent = pending;
-    }
+    if ($("pendingTaskCount")) $("pendingTaskCount").textContent = pending;
+    if ($("completedTaskCount")) $("completedTaskCount").textContent = completed;
+    if ($("overdueTaskCount")) $("overdueTaskCount").textContent = overdue;
+    if ($("sidebarTaskCount")) $("sidebarTaskCount").textContent = pending;
 }
 
 function renderTasks() {
@@ -1005,8 +1046,7 @@ function renderTasks() {
         : tasks.filter(task => task.status === activeTaskFilter);
 
     if (!filtered.length) {
-        container.innerHTML =
-            '<p class="empty-state">No tasks found.</p>';
+        container.innerHTML = '<p class="empty-state">No tasks found.</p>';
         return;
     }
 
@@ -1022,32 +1062,21 @@ function renderTasks() {
                     <p>${escapeHTML(task.description || "")}</p>
 
                     ${linkedEnquiry ? `
-                        <small>
-                            Linked to: ${escapeHTML(linkedEnquiry.full_name)}
-                        </small>
+                        <small>Linked to: ${escapeHTML(linkedEnquiry.full_name)}</small>
                     ` : ""}
 
-                    <small>
-                        Due: ${task.due_date ? formatDate(task.due_date) : "No due date"}
-                    </small>
+                    <small>Due: ${task.due_date ? formatDate(task.due_date) : "No due date"}</small>
                 </div>
 
                 <div class="task-card-actions">
                     <span class="task-status ${task.status === "Completed" ? "completed" : "pending"}">
                         ${escapeHTML(task.status)}
                     </span>
-
                     <button data-toggle-task="${escapeHTML(task.id)}">
                         ${task.status === "Completed" ? "Reopen" : "Complete"}
                     </button>
-
-                    <button data-edit-task="${escapeHTML(task.id)}">
-                        Edit
-                    </button>
-
-                    <button data-delete-task="${escapeHTML(task.id)}">
-                        Delete
-                    </button>
+                    <button data-edit-task="${escapeHTML(task.id)}">Edit</button>
+                    <button data-delete-task="${escapeHTML(task.id)}">Delete</button>
                 </div>
             </article>
         `;
@@ -1058,7 +1087,6 @@ function openTaskModal(task = null) {
     if (!$("taskModal")) return;
 
     $("taskModalTitle").textContent = task ? "Edit Task" : "New Task";
-
     $("taskId").value = task?.id || "";
     $("taskTitle").value = task?.title || "";
     $("taskDescription").value = task?.description || "";
@@ -1066,9 +1094,7 @@ function openTaskModal(task = null) {
     $("taskEnquiry").value = task?.enquiry_id || "";
 
     $("taskModal").hidden = false;
-
     document.body.classList.add("modal-open");
-
     $("taskTitle")?.focus();
 }
 
@@ -1076,7 +1102,6 @@ function closeTaskModal() {
     if ($("taskModal")) $("taskModal").hidden = true;
 
     document.body.classList.remove("modal-open");
-
     $("taskForm")?.reset();
 
     if ($("taskId")) $("taskId").value = "";
@@ -1106,7 +1131,6 @@ async function saveTask(event) {
         let query;
 
         if (id) {
-            // Preserve the task's existing status when editing.
             query = supabaseClient
                 .from("admin_tasks")
                 .update(payload)
@@ -1120,7 +1144,6 @@ async function saveTask(event) {
         }
 
         const { error } = await query;
-
         if (error) throw error;
 
         closeTaskModal();
@@ -1151,7 +1174,6 @@ async function toggleTask(id) {
             .eq("id", id);
 
         if (error) throw error;
-
         await loadTasks();
 
     } catch (error) {
@@ -1171,7 +1193,6 @@ async function deleteTask(id) {
             .eq("id", id);
 
         if (error) throw error;
-
         await loadTasks();
 
     } catch (error) {
@@ -1193,7 +1214,6 @@ async function logout() {
 
     try {
         const { error } = await supabaseClient.auth.signOut();
-
         if (error) throw error;
 
         window.location.href = "admin.html";
@@ -1207,7 +1227,9 @@ async function logout() {
     }
 }
 
+// =====================================================
 // EVENT LISTENERS
+// =====================================================
 
 function attachEventListeners() {
     document.querySelectorAll(".sidebar-link[data-section]").forEach(link => {
@@ -1244,34 +1266,23 @@ function attachEventListeners() {
 
     on("recentEnquiriesList", "click", event => {
         const button = event.target.closest("[data-view-enquiry]");
-
-        if (button) {
-            openEnquiryModal(button.dataset.viewEnquiry);
-        }
+        if (button) openEnquiryModal(button.dataset.viewEnquiry);
     });
 
     on("enquiriesList", "click", event => {
         const button = event.target.closest("[data-view-enquiry]");
-
-        if (button) {
-            openEnquiryModal(button.dataset.viewEnquiry);
-        }
+        if (button) openEnquiryModal(button.dataset.viewEnquiry);
     });
 
     on("clientsList", "click", event => {
         const button = event.target.closest("[data-view-enquiry]");
-
-        if (button) {
-            openEnquiryModal(button.dataset.viewEnquiry);
-        }
+        if (button) openEnquiryModal(button.dataset.viewEnquiry);
     });
 
     on("closeEnquiryModal", "click", closeEnquiryModal);
 
     on("enquiryModal", "click", event => {
-        if (event.target === $("enquiryModal")) {
-            closeEnquiryModal();
-        }
+        if (event.target === $("enquiryModal")) closeEnquiryModal();
     });
 
     on("saveModalStatus", "click", saveEnquiryStatus);
@@ -1288,9 +1299,7 @@ function attachEventListeners() {
     on("cancelTaskButton", "click", closeTaskModal);
 
     on("taskModal", "click", event => {
-        if (event.target === $("taskModal")) {
-            closeTaskModal();
-        }
+        if (event.target === $("taskModal")) closeTaskModal();
     });
 
     on("taskForm", "submit", saveTask);
@@ -1300,9 +1309,7 @@ function attachEventListeners() {
         const edit = event.target.closest("[data-edit-task]");
         const remove = event.target.closest("[data-delete-task]");
 
-        if (toggle) {
-            toggleTask(toggle.dataset.toggleTask);
-        }
+        if (toggle) toggleTask(toggle.dataset.toggleTask);
 
         if (edit) {
             const task = tasks.find(
@@ -1312,9 +1319,7 @@ function attachEventListeners() {
             if (task) openTaskModal(task);
         }
 
-        if (remove) {
-            deleteTask(remove.dataset.deleteTask);
-        }
+        if (remove) deleteTask(remove.dataset.deleteTask);
     });
 
     document.querySelectorAll("[data-task-filter]").forEach(button => {
@@ -1329,14 +1334,11 @@ function attachEventListeners() {
         });
     });
 
-    // Connect all three logout buttons in the dashboard HTML.
     [
         "logoutButton",
         "profileLogoutButton",
         "settingsLogoutButton"
-    ].forEach(id => {
-        on(id, "click", logout);
-    });
+    ].forEach(id => on(id, "click", logout));
 
     on("globalSearch", "input", () => {
         if ($("enquirySearch")) {
@@ -1370,6 +1372,10 @@ function attachEventListeners() {
         }
     });
 }
+
+// =====================================================
+// DASHBOARD STARTUP
+// =====================================================
 
 async function startDashboard() {
     try {
