@@ -1,6 +1,5 @@
-
 const ADMIN_USER_ID = "989014d1-a958-4915-8652-d1637626e50a";
-const ADMIN_NAME = "Riliwan Great Atuseri";
+const ADMIN_NAME = "Riliwan";
 
 let enquiries = [];
 let tasks = [];
@@ -20,11 +19,6 @@ const statusColors = {
     "Closed": "#9B7180"
 };
 
-function on(id, event, handler) {
-    const element = $(id);
-    if (element) element.addEventListener(event, handler);
-}
-
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, character => ({
         "&": "&amp;",
@@ -38,10 +32,7 @@ function escapeHTML(value) {
 function formatDate(value) {
     if (!value) return "—";
 
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return "—";
-
-    return date.toLocaleDateString("en-GB", {
+    return new Date(value).toLocaleDateString("en-GB", {
         day: "2-digit",
         month: "short",
         year: "numeric"
@@ -51,10 +42,7 @@ function formatDate(value) {
 function formatDateTime(value) {
     if (!value) return "—";
 
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return "—";
-
-    return date.toLocaleString("en-GB", {
+    return new Date(value).toLocaleString("en-GB", {
         day: "2-digit",
         month: "short",
         year: "numeric",
@@ -72,314 +60,7 @@ function localDateString(date = new Date()) {
 }
 
 // =====================================================
-// ADMIN PROFILE DROPDOWN
-// =====================================================
-
-async function loadAdminProfile() {
-    try {
-        const { data, error } = await supabaseClient.auth.getUser();
-
-        if (error) throw error;
-
-        const user = data?.user;
-
-        if (!user) {
-            window.location.href = "admin.html";
-            return;
-        }
-
-        if ($("profileFullName")) {
-            $("profileFullName").textContent = ADMIN_NAME;
-        }
-
-        if ($("profileRole")) {
-            $("profileRole").textContent = "Administrator";
-        }
-
-        if ($("profileEmail")) {
-            $("profileEmail").textContent = user.email || "Email unavailable";
-        }
-
-        if ($("topbarAvatar")) {
-            $("topbarAvatar").textContent = "R";
-        }
-
-    } catch (error) {
-        console.error("Unable to load administrator profile:", error);
-
-        if ($("profileEmail")) {
-            $("profileEmail").textContent = "Unable to load email";
-        }
-    }
-}
-
-function openProfileDropdown() {
-    const dropdown = $("profileDropdown");
-    const avatar = $("topbarAvatar");
-
-    if (!dropdown || !avatar) return;
-
-    dropdown.hidden = false;
-    avatar.setAttribute("aria-expanded", "true");
-}
-
-function closeProfileDropdown() {
-    const dropdown = $("profileDropdown");
-    const avatar = $("topbarAvatar");
-
-    if (!dropdown || !avatar) return;
-
-    dropdown.hidden = true;
-    avatar.setAttribute("aria-expanded", "false");
-}
-
-function toggleProfileDropdown() {
-    const dropdown = $("profileDropdown");
-
-    if (!dropdown) return;
-
-    dropdown.hidden
-        ? openProfileDropdown()
-        : closeProfileDropdown();
-}
-
-// =====================================================
-// NIGERIAN PUBLIC HOLIDAYS
-// =====================================================
-
-const NIGERIAN_DECLARED_HOLIDAYS = {
-    2026: {
-        "2026-03-19": "Eid al-Fitr",
-        "2026-03-20": "Eid al-Fitr",
-        "2026-04-03": "Good Friday",
-        "2026-04-06": "Easter Monday",
-        "2026-05-27": "Eid al-Adha",
-        "2026-05-28": "Eid al-Adha",
-        "2026-06-12": "Democracy Day",
-        "2026-08-25": "Eid al-Mawlid",
-        "2026-12-28": "Boxing Day observed"
-    }
-};
-
-function calculateEasterSunday(year) {
-    const a = year % 19;
-    const b = Math.floor(year / 100);
-    const c = year % 100;
-    const d = Math.floor(b / 4);
-    const e = b % 4;
-    const f = Math.floor((b + 8) / 25);
-    const g = Math.floor((b - f + 1) / 3);
-    const h = (19 * a + b - d - g + 15) % 30;
-    const i = Math.floor(c / 4);
-    const k = c % 4;
-    const l = (32 + 2 * e + 2 * i - h - k) % 7;
-    const m = Math.floor((a + 11 * h + 22 * k) / 451);
-    const month = Math.floor((h + l - 7 * m + 114) / 31);
-    const day = ((h + l - 7 * m + 114) % 31) + 1;
-
-    return new Date(Date.UTC(year, month - 1, day, 12));
-}
-
-function dateKeyToUTC(key) {
-    const [year, month, day] = key.split("-").map(Number);
-    return new Date(Date.UTC(year, month - 1, day, 12));
-}
-
-function utcDateKey(date) {
-    return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
-}
-
-function shiftDateKey(key, days) {
-    const date = dateKeyToUTC(key);
-    date.setUTCDate(date.getUTCDate() + days);
-    return utcDateKey(date);
-}
-
-function getNigeriaPublicHolidays(year) {
-    const holidays = {
-        [`${year}-01-01`]: "New Year's Day",
-        [`${year}-05-01`]: "Workers' Day",
-        [`${year}-06-12`]: "Democracy Day",
-        [`${year}-10-01`]: "Independence Day",
-        [`${year}-12-25`]: "Christmas Day",
-        [`${year}-12-26`]: "Boxing Day"
-    };
-
-    const easter = calculateEasterSunday(year);
-    const easterKey = utcDateKey(easter);
-
-    holidays[shiftDateKey(easterKey, -2)] = "Good Friday";
-    holidays[shiftDateKey(easterKey, 1)] = "Easter Monday";
-
-    if (NIGERIAN_DECLARED_HOLIDAYS[year]) {
-        Object.assign(holidays, NIGERIAN_DECLARED_HOLIDAYS[year]);
-    }
-
-    return holidays;
-}
-
-function isNigeriaPublicHoliday(date) {
-    const key = utcDateKey(date);
-    const year = date.getUTCFullYear();
-
-    return Boolean(getNigeriaPublicHolidays(year)[key]);
-}
-
-// =====================================================
-// RESPONSE TIMELINE
-// =====================================================
-
-function lagosDateParts(value = new Date()) {
-    const parts = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Africa/Lagos",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit"
-    }).formatToParts(value);
-
-    const result = {};
-
-    parts.forEach(part => {
-        if (part.type !== "literal") {
-            result[part.type] = part.value;
-        }
-    });
-
-    return {
-        year: Number(result.year),
-        month: Number(result.month),
-        day: Number(result.day)
-    };
-}
-
-function isBusinessDay(date) {
-    const day = date.getUTCDay();
-
-    return day !== 0 &&
-        day !== 6 &&
-        !isNigeriaPublicHoliday(date);
-}
-
-function addBusinessDays(startKey, amount) {
-    const date = dateKeyToUTC(startKey);
-    let added = 0;
-
-    while (added < amount) {
-        date.setUTCDate(date.getUTCDate() + 1);
-
-        if (isBusinessDay(date)) {
-            added++;
-        }
-    }
-
-    return utcDateKey(date);
-}
-
-function countBusinessDays(startKey, endKey) {
-    const date = dateKeyToUTC(startKey);
-    const end = dateKeyToUTC(endKey);
-    let count = 0;
-
-    while (date < end) {
-        date.setUTCDate(date.getUTCDate() + 1);
-
-        if (date <= end && isBusinessDay(date)) {
-            count++;
-        }
-    }
-
-    return count;
-}
-
-function formatLagosDate(key) {
-    return dateKeyToUTC(key).toLocaleDateString("en-GB", {
-        timeZone: "UTC",
-        day: "2-digit",
-        month: "short",
-        year: "numeric"
-    });
-}
-
-function getResponseTimeline(item) {
-    if (!item.created_at) {
-        return {
-            type: "within-window",
-            label: "Date unavailable",
-            message: "The enquiry submission date is unavailable.",
-            deadline: "—",
-            recorded: item.responded_at
-                ? formatDateTime(item.responded_at)
-                : "Not yet responded"
-        };
-    }
-
-    const submitted = lagosDateParts(new Date(item.created_at));
-
-    const submittedKey =
-        `${submitted.year}-${String(submitted.month).padStart(2, "0")}-${String(submitted.day).padStart(2, "0")}`;
-
-    const deadlineKey = addBusinessDays(submittedKey, 5);
-
-    const today = lagosDateParts();
-
-    const todayKey =
-        `${today.year}-${String(today.month).padStart(2, "0")}-${String(today.day).padStart(2, "0")}`;
-
-    const elapsed = countBusinessDays(submittedKey, todayKey);
-
-    if (item.responded_at) {
-        return {
-            type: "responded",
-            label: "Responded",
-            message: `Response recorded on ${formatDateTime(item.responded_at)}.`,
-            deadline: formatLagosDate(deadlineKey),
-            recorded: formatDateTime(item.responded_at)
-        };
-    }
-
-    if (elapsed > 5) {
-        const overdueDays = elapsed - 5;
-
-        return {
-            type: "overdue",
-            label: "Overdue",
-            message: `Response is overdue by ${overdueDays} business ${overdueDays === 1 ? "day" : "days"}.`,
-            deadline: formatLagosDate(deadlineKey),
-            recorded: "Not yet responded"
-        };
-    }
-
-    if (elapsed >= 3) {
-        return {
-            type: "due-soon",
-            label: elapsed === 5 ? "Due today" : "Due soon",
-            message: elapsed === 5
-                ? "The response deadline is today."
-                : `Response is due within ${5 - elapsed} business ${5 - elapsed === 1 ? "day" : "days"}.`,
-            deadline: formatLagosDate(deadlineKey),
-            recorded: "Not yet responded"
-        };
-    }
-
-    const remaining = Math.max(0, 3 - elapsed);
-
-    return {
-        type: "within-window",
-        label: "Within window",
-        message: `Within the 3-5 business day response window. ${remaining} business ${remaining === 1 ? "day" : "days"} until the due-soon period.`,
-        deadline: formatLagosDate(deadlineKey),
-        recorded: "Not yet responded"
-    };
-}
-
-function responseTimelineMarkup(item) {
-    const timeline = getResponseTimeline(item);
-
-    return `<span class="response-list-badge response-${timeline.type}">${escapeHTML(timeline.label)}</span>`;
-}
-
-// =====================================================
-// DASHBOARD INITIALISATION AND AUTHENTICATION
+// DASHBOARD INITIALISATION
 // =====================================================
 
 function initialiseDashboard() {
@@ -391,27 +72,21 @@ function initialiseDashboard() {
             ? "Good afternoon"
             : "Good evening";
 
-    if ($("welcomeGreeting")) {
-        $("welcomeGreeting").textContent = `${greeting}, Riliwan!`;
-    }
+    $("welcomeGreeting").textContent = `${greeting}, ${ADMIN_NAME}!`;
 
-    if ($("currentDate")) {
-        $("currentDate").textContent = new Date().toLocaleDateString("en-GB", {
-            weekday: "long",
-            day: "numeric",
-            month: "long",
-            year: "numeric"
-        });
-    }
+    $("currentDate").textContent = new Date().toLocaleDateString("en-GB", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+    });
 
-    if ($("topbarDate")) {
-        $("topbarDate").textContent = new Date().toLocaleDateString("en-GB", {
-            weekday: "short",
-            day: "numeric",
-            month: "short",
-            year: "numeric"
-        });
-    }
+    $("topbarDate").textContent = new Date().toLocaleDateString("en-GB", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+    });
 }
 
 async function checkAdminAccess() {
@@ -446,7 +121,7 @@ function setConnection(connected) {
 }
 
 // =====================================================
-// ENQUIRIES
+// CLIENT ENQUIRIES
 // =====================================================
 
 async function loadEnquiries() {
@@ -481,7 +156,18 @@ async function loadEnquiries() {
 
     } catch (error) {
         console.error("Unable to load enquiries:", error);
+
         setConnection(false);
+
+        if ($("enquiriesList")) {
+            $("enquiriesList").innerHTML =
+                '<p class="empty-state">Unable to load enquiries. Check your connection and refresh.</p>';
+        }
+
+        if ($("recentEnquiriesList")) {
+            $("recentEnquiriesList").innerHTML =
+                '<p class="empty-state">Unable to load recent enquiries.</p>';
+        }
 
     } finally {
         if (refreshButton) {
@@ -502,24 +188,17 @@ function updateDashboard() {
     const closed = countStatus("Closed");
     const pending = total - converted - closed;
 
-    if ($("totalEnquiries")) $("totalEnquiries").textContent = total;
-    if ($("onboardedClients")) $("onboardedClients").textContent = converted;
-    if ($("pendingOnboarding")) $("pendingOnboarding").textContent = pending;
-    if ($("closedEnquiries")) $("closedEnquiries").textContent = closed;
+    $("totalEnquiries").textContent = total;
+    $("onboardedClients").textContent = converted;
+    $("pendingOnboarding").textContent = pending;
+    $("closedEnquiries").textContent = closed;
 
-    if ($("conversionRate")) {
-        $("conversionRate").textContent = total
-            ? `${Math.round(converted / total * 100)}%`
-            : "0%";
-    }
+    $("conversionRate").textContent = total
+        ? `${Math.round(converted / total * 100)}%`
+        : "0%";
 
-    if ($("contactedEnquiries")) {
-        $("contactedEnquiries").textContent = countStatus("Contacted");
-    }
-
-    if ($("insightClosed")) {
-        $("insightClosed").textContent = closed;
-    }
+    $("contactedEnquiries").textContent = countStatus("Contacted");
+    $("insightClosed").textContent = closed;
 
     const now = new Date();
 
@@ -530,9 +209,7 @@ function updateDashboard() {
             date.getFullYear() === now.getFullYear();
     }).length;
 
-    if ($("thisMonthEnquiries")) {
-        $("thisMonthEnquiries").textContent = thisMonth;
-    }
+    $("thisMonthEnquiries").textContent = thisMonth;
 
     let average = 0;
 
@@ -548,40 +225,29 @@ function updateDashboard() {
         average = (total / months).toFixed(1);
     }
 
-    if ($("averageEnquiries")) $("averageEnquiries").textContent = average;
+    $("averageEnquiries").textContent = average;
+    $("sidebarEnquiryCount").textContent = countStatus("New");
+    $("clientDirectoryCount").textContent = converted;
 
-    if ($("sidebarEnquiryCount")) {
-        $("sidebarEnquiryCount").textContent = countStatus("New");
-    }
-
-    if ($("clientDirectoryCount")) {
-        $("clientDirectoryCount").textContent = converted;
-    }
-
-    if ($("clientServiceCount")) {
-        $("clientServiceCount").textContent = new Set(
-            enquiries
-                .filter(item => item.status === "Converted")
-                .map(item => item.service_required)
-        ).size;
-    }
-
-    const overdue = enquiries.filter(item =>
-        !item.responded_at &&
-        getResponseTimeline(item).type === "overdue"
-    ).length;
-
-    if ($("overdueEnquiries")) {
-        $("overdueEnquiries").textContent = overdue;
-    }
+    $("clientServiceCount").textContent = new Set(
+        enquiries
+            .filter(item => item.status === "Converted")
+            .map(item => item.service_required)
+    ).size;
 }
 
 function statusBadge(status) {
-    return `<span class="status-badge" style="--status-color:${statusColors[status] || "#8B9AAA"}">${escapeHTML(status)}</span>`;
+    return `
+        <span class="status-badge"
+            style="--status-color:${statusColors[status] || "#8B9AAA"}">
+            ${escapeHTML(status)}
+        </span>
+    `;
 }
 
 function renderRecentEnquiries() {
     const container = $("recentEnquiriesList");
+
     if (!container) return;
 
     if (!enquiries.length) {
@@ -592,28 +258,44 @@ function renderRecentEnquiries() {
 
     container.innerHTML = enquiries.slice(0, 5).map(item => `
         <div class="recent-enquiry-row">
-            <div class="recent-client-avatar">${escapeHTML((item.full_name || "?").charAt(0).toUpperCase())}</div>
+
+            <div class="recent-client-avatar">
+                ${escapeHTML((item.full_name || "?").charAt(0).toUpperCase())}
+            </div>
+
             <div class="recent-client-info">
                 <strong>${escapeHTML(item.full_name)}</strong>
                 <small>${escapeHTML(item.business_name)}</small>
             </div>
-            <div class="recent-service">${escapeHTML(item.service_required)}</div>
+
+            <div class="recent-service">
+                ${escapeHTML(item.service_required)}
+            </div>
+
             <div class="recent-status">
                 ${statusBadge(item.status)}
-                ${responseTimelineMarkup(item)}
             </div>
-            <div class="recent-date">${formatDate(item.created_at)}</div>
-            <button class="view-enquiry-button" data-view-enquiry="${escapeHTML(item.id)}">View</button>
+
+            <div class="recent-date">
+                ${formatDate(item.created_at)}
+            </div>
+
+            <button class="view-enquiry-button"
+                data-view-enquiry="${escapeHTML(item.id)}">
+                View
+            </button>
+
         </div>
     `).join("");
 }
 
 function renderEnquiries() {
     const container = $("enquiriesList");
+
     if (!container) return;
 
-    const search = $("enquirySearch")?.value.trim().toLowerCase() || "";
-    const status = $("statusFilter")?.value || "All";
+    const search = $("enquirySearch").value.trim().toLowerCase();
+    const status = $("statusFilter").value;
 
     const filtered = enquiries.filter(item => {
         const text = [
@@ -629,10 +311,8 @@ function renderEnquiries() {
             (status === "All" || item.status === status);
     });
 
-    if ($("resultCount")) {
-        $("resultCount").textContent =
-            `${filtered.length} ${filtered.length === 1 ? "enquiry" : "enquiries"}`;
-    }
+    $("resultCount").textContent =
+        `${filtered.length} ${filtered.length === 1 ? "enquiry" : "enquiries"}`;
 
     if (!filtered.length) {
         container.innerHTML =
@@ -642,37 +322,60 @@ function renderEnquiries() {
 
     container.innerHTML = filtered.map(item => `
         <article class="enquiry-card">
+
             <div class="enquiry-card-avatar">
                 ${escapeHTML((item.full_name || "?").charAt(0).toUpperCase())}
             </div>
+
             <div class="enquiry-card-main">
                 <h3>${escapeHTML(item.full_name)}</h3>
+
                 <p>${escapeHTML(item.business_name)}</p>
+
                 <div class="enquiry-card-meta">
-                    <span><i class="fa-solid fa-envelope"></i>${escapeHTML(item.email)}</span>
-                    <span><i class="fa-solid fa-phone"></i>${escapeHTML(item.phone)}</span>
-                    <span><i class="fa-solid fa-briefcase"></i>${escapeHTML(item.service_required)}</span>
+
+                    <span>
+                        <i class="fa-solid fa-envelope"></i>
+                        ${escapeHTML(item.email)}
+                    </span>
+
+                    <span>
+                        <i class="fa-solid fa-phone"></i>
+                        ${escapeHTML(item.phone)}
+                    </span>
+
+                    <span>
+                        <i class="fa-solid fa-briefcase"></i>
+                        ${escapeHTML(item.service_required)}
+                    </span>
+
                 </div>
             </div>
+
             <div class="enquiry-card-side">
-                <div class="enquiry-status-stack">
-                    ${statusBadge(item.status)}
-                    ${responseTimelineMarkup(item)}
-                </div>
+                ${statusBadge(item.status)}
+
                 <small>${formatDate(item.created_at)}</small>
-                <button class="view-details-button" data-view-enquiry="${escapeHTML(item.id)}">
-                    View Details <i class="fa-solid fa-arrow-right"></i>
+
+                <button class="view-details-button"
+                    data-view-enquiry="${escapeHTML(item.id)}">
+
+                    View Details
+                    <i class="fa-solid fa-arrow-right"></i>
+
                 </button>
             </div>
+
         </article>
     `).join("");
 }
 
 function renderClients() {
     const container = $("clientsList");
+
     if (!container) return;
 
-    const search = $("clientSearch")?.value.trim().toLowerCase() || "";
+    const search = $("clientSearch").value.trim().toLowerCase();
 
     const clients = enquiries
         .filter(item => item.status === "Converted")
@@ -692,71 +395,70 @@ function renderClients() {
 
     container.innerHTML = clients.map(item => `
         <article class="client-card">
+
             <div class="client-card-avatar">
                 ${escapeHTML((item.full_name || "?").charAt(0).toUpperCase())}
             </div>
+
             <div>
                 <h3>${escapeHTML(item.full_name)}</h3>
                 <p>${escapeHTML(item.business_name)}</p>
-                <small>${escapeHTML(item.email)}</small><br>
-                <small>${escapeHTML(item.service_required)} · ${formatDate(item.created_at)}</small>
+                <small>${escapeHTML(item.email)}</small>
+                <br>
+                <small>
+                    ${escapeHTML(item.service_required)}
+                    · ${formatDate(item.created_at)}
+                </small>
             </div>
-            <div class="client-active">Onboarded</div>
-            <button class="view-details-button" data-view-enquiry="${escapeHTML(item.id)}">Profile</button>
+
+            <div class="client-active">
+                Onboarded
+            </div>
+
+            <button class="view-details-button"
+                data-view-enquiry="${escapeHTML(item.id)}">
+                Profile
+            </button>
+
         </article>
     `).join("");
 }
 
+// =====================================================
+// ENQUIRY MODAL
+// =====================================================
+
 function openEnquiryModal(id) {
-    const item = enquiries.find(enquiry => String(enquiry.id) === String(id));
+    const item = enquiries.find(enquiry => enquiry.id === id);
+
     if (!item) return;
 
     selectedEnquiry = item;
 
-    if ($("modalClientName")) $("modalClientName").textContent = item.full_name || "Client Details";
-    if ($("modalBusinessName")) $("modalBusinessName").textContent = item.business_name || "";
-    if ($("modalFullName")) $("modalFullName").textContent = item.full_name || "—";
-    if ($("modalBusiness")) $("modalBusiness").textContent = item.business_name || "—";
-    if ($("modalEmail")) $("modalEmail").textContent = item.email || "—";
-    if ($("modalPhone")) $("modalPhone").textContent = item.phone || "—";
-    if ($("modalService")) $("modalService").textContent = item.service_required || "—";
-    if ($("modalDate")) $("modalDate").textContent = formatDateTime(item.created_at);
-    if ($("modalMessage")) $("modalMessage").textContent = item.message || "No message supplied.";
+    $("modalClientName").textContent = item.full_name || "Client Details";
+    $("modalBusinessName").textContent = item.business_name || "";
+    $("modalFullName").textContent = item.full_name || "—";
+    $("modalBusiness").textContent = item.business_name || "—";
+    $("modalEmail").textContent = item.email || "—";
+    $("modalPhone").textContent = item.phone || "—";
+    $("modalService").textContent = item.service_required || "—";
+    $("modalDate").textContent = formatDateTime(item.created_at);
+    $("modalMessage").textContent = item.message || "No message supplied.";
+    $("modalStatus").value = item.status;
+    $("modalStatusMessage").textContent = "";
 
-    if ($("modalStatus")) $("modalStatus").value = item.status;
-    if ($("modalStatusMessage")) $("modalStatusMessage").textContent = "";
-
-    const timeline = getResponseTimeline(item);
-    const timelineBadge = $("responseTimelineBadge");
-
-    if (timelineBadge) {
-        timelineBadge.textContent = timeline.label;
-        timelineBadge.className = `response-badge response-${timeline.type}`;
-    }
-
-    if ($("responseDeadline")) $("responseDeadline").textContent = timeline.deadline;
-    if ($("responseRecorded")) $("responseRecorded").textContent = timeline.recorded;
-    if ($("responseTimelineMessage")) $("responseTimelineMessage").textContent = timeline.message;
-
-    const respondedButton = $("markRespondedButton");
-
-    if (respondedButton) {
-        respondedButton.disabled = Boolean(item.responded_at);
-        respondedButton.innerHTML = item.responded_at
-            ? '<i class="fa-solid fa-check"></i> Response Recorded'
-            : '<i class="fa-solid fa-check"></i> Mark as Responded';
-    }
-
-    if ($("enquiryModal")) $("enquiryModal").hidden = false;
+    $("enquiryModal").hidden = false;
 
     document.body.classList.add("modal-open");
-    $("closeEnquiryModal")?.focus();
+
+    $("closeEnquiryModal").focus();
 }
 
 function closeEnquiryModal() {
-    if ($("enquiryModal")) $("enquiryModal").hidden = true;
+    $("enquiryModal").hidden = true;
 
     document.body.classList.remove("modal-open");
+
     selectedEnquiry = null;
 }
 
@@ -764,16 +466,13 @@ async function saveEnquiryStatus() {
     if (!selectedEnquiry) return;
 
     const id = selectedEnquiry.id;
-    const newStatus = $("modalStatus")?.value;
+    const newStatus = $("modalStatus").value;
     const button = $("saveModalStatus");
     const message = $("modalStatusMessage");
 
-    if (!button || !newStatus) return;
-
     button.disabled = true;
     button.textContent = "Saving...";
-
-    if (message) message.textContent = "";
+    message.textContent = "";
 
     try {
         const { error } = await supabaseClient
@@ -783,26 +482,24 @@ async function saveEnquiryStatus() {
 
         if (error) throw error;
 
-        if (message) {
-            message.style.color = "#43866A";
-            message.textContent = "Status updated successfully.";
-        }
+        message.style.color = "#43866A";
+        message.textContent = "Status updated successfully.";
 
         await loadEnquiries();
 
-        selectedEnquiry = enquiries.find(item => item.id === id) || null;
+        selectedEnquiry =
+            enquiries.find(item => item.id === id) || null;
 
-        if (selectedEnquiry && $("modalStatus")) {
+        if (selectedEnquiry) {
             $("modalStatus").value = selectedEnquiry.status;
         }
 
     } catch (error) {
         console.error(error);
 
-        if (message) {
-            message.style.color = "#B54747";
-            message.textContent = error.message || "Unable to update status.";
-        }
+        message.style.color = "#B54747";
+        message.textContent =
+            error.message || "Unable to update status.";
 
     } finally {
         button.disabled = false;
@@ -810,70 +507,61 @@ async function saveEnquiryStatus() {
     }
 }
 
-async function markEnquiryResponded() {
-    if (!selectedEnquiry || selectedEnquiry.responded_at) return;
+// =====================================================
+// DASHBOARD INSIGHTS
+// =====================================================
 
-    const id = selectedEnquiry.id;
-    const button = $("markRespondedButton");
-    const message = $("responseTimelineMessage");
+function renderJourney() {
+    const statuses = [
+        "New",
+        "Contacted",
+        "In Discussion",
+        "Converted",
+        "Closed"
+    ];
 
-    if (!button) return;
+    $("journeyPipeline").innerHTML = statuses.map(status => `
+        <div class="pipeline-row">
 
-    button.disabled = true;
-    button.textContent = "Saving response...";
+            <span class="pipeline-dot"
+                style="background:${statusColors[status]}">
+            </span>
 
-    try {
-        const { error } = await supabaseClient
-            .from("client_enquiries")
-            .update({
-                responded_at: new Date().toISOString()
-            })
-            .eq("id", id);
+            <span>${escapeHTML(status)}</span>
 
-        if (error) throw error;
+            <strong>${countStatus(status)}</strong>
 
-        await loadEnquiries();
-        openEnquiryModal(id);
-
-    } catch (error) {
-        console.error(error);
-
-        if (message) {
-            message.textContent =
-                error.message || "Unable to record the response. Please try again.";
-        }
-
-        button.disabled = false;
-        button.innerHTML =
-            '<i class="fa-solid fa-check"></i> Mark as Responded';
-    }
+        </div>
+    `).join("");
 }
 
-// =====================================================
-// CHARTS
-// =====================================================
-
 function updateCharts() {
+    if (typeof Chart === "undefined") {
+        console.error("Chart.js could not be loaded.");
+        return;
+    }
+
     updateMonthlyChart();
     updateStatusChart();
     updateServiceChart();
 }
 
 function updateMonthlyChart() {
-    const canvas = $("monthlyChart");
-    if (!canvas || typeof Chart === "undefined") return;
-
-    const now = new Date();
     const labels = [];
     const values = [];
 
     for (let i = 5; i >= 0; i--) {
-        const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const date = new Date();
 
-        labels.push(date.toLocaleDateString("en-GB", {
-            month: "short",
-            year: "2-digit"
-        }));
+        date.setDate(1);
+        date.setMonth(date.getMonth() - i);
+
+        labels.push(
+            date.toLocaleDateString("en-GB", {
+                month: "short",
+                year: "2-digit"
+            })
+        );
 
         values.push(enquiries.filter(item => {
             const created = new Date(item.created_at);
@@ -885,31 +573,43 @@ function updateMonthlyChart() {
 
     if (monthlyChart) monthlyChart.destroy();
 
-    monthlyChart = new Chart(canvas, {
-        type: "line",
+    monthlyChart = new Chart($("monthlyChart"), {
+        type: "bar",
+
         data: {
             labels,
+
             datasets: [{
                 label: "Enquiries",
                 data: values,
-                borderColor: "#52749B",
-                backgroundColor: "rgba(82, 116, 155, 0.12)",
-                fill: true,
-                tension: 0.35,
-                borderWidth: 2,
-                pointRadius: 4
+                backgroundColor: "#263E5B",
+                borderRadius: 6,
+                maxBarThickness: 38
             }]
         },
+
         options: {
             responsive: true,
             maintainAspectRatio: false,
+
             plugins: {
-                legend: { display: false }
+                legend: {
+                    display: false
+                }
             },
+
             scales: {
                 y: {
                     beginAtZero: true,
-                    ticks: { precision: 0 }
+                    ticks: {
+                        precision: 0
+                    }
+                },
+
+                x: {
+                    grid: {
+                        display: false
+                    }
                 }
             }
         }
@@ -917,79 +617,7 @@ function updateMonthlyChart() {
 }
 
 function updateStatusChart() {
-    const canvas = $("statusChart");
-    if (!canvas || typeof Chart === "undefined") return;
-
-    const labels = Object.keys(statusColors);
-    const values = labels.map(status => countStatus(status));
-
-    if (statusChart) statusChart.destroy();
-
-    statusChart = new Chart(canvas, {
-        type: "doughnut",
-        data: {
-            labels,
-            datasets: [{
-                data: values,
-                backgroundColor: Object.values(statusColors),
-                borderWidth: 0
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { position: "bottom" }
-            }
-        }
-    });
-}
-
-function updateServiceChart() {
-    const canvas = $("serviceChart");
-    if (!canvas || typeof Chart === "undefined") return;
-
-    const services = {};
-
-    enquiries.forEach(item => {
-        const service = item.service_required || "Other";
-        services[service] = (services[service] || 0) + 1;
-    });
-
-    if (serviceChart) serviceChart.destroy();
-
-    serviceChart = new Chart(canvas, {
-        type: "bar",
-        data: {
-            labels: Object.keys(services),
-            datasets: [{
-                label: "Enquiries",
-                data: Object.values(services),
-                backgroundColor: "#52749B",
-                borderRadius: 6
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { display: false }
-            },
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    ticks: { precision: 0 }
-                }
-            }
-        }
-    });
-}
-
-function renderJourney() {
-    const container = $("journeyPipeline");
-    if (!container) return;
-
-    const stages = [
+    const statuses = [
         "New",
         "Contacted",
         "In Discussion",
@@ -997,231 +625,370 @@ function renderJourney() {
         "Closed"
     ];
 
-    container.innerHTML = stages.map(stage => `
-        <div class="journey-row">
-            <span>${escapeHTML(stage)}</span>
-            <strong>${countStatus(stage)}</strong>
+    const values = statuses.map(countStatus);
+
+    if (statusChart) statusChart.destroy();
+
+    statusChart = new Chart($("statusChart"), {
+        type: "doughnut",
+
+        data: {
+            labels: statuses,
+
+            datasets: [{
+                data: values,
+                backgroundColor: statuses.map(
+                    status => statusColors[status]
+                ),
+                borderWidth: 0,
+                hoverOffset: 5
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "70%",
+
+            plugins: {
+                legend: {
+                    display: false
+                }
+            }
+        }
+    });
+
+    $("statusLegend").innerHTML = statuses.map((status, index) => `
+        <div class="legend-item">
+
+            <span style="background:${statusColors[status]}"></span>
+
+            ${escapeHTML(status)}
+
+            <strong>${values[index]}</strong>
+
         </div>
     `).join("");
+}
+
+function getServiceCounts() {
+    const counts = {};
+
+    enquiries.forEach(item => {
+        const service = item.service_required || "Unspecified";
+
+        counts[service] = (counts[service] || 0) + 1;
+    });
+
+    return counts;
+}
+
+function updateServiceChart() {
+    const counts = getServiceCounts();
+
+    const labels = Object.keys(counts);
+    const values = Object.values(counts);
+
+    if (serviceChart) serviceChart.destroy();
+
+    serviceChart = new Chart($("serviceChart"), {
+        type: "bar",
+
+        data: {
+            labels,
+
+            datasets: [{
+                label: "Enquiries",
+                data: values,
+                backgroundColor: "#52749B",
+                borderRadius: 5
+            }]
+        },
+
+        options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    }
+                },
+
+                y: {
+                    grid: {
+                        display: false
+                    }
+                }
+            }
+        }
+    });
 }
 
 function renderServiceBreakdown() {
-    const container = $("serviceBreakdown");
-    if (!container) return;
+    const counts = getServiceCounts();
 
-    const services = {};
-
-    enquiries.forEach(item => {
-        const service = item.service_required || "Other";
-        services[service] = (services[service] || 0) + 1;
-    });
-
-    const entries = Object.entries(services)
+    const entries = Object.entries(counts)
         .sort((a, b) => b[1] - a[1]);
 
+    const max = Math.max(
+        1,
+        ...entries.map(entry => entry[1])
+    );
+
     if (!entries.length) {
-        container.innerHTML =
-            '<p class="empty-state">No service enquiries yet.</p>';
+        $("serviceBreakdown").innerHTML =
+            '<p class="empty-state">Service data will appear when enquiries are submitted.</p>';
+
         return;
     }
 
-    container.innerHTML = entries.map(([service, count]) => `
-        <div class="service-breakdown-row">
-            <span>${escapeHTML(service)}</span>
-            <strong>${count}</strong>
-        </div>
-    `).join("");
-}
+    $("serviceBreakdown").innerHTML = entries.map(
+        ([service, count]) => `
+            <div class="service-breakdown-row">
 
-// =====================================================
-// NAVIGATION
-// =====================================================
+                <strong>${escapeHTML(service)}</strong>
 
-function openSection(section) {
-    const allowedSections = [
-        "overview",
-        "enquiries",
-        "clients",
-        "insights",
-        "tasks",
-        "settings"
-    ];
+                <div class="service-track">
+                    <span style="width:${count / max * 100}%"></span>
+                </div>
 
-    if (!allowedSections.includes(section)) return;
+                <strong>${count}</strong>
 
-    document.querySelectorAll(".dashboard-section").forEach(element => {
-        element.classList.toggle(
-            "active-section",
-            element.id === section
-        );
-    });
-
-    document.querySelectorAll(".sidebar-link[data-section]").forEach(link => {
-        link.classList.toggle(
-            "active",
-            link.dataset.section === section
-        );
-    });
-
-    history.replaceState(null, "", `#${section}`);
-
-    $("dashboardSidebar")?.classList.remove("sidebar-open");
-    $("sidebarOverlay")?.classList.remove("show");
+            </div>
+        `
+    ).join("");
 }
 
 // =====================================================
 // TASK MANAGEMENT
-// Uses existing public.client_tasks table.
 // =====================================================
-
-function populateTaskEnquiryOptions() {
-    const select = $("taskEnquiry");
-    if (!select) return;
-
-    const currentValue = select.value;
-
-    select.innerHTML = '<option value="">No linked enquiry</option>';
-
-    enquiries.forEach(item => {
-        const option = document.createElement("option");
-
-        option.value = item.id;
-        option.textContent =
-            `${item.full_name || "Unknown"} — ${item.business_name || "No business name"}`;
-
-        select.appendChild(option);
-    });
-
-    select.value = currentValue;
-}
 
 async function loadTasks() {
     try {
         const { data, error } = await supabaseClient
             .from("client_tasks")
             .select("*")
-            .order("created_at", { ascending: false });
+            .order("due_date", {
+                ascending: true,
+                nullsFirst: false
+            })
+            .order("created_at", {
+                ascending: false
+            });
 
         if (error) throw error;
 
         tasks = data || [];
 
         renderTasks();
-        updateTaskCounts();
+        updateTaskSummary();
+        renderUpcomingTasks();
 
     } catch (error) {
         console.error("Unable to load tasks:", error);
-        setConnection(false);
+
+        $("tasksList").innerHTML = `
+            <p class="empty-state">
+                Unable to load tasks. Check that the client_tasks
+                table and access policy were created successfully.
+            </p>
+        `;
     }
 }
 
-function updateTaskCounts() {
+function updateTaskSummary() {
     const pending = tasks.filter(
         task => task.status === "Pending"
-    ).length;
+    );
 
     const completed = tasks.filter(
         task => task.status === "Completed"
-    ).length;
+    );
 
     const today = localDateString();
 
-    const overdue = tasks.filter(task =>
-        task.status === "Pending" &&
-        task.due_date &&
-        task.due_date < today
-    ).length;
+    const overdue = pending.filter(
+        task => task.due_date && task.due_date < today
+    );
 
-    if ($("pendingTaskCount")) {
-        $("pendingTaskCount").textContent = pending;
-    }
-
-    if ($("completedTaskCount")) {
-        $("completedTaskCount").textContent = completed;
-    }
-
-    if ($("overdueTaskCount")) {
-        $("overdueTaskCount").textContent = overdue;
-    }
-
-    if ($("sidebarTaskCount")) {
-        $("sidebarTaskCount").textContent = pending;
-    }
+    $("pendingTaskCount").textContent = pending.length;
+    $("completedTaskCount").textContent = completed.length;
+    $("overdueTaskCount").textContent = overdue.length;
+    $("sidebarTaskCount").textContent = pending.length;
 }
 
 function renderTasks() {
     const container = $("tasksList");
+
     if (!container) return;
 
-    const filtered = activeTaskFilter === "All"
-        ? tasks
-        : tasks.filter(task => task.status === activeTaskFilter);
+    const filtered = tasks.filter(task =>
+        activeTaskFilter === "All" ||
+        task.status === activeTaskFilter
+    );
+
+    document.querySelectorAll("[data-task-filter]").forEach(button => {
+        button.classList.toggle(
+            "active",
+            button.dataset.taskFilter === activeTaskFilter
+        );
+    });
 
     if (!filtered.length) {
-        container.innerHTML =
-            '<p class="empty-state">No tasks found.</p>';
+        container.innerHTML = `
+            <div class="task-empty-state">
+                <i class="fa-regular fa-clipboard"></i>
+                <h3>No ${activeTaskFilter.toLowerCase()} tasks</h3>
+                <p>
+                    There are no tasks in this category.
+                    Create a task to keep track of your work.
+                </p>
+            </div>
+        `;
+
         return;
     }
 
+    const today = localDateString();
+
     container.innerHTML = filtered.map(task => {
+        const overdue =
+            task.status === "Pending" &&
+            task.due_date &&
+            task.due_date < today;
+
+        const completed = task.status === "Completed";
+
+        const priority = (task.priority || "Normal").toLowerCase();
+
         const linkedEnquiry = enquiries.find(
             item => String(item.id) === String(task.client_enquiry_id)
         );
 
+        const clientName =
+            task.client_name ||
+            linkedEnquiry?.full_name ||
+            "";
+
         return `
-            <article class="task-card">
+            <article class="
+                task-card
+                ${overdue ? "overdue" : ""}
+                ${completed ? "completed-task" : ""}
+            ">
 
-                <div class="task-card-main">
+                <div class="task-card-top">
 
-                    <h3>${escapeHTML(task.title)}</h3>
+                    <div class="task-card-title-area">
 
-                    <p>${escapeHTML(task.description || "")}</p>
+                        <button
+                            type="button"
+                            class="task-check ${completed ? "completed" : ""}"
+                            data-toggle-task="${escapeHTML(task.id)}"
+                            aria-label="${completed ? "Reopen task" : "Mark task complete"}"
+                            title="${completed ? "Reopen task" : "Mark as completed"}">
 
-                    ${task.client_name ? `
-                        <small>
-                            Client: ${escapeHTML(task.client_name)}
-                        </small>
-                    ` : ""}
+                            ${completed
+                                ? '<i class="fa-solid fa-check"></i>'
+                                : ""
+                            }
 
-                    ${linkedEnquiry ? `
-                        <small>
-                            Linked to: ${escapeHTML(linkedEnquiry.full_name)}
-                        </small>
-                    ` : ""}
+                        </button>
 
-                    <small>
-                        Priority: ${escapeHTML(task.priority || "Normal")}
-                    </small>
+                        <div class="task-title-content">
 
-                    <small>
-                        Due: ${task.due_date
-                            ? formatDate(task.due_date)
-                            : "No due date"}
-                    </small>
+                            <h3>${escapeHTML(task.title)}</h3>
+
+                            <span class="task-status-label ${completed ? "completed" : overdue ? "overdue" : "pending"}">
+                                ${completed
+                                    ? "Completed"
+                                    : overdue
+                                        ? "Overdue"
+                                        : "Pending"
+                                }
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="task-card-actions">
+
+                        <button
+                            type="button"
+                            class="task-action-button edit"
+                            data-edit-task="${escapeHTML(task.id)}"
+                            title="Edit task"
+                            aria-label="Edit task">
+
+                            <i class="fa-solid fa-pen"></i>
+
+                        </button>
+
+                        <button
+                            type="button"
+                            class="task-action-button delete"
+                            data-delete-task="${escapeHTML(task.id)}"
+                            title="Delete task"
+                            aria-label="Delete task">
+
+                            <i class="fa-solid fa-trash"></i>
+
+                        </button>
+
+                    </div>
 
                 </div>
 
-                <div class="task-card-actions">
+                <div class="task-card-description">
+                    <p>
+                        ${escapeHTML(
+                            task.description ||
+                            "No additional description provided."
+                        )}
+                    </p>
+                </div>
 
-                    <span class="task-status ${
-                        task.status === "Completed"
-                            ? "completed"
-                            : "pending"
-                    }">
-                        ${escapeHTML(task.status)}
+                <div class="task-card-details">
+
+                    ${clientName ? `
+                        <div class="task-detail">
+                            <i class="fa-solid fa-user"></i>
+                            <span>${escapeHTML(clientName)}</span>
+                        </div>
+                    ` : ""}
+
+                    ${linkedEnquiry ? `
+                        <div class="task-detail">
+                            <i class="fa-solid fa-link"></i>
+                            <span>Linked enquiry</span>
+                        </div>
+                    ` : ""}
+
+                    <div class="task-detail ${overdue ? "due-overdue" : ""}">
+                        <i class="fa-regular fa-calendar"></i>
+                        <span>
+                            ${task.due_date
+                                ? `Due ${formatDate(task.due_date)}`
+                                : "No due date"
+                            }
+                        </span>
+                    </div>
+
+                    <span class="task-priority priority-${escapeHTML(priority)}">
+                        <span class="priority-dot"></span>
+                        ${escapeHTML(task.priority || "Normal")} Priority
                     </span>
-
-                    <button data-toggle-task="${escapeHTML(task.id)}">
-                        ${task.status === "Completed" ? "Reopen" : "Complete"}
-                    </button>
-
-                    <button data-edit-task="${escapeHTML(task.id)}">
-                        Edit
-                    </button>
-
-                    <button data-delete-task="${escapeHTML(task.id)}">
-                        Delete
-                    </button>
 
                 </div>
 
@@ -1230,172 +997,292 @@ function renderTasks() {
     }).join("");
 }
 
-function openTaskModal(task = null) {
-    if (!$("taskModal")) return;
+function renderUpcomingTasks() {
+    const container = $("upcomingTasksPreview");
 
-    $("taskModalTitle").textContent =
-        task ? "Edit Task" : "New Task";
+    if (!container) return;
+
+    const pending = tasks
+        .filter(task => task.status === "Pending")
+        .sort((a, b) => {
+            if (!a.due_date) return 1;
+            if (!b.due_date) return -1;
+
+            return a.due_date.localeCompare(b.due_date);
+        })
+        .slice(0, 4);
+
+    if (!pending.length) {
+        container.innerHTML =
+            '<p class="empty-state">No pending tasks. You are all caught up.</p>';
+
+        return;
+    }
+
+    container.innerHTML = pending.map(task => `
+        <div class="task-preview-row">
+
+            <div>
+                <strong>${escapeHTML(task.title)}</strong>
+
+                <small>
+                    ${task.due_date
+                        ? `Due ${formatDate(task.due_date)}`
+                        : "No due date"
+                    }
+                </small>
+            </div>
+
+            <span class="task-priority priority-${escapeHTML((task.priority || "Normal").toLowerCase())}">
+                ${escapeHTML(task.priority || "Normal")}
+            </span>
+
+        </div>
+    `).join("");
+}
+
+function populateTaskEnquiryOptions() {
+    const select = $("taskEnquiry");
+
+    if (!select) return;
+
+    const current = select.value;
+
+    select.innerHTML =
+        '<option value="">No linked enquiry</option>' +
+
+        enquiries.map(item => `
+            <option value="${escapeHTML(item.id)}">
+                ${escapeHTML(item.full_name)}
+                — ${escapeHTML(item.business_name)}
+            </option>
+        `).join("");
+
+    select.value = current;
+}
+
+function openTaskModal(task = null) {
+    $("taskForm").reset();
+
+    $("taskFormMessage").textContent = "";
 
     $("taskId").value = task?.id || "";
-    $("taskTitle").value = task?.title || "";
-    $("taskDescription").value = task?.description || "";
-    $("taskDueDate").value = task?.due_date || "";
-    $("taskClient").value = task?.client_name || "";
-    $("taskPriority").value = task?.priority || "Normal";
-    $("taskEnquiry").value = task?.client_enquiry_id || "";
+
+    $("taskModalTitle").textContent = task
+        ? "Edit Task"
+        : "Create a Task";
+
+    $("saveTaskButton").textContent = task
+        ? "Save Changes"
+        : "Save Task";
+
+    if (task) {
+        $("taskTitle").value = task.title || "";
+        $("taskDescription").value = task.description || "";
+        $("taskClient").value = task.client_name || "";
+        $("taskDueDate").value = task.due_date || "";
+        $("taskPriority").value = task.priority || "Normal";
+        $("taskEnquiry").value = task.client_enquiry_id || "";
+    }
 
     $("taskModal").hidden = false;
 
-    document.body.classList.add("modal-open");
-
-    $("taskTitle")?.focus();
+    $("taskTitle").focus();
 }
 
 function closeTaskModal() {
-    if ($("taskModal")) {
-        $("taskModal").hidden = true;
-    }
-
-    document.body.classList.remove("modal-open");
-
-    $("taskForm")?.reset();
-
-    if ($("taskId")) {
-        $("taskId").value = "";
-    }
+    $("taskModal").hidden = true;
 }
 
 async function saveTask(event) {
     event.preventDefault();
 
-    const id = $("taskId")?.value;
+    const id = $("taskId").value;
 
-    const payload = {
-        title: $("taskTitle")?.value.trim() || "",
-        description: $("taskDescription")?.value.trim() || null,
-        client_name: $("taskClient")?.value.trim() || null,
-        due_date: $("taskDueDate")?.value || null,
-        priority: $("taskPriority")?.value || "Normal",
-        client_enquiry_id: $("taskEnquiry")?.value || null
+    const linkedEnquiryId =
+        $("taskEnquiry").value || null;
+
+    const linkedEnquiry = enquiries.find(
+        item => item.id === linkedEnquiryId
+    );
+
+    const taskData = {
+        title: $("taskTitle").value.trim(),
+
+        description:
+            $("taskDescription").value.trim() || null,
+
+        client_name:
+            $("taskClient").value.trim() ||
+            linkedEnquiry?.full_name ||
+            null,
+
+        client_enquiry_id: linkedEnquiryId,
+
+        due_date: $("taskDueDate").value || null,
+
+        priority: $("taskPriority").value
     };
 
-    if (!payload.title) {
-        alert("Please enter a task title.");
-        return;
-    }
-
     const button = $("saveTaskButton");
-    if (!button) return;
+    const message = $("taskFormMessage");
 
     button.disabled = true;
     button.textContent = "Saving...";
+    message.textContent = "";
 
     try {
-        let query;
+        let result;
 
         if (id) {
-            query = supabaseClient
+            result = await supabaseClient
                 .from("client_tasks")
-                .update(payload)
+                .update(taskData)
                 .eq("id", id);
 
         } else {
-            payload.status = "Pending";
-
-            query = supabaseClient
+            result = await supabaseClient
                 .from("client_tasks")
-                .insert(payload);
+                .insert(taskData);
         }
 
-        const { error } = await query;
-
-        if (error) throw error;
+        if (result.error) throw result.error;
 
         closeTaskModal();
 
         await loadTasks();
 
     } catch (error) {
-        console.error("Task save error:", error);
+        console.error(error);
 
-        alert(error.message || "Unable to save task.");
+        message.style.color = "#B54747";
+
+        message.textContent =
+            error.message || "Unable to save task.";
 
     } finally {
         button.disabled = false;
-        button.textContent = "Save Task";
+
+        button.textContent = id
+            ? "Save Changes"
+            : "Save Task";
     }
 }
 
 async function toggleTask(id) {
-    const task = tasks.find(
-        item => String(item.id) === String(id)
-    );
+    const task = tasks.find(item => item.id === id);
 
     if (!task) return;
 
-    const newStatus = task.status === "Completed"
-        ? "Pending"
-        : "Completed";
+    const newStatus =
+        task.status === "Completed"
+            ? "Pending"
+            : "Completed";
 
-    try {
-        const { error } = await supabaseClient
-            .from("client_tasks")
-            .update({
-                status: newStatus,
-                completed_at: newStatus === "Completed"
-                    ? new Date().toISOString()
-                    : null
-            })
-            .eq("id", id);
+    const update = {
+        status: newStatus,
 
-        if (error) throw error;
+        completed_at:
+            newStatus === "Completed"
+                ? new Date().toISOString()
+                : null
+    };
 
-        await loadTasks();
+    const { error } = await supabaseClient
+        .from("client_tasks")
+        .update(update)
+        .eq("id", id);
 
-    } catch (error) {
-        console.error("Task update error:", error);
-
-        alert(error.message || "Unable to update task.");
+    if (error) {
+        alert(error.message);
+        return;
     }
+
+    await loadTasks();
 }
 
 async function deleteTask(id) {
-    const confirmed = confirm(
-        "Are you sure you want to delete this task?"
-    );
+    if (!confirm("Delete this task permanently?")) return;
 
-    if (!confirmed) return;
+    const { error } = await supabaseClient
+        .from("client_tasks")
+        .delete()
+        .eq("id", id);
 
-    try {
-        const { error } = await supabaseClient
-            .from("client_tasks")
-            .delete()
-            .eq("id", id);
+    if (error) {
+        alert(error.message);
+        return;
+    }
 
-        if (error) throw error;
+    await loadTasks();
+}
 
-        await loadTasks();
+// =====================================================
+// NAVIGATION
+// =====================================================
 
-    } catch (error) {
-        console.error("Task delete error:", error);
+function openSection(sectionId) {
+    document.querySelectorAll(".dashboard-section").forEach(section => {
+        section.classList.toggle(
+            "active-section",
+            section.id === sectionId
+        );
+    });
 
-        alert(error.message || "Unable to delete task.");
+    document.querySelectorAll(".sidebar-link[data-section]").forEach(link => {
+        link.classList.toggle(
+            "active",
+            link.dataset.section === sectionId
+        );
+    });
+
+    history.replaceState(null, "", `#${sectionId}`);
+
+    $("dashboardSidebar").classList.remove("sidebar-open");
+    $("sidebarOverlay").classList.remove("show");
+
+    if (sectionId === "insights") {
+        requestAnimationFrame(() => {
+            monthlyChart?.resize();
+            statusChart?.resize();
+            serviceChart?.resize();
+        });
     }
 }
 
 // =====================================================
-// LOGOUT
+// ADMIN PROFILE
 // =====================================================
 
-async function logout() {
+function toggleProfileDropdown() {
+    const dropdown = $("profileDropdown");
+
+    dropdown.hidden = !dropdown.hidden;
+
+    $("topbarAvatar").setAttribute(
+        "aria-expanded",
+        String(!dropdown.hidden)
+    );
+}
+
+function closeProfileDropdown() {
+    $("profileDropdown").hidden = true;
+
+    $("topbarAvatar").setAttribute(
+        "aria-expanded",
+        "false"
+    );
+}
+
+async function signOutAdmin() {
     const logoutButtons = [
         $("logoutButton"),
         $("profileLogoutButton"),
         $("settingsLogoutButton")
-    ].filter(Boolean);
+    ];
 
     logoutButtons.forEach(button => {
-        button.disabled = true;
+        if (button) button.disabled = true;
     });
 
     try {
@@ -1409,7 +1296,7 @@ async function logout() {
         console.error("Unable to sign out:", error);
 
         logoutButtons.forEach(button => {
-            button.disabled = false;
+            if (button) button.disabled = false;
         });
     }
 }
@@ -1423,6 +1310,7 @@ function attachEventListeners() {
     document.querySelectorAll(".sidebar-link[data-section]").forEach(link => {
         link.addEventListener("click", event => {
             event.preventDefault();
+
             openSection(link.dataset.section);
         });
     });
@@ -1433,101 +1321,103 @@ function attachEventListeners() {
         });
     });
 
-    on("topbarAvatar", "click", event => {
-        event.stopPropagation();
-        toggleProfileDropdown();
-    });
-
-    on("profileDropdown", "click", event => {
-        event.stopPropagation();
-    });
-
-    document.addEventListener("click", event => {
-        const wrapper = document.querySelector(".profile-menu-wrapper");
-
-        if (wrapper && !wrapper.contains(event.target)) {
-            closeProfileDropdown();
-        }
-    });
-
-    on("mobileMenuButton", "click", () => {
-        $("dashboardSidebar")?.classList.toggle("sidebar-open");
-        $("sidebarOverlay")?.classList.toggle("show");
-    });
-
-    on("sidebarOverlay", "click", () => {
-        $("dashboardSidebar")?.classList.remove("sidebar-open");
-        $("sidebarOverlay")?.classList.remove("show");
-    });
-
-    on("refreshButton", "click", async () => {
+    $("refreshButton").addEventListener("click", async () => {
         await loadEnquiries();
         await loadTasks();
     });
 
-    on("enquirySearch", "input", renderEnquiries);
-    on("statusFilter", "change", renderEnquiries);
-    on("clientSearch", "input", renderClients);
+    $("enquirySearch").addEventListener("input", renderEnquiries);
 
-    on("recentEnquiriesList", "click", event => {
+    $("statusFilter").addEventListener("change", renderEnquiries);
+
+    $("clientSearch").addEventListener("input", renderClients);
+
+    $("recentEnquiriesList").addEventListener("click", event => {
         const button = event.target.closest("[data-view-enquiry]");
-        if (button) openEnquiryModal(button.dataset.viewEnquiry);
+
+        if (button) {
+            openEnquiryModal(button.dataset.viewEnquiry);
+        }
     });
 
-    on("enquiriesList", "click", event => {
+    $("enquiriesList").addEventListener("click", event => {
         const button = event.target.closest("[data-view-enquiry]");
-        if (button) openEnquiryModal(button.dataset.viewEnquiry);
+
+        if (button) {
+            openEnquiryModal(button.dataset.viewEnquiry);
+        }
     });
 
-    on("clientsList", "click", event => {
+    $("clientsList").addEventListener("click", event => {
         const button = event.target.closest("[data-view-enquiry]");
-        if (button) openEnquiryModal(button.dataset.viewEnquiry);
+
+        if (button) {
+            openEnquiryModal(button.dataset.viewEnquiry);
+        }
     });
 
-    on("closeEnquiryModal", "click", closeEnquiryModal);
+    $("closeEnquiryModal").addEventListener(
+        "click",
+        closeEnquiryModal
+    );
 
-    on("enquiryModal", "click", event => {
+    $("enquiryModal").addEventListener("click", event => {
         if (event.target === $("enquiryModal")) {
             closeEnquiryModal();
         }
     });
 
-    on("saveModalStatus", "click", saveEnquiryStatus);
-    on("markRespondedButton", "click", markEnquiryResponded);
+    $("saveModalStatus").addEventListener(
+        "click",
+        saveEnquiryStatus
+    );
 
-    on("newTaskButton", "click", () => openTaskModal());
+    $("newTaskButton").addEventListener("click", () => {
+        openTaskModal();
+    });
 
-    on("quickNewTask", "click", () => {
+    $("quickNewTask").addEventListener("click", () => {
         openSection("tasks");
         openTaskModal();
     });
 
-    on("closeTaskModal", "click", closeTaskModal);
-    on("cancelTaskButton", "click", closeTaskModal);
+    $("closeTaskModal").addEventListener(
+        "click",
+        closeTaskModal
+    );
 
-    on("taskModal", "click", event => {
+    $("cancelTaskButton").addEventListener(
+        "click",
+        closeTaskModal
+    );
+
+    $("taskModal").addEventListener("click", event => {
         if (event.target === $("taskModal")) {
             closeTaskModal();
         }
     });
 
-    on("taskForm", "submit", saveTask);
+    $("taskForm").addEventListener("submit", saveTask);
 
-    on("tasksList", "click", event => {
+    $("tasksList").addEventListener("click", event => {
+
         const toggle = event.target.closest("[data-toggle-task]");
         const edit = event.target.closest("[data-edit-task]");
         const remove = event.target.closest("[data-delete-task]");
 
         if (toggle) {
             toggleTask(toggle.dataset.toggleTask);
+            return;
         }
 
         if (edit) {
             const task = tasks.find(
-                item => String(item.id) === String(edit.dataset.editTask)
+                item => item.id === edit.dataset.editTask
             );
 
             if (task) openTaskModal(task);
+
+            return;
         }
 
         if (remove) {
@@ -1539,94 +1429,100 @@ function attachEventListeners() {
         button.addEventListener("click", () => {
             activeTaskFilter = button.dataset.taskFilter;
 
-            document.querySelectorAll("[data-task-filter]").forEach(filter => {
-                filter.classList.toggle("active", filter === button);
-            });
-
             renderTasks();
         });
     });
 
-    [
-        "logoutButton",
-        "profileLogoutButton",
-        "settingsLogoutButton"
-    ].forEach(id => on(id, "click", logout));
+    $("topbarAvatar").addEventListener("click", event => {
+        event.stopPropagation();
 
-    on("globalSearch", "input", () => {
-        if ($("enquirySearch")) {
-            $("enquirySearch").value = $("globalSearch").value;
-        }
-
-        openSection("enquiries");
-        renderEnquiries();
+        toggleProfileDropdown();
     });
 
-    on("globalSearch", "keydown", event => {
-        if (event.key !== "Enter") return;
-
-        if ($("enquirySearch")) {
-            $("enquirySearch").value = $("globalSearch").value;
+    document.addEventListener("click", event => {
+        if (!event.target.closest(".profile-menu-wrapper")) {
+            closeProfileDropdown();
         }
-
-        openSection("enquiries");
-        renderEnquiries();
     });
 
     document.addEventListener("keydown", event => {
         if (event.key === "Escape") {
+            closeEnquiryModal();
+            closeTaskModal();
             closeProfileDropdown();
-
-            if ($("enquiryModal") && !$("enquiryModal").hidden) {
-                closeEnquiryModal();
-            }
-
-            if ($("taskModal") && !$("taskModal").hidden) {
-                closeTaskModal();
-            }
         }
+    });
+
+    $("logoutButton").addEventListener(
+        "click",
+        signOutAdmin
+    );
+
+    $("profileLogoutButton").addEventListener(
+        "click",
+        signOutAdmin
+    );
+
+    $("settingsLogoutButton").addEventListener(
+        "click",
+        signOutAdmin
+    );
+
+    $("mobileMenuButton").addEventListener("click", () => {
+        $("dashboardSidebar").classList.add("sidebar-open");
+        $("sidebarOverlay").classList.add("show");
+    });
+
+    $("sidebarOverlay").addEventListener("click", () => {
+        $("dashboardSidebar").classList.remove("sidebar-open");
+        $("sidebarOverlay").classList.remove("show");
+    });
+
+    $("globalSearch").addEventListener("keydown", event => {
+        if (event.key !== "Enter") return;
+
+        $("enquirySearch").value = $("globalSearch").value;
+
+        openSection("enquiries");
+
+        renderEnquiries();
     });
 }
 
 // =====================================================
-// DASHBOARD STARTUP
+// START DASHBOARD
 // =====================================================
 
 async function startDashboard() {
-    try {
-        initialiseDashboard();
+    initialiseDashboard();
 
-        const authorised = await checkAdminAccess();
-        if (!authorised) return;
+    const authorised = await checkAdminAccess();
 
-        attachEventListeners();
+    if (!authorised) return;
 
-        await loadAdminProfile();
+    attachEventListeners();
 
-        const requestedSection = window.location.hash.replace("#", "");
+    const requestedSection =
+        window.location.hash.replace("#", "");
 
-        const allowedSections = [
-            "overview",
-            "enquiries",
-            "clients",
-            "insights",
-            "tasks",
-            "settings"
-        ];
+    const allowedSections = [
+        "overview",
+        "enquiries",
+        "clients",
+        "insights",
+        "tasks",
+        "settings"
+    ];
 
-        openSection(
-            allowedSections.includes(requestedSection)
-                ? requestedSection
-                : "overview"
-        );
+    openSection(
+        allowedSections.includes(requestedSection)
+            ? requestedSection
+            : "overview"
+    );
 
-        await loadEnquiries();
-        await loadTasks();
+    await loadEnquiries();
 
-    } catch (error) {
-        console.error("Dashboard startup error:", error);
-        setConnection(false);
-    }
+    await loadTasks();
 }
 
 startDashboard();
