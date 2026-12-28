@@ -22,19 +22,13 @@
     </a>
     <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false"><span></span><span></span><span></span></button>
     <nav class="main-nav" id="navMenu">
-      <a href="index.html">Home</a>
-      <a class="active" href="about.html">About</a>
-      <div class="nav-dropdown">
-        <a href="services.html">Services <span class="chevron">⌄</span></a>
-        <div class="dropdown-menu">
-          <a href="services.html#customer-experience">Customer Experience</a>
-          <a href="services.html#email-management">Email Management</a>
-          <a href="services.html#admin-support">Administrative Support</a>
-          <a href="services.html#business-operations">Business Operations</a>
-        </div>
+      <div class="nav-dropdown nav-explore">
+        <button class="nav-explore-trigger active" type="button" aria-haspopup="true">Explore <span class="chevron">⌄</span></button>
+        <div class="dropdown-menu"><a href="index.html">Home</a><a class="active" href="about.html">About</a><a href="services.html">Services</a><a href="training.html">Training</a><a href="contact.html">Contact</a></div>
       </div>
-      <a href="contact.html">Contact</a>
-      <a class="nav-whatsapp" href="https://wa.me/2348134606572" target="_blank" rel="noopener noreferrer">Chat on WhatsApp ↗</a>
+      <a href="client-login.html" class="nav-login">Client Login</a>
+      <a href="checkout.html" class="nav-cart">My Selection <span id="cartCount">0</span></a>
+      <a class="nav-whatsapp" href="https://wa.me/2348134606572" target="_blank" rel="noopener noreferrer">WhatsApp <span>↗</span></a>
     </nav>
   </div>
 </header>

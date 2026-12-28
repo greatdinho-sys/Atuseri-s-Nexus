@@ -33,16 +33,23 @@ function escapeHTML(value) {
 
 function formatDate(value) {
     if (!value) return "—";
+
     return new Date(value).toLocaleDateString("en-GB", {
-        day: "2-digit", month: "short", year: "numeric"
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
     });
 }
 
 function formatDateTime(value) {
     if (!value) return "—";
+
     return new Date(value).toLocaleString("en-GB", {
-        day: "2-digit", month: "short", year: "numeric",
-        hour: "2-digit", minute: "2-digit"
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
     });
 }
 
@@ -50,24 +57,43 @@ function localDateString(date = new Date()) {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, "0");
     const day = String(date.getDate()).padStart(2, "0");
+
     return `${year}-${month}-${day}`;
+}
+
+function getPriorityClass(priority) {
+    return String(priority || "Normal")
+        .toLowerCase()
+        .replace(/[^a-z0-9-]/g, "");
 }
 
 function initialiseDashboard() {
     const hour = new Date().getHours();
-    const greeting = hour < 12 ? "Good morning" :
-        hour < 17 ? "Good afternoon" : "Good evening";
+
+    const greeting = hour < 12
+        ? "Good morning"
+        : hour < 17
+            ? "Good afternoon"
+            : "Good evening";
 
     $("welcomeGreeting").textContent = `${greeting}, ${ADMIN_NAME}!`;
 
     $("currentDate").textContent = new Date().toLocaleDateString("en-GB", {
-        weekday: "long", day: "numeric", month: "long", year: "numeric"
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
     });
 
     $("topbarDate").textContent = new Date().toLocaleDateString("en-GB", {
-        weekday: "short", day: "numeric", month: "short", year: "numeric"
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric"
     });
 }
+
+// AUTHENTICATION
 
 async function checkAdminAccess() {
     const { data, error } = await supabaseClient.auth.getUser();
@@ -86,17 +112,52 @@ async function checkAdminAccess() {
     return true;
 }
 
+async function loadAdministratorProfile() {
+    const emailElement = $("profileEmail");
+    const nameElement = $("profileFullName");
+    const avatar = $("topbarAvatar");
+
+    try {
+        const { data, error } = await supabaseClient.auth.getUser();
+        if (error) throw error;
+
+        const user = data?.user;
+        const email = user?.email?.trim();
+        const metadata = user?.user_metadata || {};
+        const displayName = metadata.full_name || metadata.name || "Riliwan Atuseri";
+
+        if (nameElement) nameElement.textContent = displayName;
+        if (emailElement) emailElement.textContent = email || "Administrator account";
+        if (avatar) {
+            const initials = displayName.trim().split(/\s+/).slice(0, 2)
+                .map(part => part.charAt(0).toUpperCase()).join("");
+            avatar.textContent = initials || "RA";
+        }
+    } catch (error) {
+        console.error("Unable to load administrator profile:", error);
+        if (emailElement) emailElement.textContent = "Administrator account";
+    }
+}
+
 function setConnection(connected) {
     const indicator = document.querySelector(".status-indicator");
-    indicator.classList.toggle("connected", connected);
+
+    if (indicator) {
+        indicator.classList.toggle("connected", connected);
+    }
+
     $("connectionText").textContent = connected
         ? "Connected to Supabase"
         : "Connection issue";
 }
 
+// ENQUIRIES
+
 async function loadEnquiries() {
-    $("refreshButton").disabled = true;
-    $("refreshButton").innerHTML =
+    const refreshButton = $("refreshButton");
+
+    refreshButton.disabled = true;
+    refreshButton.innerHTML =
         '<i class="fa-solid fa-spinner fa-spin"></i> Refreshing';
 
     try {
@@ -108,6 +169,7 @@ async function loadEnquiries() {
         if (error) throw error;
 
         enquiries = data || [];
+
         setConnection(true);
 
         updateDashboard();
@@ -118,17 +180,22 @@ async function loadEnquiries() {
         renderJourney();
         populateTaskEnquiryOptions();
         renderServiceBreakdown();
+        renderTasks();
 
     } catch (error) {
         console.error("Unable to load enquiries:", error);
+
         setConnection(false);
+
         $("enquiriesList").innerHTML =
             '<p class="empty-state">Unable to load enquiries. Check your connection and refresh.</p>';
+
         $("recentEnquiriesList").innerHTML =
             '<p class="empty-state">Unable to load recent enquiries.</p>';
+
     } finally {
-        $("refreshButton").disabled = false;
-        $("refreshButton").innerHTML =
+        refreshButton.disabled = false;
+        refreshButton.innerHTML =
             '<i class="fa-solid fa-rotate"></i> Refresh Data';
     }
 }
@@ -147,15 +214,19 @@ function updateDashboard() {
     $("onboardedClients").textContent = converted;
     $("pendingOnboarding").textContent = pending;
     $("closedEnquiries").textContent = closed;
+
     $("conversionRate").textContent = total
-        ? `${Math.round(converted / total * 100)}%` : "0%";
+        ? `${Math.round(converted / total * 100)}%`
+        : "0%";
 
     $("contactedEnquiries").textContent = countStatus("Contacted");
     $("insightClosed").textContent = closed;
 
     const now = new Date();
+
     const thisMonth = enquiries.filter(item => {
         const date = new Date(item.created_at);
+
         return date.getMonth() === now.getMonth() &&
             date.getFullYear() === now.getFullYear();
     }).length;
@@ -163,12 +234,16 @@ function updateDashboard() {
     $("thisMonthEnquiries").textContent = thisMonth;
 
     let average = 0;
+
     if (total) {
         const oldest = new Date(enquiries[enquiries.length - 1].created_at);
-        const months = Math.max(1,
+
+        const months = Math.max(
+            1,
             (now.getFullYear() - oldest.getFullYear()) * 12 +
             now.getMonth() - oldest.getMonth() + 1
         );
+
         average = (total / months).toFixed(1);
     }
 
@@ -177,34 +252,57 @@ function updateDashboard() {
     $("clientDirectoryCount").textContent = converted;
 
     $("clientServiceCount").textContent = new Set(
-        enquiries.filter(item => item.status === "Converted")
+        enquiries
+            .filter(item => item.status === "Converted")
             .map(item => item.service_required)
     ).size;
 }
 
 function statusBadge(status) {
-    return `<span class="status-badge" style="--status-color:${statusColors[status] || "#8B9AAA"}">${escapeHTML(status)}</span>`;
+    return `
+        <span class="status-badge"
+            style="--status-color:${statusColors[status] || "#8B9AAA"}">
+            ${escapeHTML(status)}
+        </span>
+    `;
 }
 
 function renderRecentEnquiries() {
     const container = $("recentEnquiriesList");
 
     if (!enquiries.length) {
-        container.innerHTML = '<p class="empty-state">No client enquiries yet. Website submissions will appear here.</p>';
+        container.innerHTML =
+            '<p class="empty-state">No client enquiries yet. Website submissions will appear here.</p>';
         return;
     }
 
     container.innerHTML = enquiries.slice(0, 5).map(item => `
         <div class="recent-enquiry-row">
-            <div class="recent-client-avatar">${escapeHTML((item.full_name || "?").charAt(0).toUpperCase())}</div>
+            <div class="recent-client-avatar">
+                ${escapeHTML((item.full_name || "?").charAt(0).toUpperCase())}
+            </div>
+
             <div class="recent-client-info">
                 <strong>${escapeHTML(item.full_name)}</strong>
                 <small>${escapeHTML(item.business_name)}</small>
             </div>
-            <div class="recent-service">${escapeHTML(item.service_required)}</div>
-            <div class="recent-status">${statusBadge(item.status)}</div>
-            <div class="recent-date">${formatDate(item.created_at)}</div>
-            <button class="view-enquiry-button" data-view-enquiry="${escapeHTML(item.id)}">View</button>
+
+            <div class="recent-service">
+                ${escapeHTML(item.service_required)}
+            </div>
+
+            <div class="recent-status">
+                ${statusBadge(item.status)}
+            </div>
+
+            <div class="recent-date">
+                ${formatDate(item.created_at)}
+            </div>
+
+            <button class="view-enquiry-button" type="button"
+                data-view-enquiry="${escapeHTML(item.id)}">
+                View record <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            </button>
         </div>
     `).join("");
 }
@@ -219,36 +317,32 @@ function renderEnquiries() {
             item.full_name, item.business_name, item.email,
             item.phone, item.service_required, item.message
         ].join(" ").toLowerCase();
-
         return text.includes(search) && (status === "All" || item.status === status);
     });
 
-    $("resultCount").textContent =
-        `${filtered.length} ${filtered.length === 1 ? "enquiry" : "enquiries"}`;
+    $("resultCount").textContent = `${filtered.length} ${filtered.length === 1 ? "enquiry" : "enquiries"}`;
 
     if (!filtered.length) {
-        container.innerHTML = '<p class="empty-state">No enquiries match your search.</p>';
+        container.innerHTML = '<p class="empty-state">No enquiries match your search. New website submissions will appear here.</p>';
         return;
     }
 
     container.innerHTML = filtered.map(item => `
         <article class="enquiry-card">
             <div class="enquiry-card-avatar">${escapeHTML((item.full_name || "?").charAt(0).toUpperCase())}</div>
-            <div class="enquiry-card-main">
-                <h3>${escapeHTML(item.full_name)}</h3>
-                <p>${escapeHTML(item.business_name)}</p>
-                <div class="enquiry-card-meta">
-                    <span><i class="fa-solid fa-envelope"></i>${escapeHTML(item.email)}</span>
-                    <span><i class="fa-solid fa-phone"></i>${escapeHTML(item.phone)}</span>
-                    <span><i class="fa-solid fa-briefcase"></i>${escapeHTML(item.service_required)}</span>
-                </div>
+            <div class="enquiry-card-identity">
+                <h3>${escapeHTML(item.full_name || "Unnamed client")}</h3>
+                <p>${escapeHTML(item.business_name || "Individual enquiry")}</p>
+                <small>Received ${formatDate(item.created_at)}</small>
             </div>
-            <div class="enquiry-card-side">
+            <div class="enquiry-card-details">
+                <strong>${escapeHTML(item.service_required || "Service not specified")}</strong>
+                <span><i class="fa-regular fa-envelope"></i> ${escapeHTML(item.email || "No email provided")}</span>
+                <span><i class="fa-solid fa-phone"></i> ${escapeHTML(item.phone || "No phone provided")}</span>
+            </div>
+            <div class="enquiry-card-actions">
                 ${statusBadge(item.status)}
-                <small>${formatDate(item.created_at)}</small>
-                <button class="view-details-button" data-view-enquiry="${escapeHTML(item.id)}">
-                    View Details <i class="fa-solid fa-arrow-right"></i>
-                </button>
+                <button class="view-details-button" data-view-enquiry="${escapeHTML(item.id)}" type="button">View details <i class="fa-solid fa-arrow-right"></i></button>
             </div>
         </article>
     `).join("");
@@ -258,34 +352,55 @@ function renderClients() {
     const container = $("clientsList");
     const search = $("clientSearch").value.trim().toLowerCase();
 
-    const clients = enquiries.filter(item => item.status === "Converted")
+    const clients = enquiries
+        .filter(item => item.status === "Converted")
         .filter(item => [
-            item.full_name, item.business_name, item.email,
-            item.phone, item.service_required
+            item.full_name,
+            item.business_name,
+            item.email,
+            item.phone,
+            item.service_required
         ].join(" ").toLowerCase().includes(search));
 
     if (!clients.length) {
-        container.innerHTML = '<p class="empty-state">No onboarded clients yet. When an enquiry is marked Converted, it will appear here.</p>';
+        container.innerHTML =
+            '<p class="empty-state">No onboarded clients yet. When an enquiry is marked Converted, it will appear here.</p>';
         return;
     }
 
     container.innerHTML = clients.map(item => `
         <article class="client-card">
-            <div class="client-card-avatar">${escapeHTML((item.full_name || "?").charAt(0).toUpperCase())}</div>
+
+            <div class="client-card-avatar">
+                ${escapeHTML((item.full_name || "?").charAt(0).toUpperCase())}
+            </div>
+
             <div>
                 <h3>${escapeHTML(item.full_name)}</h3>
                 <p>${escapeHTML(item.business_name)}</p>
                 <small>${escapeHTML(item.email)}</small><br>
-                <small>${escapeHTML(item.service_required)} · ${formatDate(item.created_at)}</small>
+                <small>
+                    ${escapeHTML(item.service_required)}
+                    · ${formatDate(item.created_at)}
+                </small>
             </div>
+
             <div class="client-active">Onboarded</div>
-            <button class="view-details-button" data-view-enquiry="${escapeHTML(item.id)}">Profile</button>
+
+            <button class="view-details-button"
+                data-view-enquiry="${escapeHTML(item.id)}">
+                Profile
+            </button>
+
         </article>
     `).join("");
 }
 
+// ENQUIRY MODAL
+
 function openEnquiryModal(id) {
-    const item = enquiries.find(enquiry => enquiry.id === id);
+    const item = enquiries.find(enquiry => String(enquiry.id) === String(id));
+
     if (!item) return;
 
     selectedEnquiry = item;
@@ -299,18 +414,86 @@ function openEnquiryModal(id) {
     $("modalService").textContent = item.service_required || "—";
     $("modalDate").textContent = formatDateTime(item.created_at);
     $("modalMessage").textContent = item.message || "No message supplied.";
-    $("modalStatus").value = item.status;
+    setStatusPicker(item.status);
     $("modalStatusMessage").textContent = "";
 
     $("enquiryModal").hidden = false;
+    $("enquiryModal").classList.add("active");
+
     document.body.classList.add("modal-open");
+
     $("closeEnquiryModal").focus();
 }
 
 function closeEnquiryModal() {
     $("enquiryModal").hidden = true;
+    $("enquiryModal").classList.remove("active");
+
     document.body.classList.remove("modal-open");
+
     selectedEnquiry = null;
+}
+
+function setStatusPicker(status) {
+    const select = $("modalStatus");
+    const value = status || "New";
+    if (select) select.value = value;
+    const label = $("statusPickerValue");
+    const trigger = $("statusPickerTrigger");
+    if (label) label.textContent = value;
+    if (trigger) trigger.dataset.status = value;
+    document.querySelectorAll("#statusPickerMenu [data-status]").forEach(option => {
+        const active = option.dataset.status === value;
+        option.classList.toggle("selected", active);
+        option.setAttribute("aria-selected", String(active));
+    });
+}
+
+function initialiseStatusPicker() {
+    const trigger = $("statusPickerTrigger");
+    const picker = $("statusPicker");
+    const menu = $("statusPickerMenu");
+    if (!trigger || !picker || !menu) return;
+
+    // Render the menu at document level so it floats above the modal instead
+    // of extending the modal content or being clipped by its scroll container.
+    if (menu.parentElement !== document.body) document.body.appendChild(menu);
+
+    const close = () => {
+        menu.hidden = true;
+        trigger.setAttribute("aria-expanded", "false");
+    };
+    const positionMenu = () => {
+        const rect = trigger.getBoundingClientRect();
+        const menuHeight = menu.offsetHeight || 230;
+        const roomBelow = window.innerHeight - rect.bottom;
+        const top = roomBelow >= menuHeight + 12 || rect.top < menuHeight + 16
+            ? rect.bottom + 8
+            : rect.top - menuHeight - 8;
+        const width = Math.min(260, window.innerWidth - 24);
+        const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
+        menu.style.top = `${Math.max(12, Math.min(top, window.innerHeight - menuHeight - 12))}px`;
+        menu.style.left = `${left}px`;
+        menu.style.width = `${width}px`;
+    };
+
+    trigger.addEventListener("click", () => {
+        const shouldOpen = menu.hidden;
+        if (!shouldOpen) return close();
+        menu.hidden = false;
+        positionMenu();
+        trigger.setAttribute("aria-expanded", "true");
+    });
+    menu.querySelectorAll("[data-status]").forEach(option => option.addEventListener("click", () => {
+        setStatusPicker(option.dataset.status);
+        close();
+    }));
+    document.addEventListener("click", event => {
+        if (!picker.contains(event.target) && !menu.contains(event.target)) close();
+    });
+    document.addEventListener("keydown", event => { if (event.key === "Escape") close(); });
+    window.addEventListener("resize", () => { if (!menu.hidden) positionMenu(); });
+    window.addEventListener("scroll", () => { if (!menu.hidden) positionMenu(); }, true);
 }
 
 async function saveEnquiryStatus() {
@@ -339,29 +522,48 @@ async function saveEnquiryStatus() {
         await loadEnquiries();
 
         selectedEnquiry = enquiries.find(item => item.id === id) || null;
-        if (selectedEnquiry) $("modalStatus").value = selectedEnquiry.status;
+
+        if (selectedEnquiry) {
+            setStatusPicker(selectedEnquiry.status);
+        }
 
     } catch (error) {
         console.error(error);
+
         message.style.color = "#B54747";
         message.textContent = error.message || "Unable to update status.";
+
     } finally {
         button.disabled = false;
         button.textContent = "Save Changes";
     }
 }
 
+// CLIENT JOURNEY
+
 function renderJourney() {
-    const statuses = ["New", "Contacted", "In Discussion", "Converted", "Closed"];
+    const statuses = [
+        "New",
+        "Contacted",
+        "In Discussion",
+        "Converted",
+        "Closed"
+    ];
 
     $("journeyPipeline").innerHTML = statuses.map(status => `
         <div class="pipeline-row">
-            <span class="pipeline-dot" style="background:${statusColors[status]}"></span>
+            <span class="pipeline-dot"
+                style="background:${statusColors[status]}">
+            </span>
+
             <span>${escapeHTML(status)}</span>
+
             <strong>${countStatus(status)}</strong>
         </div>
     `).join("");
 }
+
+// CHARTS
 
 function updateCharts() {
     if (typeof Chart === "undefined") {
@@ -380,13 +582,20 @@ function updateMonthlyChart() {
 
     for (let i = 5; i >= 0; i--) {
         const date = new Date();
+
         date.setDate(1);
         date.setMonth(date.getMonth() - i);
 
-        labels.push(date.toLocaleDateString("en-GB", { month: "short", year: "2-digit" }));
+        labels.push(
+            date.toLocaleDateString("en-GB", {
+                month: "short",
+                year: "2-digit"
+            })
+        );
 
         values.push(enquiries.filter(item => {
             const created = new Date(item.created_at);
+
             return created.getMonth() === date.getMonth() &&
                 created.getFullYear() === date.getFullYear();
         }).length);
@@ -396,8 +605,10 @@ function updateMonthlyChart() {
 
     monthlyChart = new Chart($("monthlyChart"), {
         type: "bar",
+
         data: {
             labels,
+
             datasets: [{
                 label: "Enquiries",
                 data: values,
@@ -406,28 +617,48 @@ function updateMonthlyChart() {
                 maxBarThickness: 38
             }]
         },
+
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
+
+            plugins: {
+                legend: { display: false }
+            },
+
             scales: {
-                y: { beginAtZero: true, ticks: { precision: 0 } },
-                x: { grid: { display: false } }
+                y: {
+                    beginAtZero: true,
+                    ticks: { precision: 0 }
+                },
+
+                x: {
+                    grid: { display: false }
+                }
             }
         }
     });
 }
 
 function updateStatusChart() {
-    const statuses = ["New", "Contacted", "In Discussion", "Converted", "Closed"];
+    const statuses = [
+        "New",
+        "Contacted",
+        "In Discussion",
+        "Converted",
+        "Closed"
+    ];
+
     const values = statuses.map(countStatus);
 
     if (statusChart) statusChart.destroy();
 
     statusChart = new Chart($("statusChart"), {
         type: "doughnut",
+
         data: {
             labels: statuses,
+
             datasets: [{
                 data: values,
                 backgroundColor: statuses.map(status => statusColors[status]),
@@ -435,11 +666,15 @@ function updateStatusChart() {
                 hoverOffset: 5
             }]
         },
+
         options: {
             responsive: true,
             maintainAspectRatio: false,
             cutout: "70%",
-            plugins: { legend: { display: false } }
+
+            plugins: {
+                legend: { display: false }
+            }
         }
     });
 
@@ -457,6 +692,7 @@ function getServiceCounts() {
 
     enquiries.forEach(item => {
         const service = item.service_required || "Unspecified";
+
         counts[service] = (counts[service] || 0) + 1;
     });
 
@@ -465,6 +701,7 @@ function getServiceCounts() {
 
 function updateServiceChart() {
     const counts = getServiceCounts();
+
     const labels = Object.keys(counts);
     const values = Object.values(counts);
 
@@ -472,8 +709,10 @@ function updateServiceChart() {
 
     serviceChart = new Chart($("serviceChart"), {
         type: "bar",
+
         data: {
             labels,
+
             datasets: [{
                 label: "Enquiries",
                 data: values,
@@ -481,14 +720,25 @@ function updateServiceChart() {
                 borderRadius: 5
             }]
         },
+
         options: {
             indexAxis: "y",
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
+
+            plugins: {
+                legend: { display: false }
+            },
+
             scales: {
-                x: { beginAtZero: true, ticks: { precision: 0 } },
-                y: { grid: { display: false } }
+                x: {
+                    beginAtZero: true,
+                    ticks: { precision: 0 }
+                },
+
+                y: {
+                    grid: { display: false }
+                }
             }
         }
     });
@@ -496,18 +746,27 @@ function updateServiceChart() {
 
 function renderServiceBreakdown() {
     const counts = getServiceCounts();
-    const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+
+    const entries = Object.entries(counts)
+        .sort((a, b) => b[1] - a[1]);
+
     const max = Math.max(1, ...entries.map(entry => entry[1]));
 
     if (!entries.length) {
-        $("serviceBreakdown").innerHTML = '<p class="empty-state">Service data will appear when enquiries are submitted.</p>';
+        $("serviceBreakdown").innerHTML =
+            '<p class="empty-state">Service data will appear when enquiries are submitted.</p>';
+
         return;
     }
 
     $("serviceBreakdown").innerHTML = entries.map(([service, count]) => `
         <div class="service-breakdown-row">
             <strong>${escapeHTML(service)}</strong>
-            <div class="service-track"><span style="width:${count / max * 100}%"></span></div>
+
+            <div class="service-track">
+                <span style="width:${count / max * 100}%"></span>
+            </div>
+
             <strong>${count}</strong>
         </div>
     `).join("");
@@ -520,18 +779,25 @@ async function loadTasks() {
         const { data, error } = await supabaseClient
             .from("client_tasks")
             .select("*")
-            .order("due_date", { ascending: true, nullsFirst: false })
-            .order("created_at", { ascending: false });
+            .order("due_date", {
+                ascending: true,
+                nullsFirst: false
+            })
+            .order("created_at", {
+                ascending: false
+            });
 
         if (error) throw error;
 
         tasks = data || [];
+
         renderTasks();
         updateTaskSummary();
         renderUpcomingTasks();
 
     } catch (error) {
         console.error("Unable to load tasks:", error);
+
         $("tasksList").innerHTML =
             '<p class="empty-state">Unable to load tasks. Check that the client_tasks table and access policy were created successfully.</p>';
     }
@@ -540,9 +806,12 @@ async function loadTasks() {
 function updateTaskSummary() {
     const pending = tasks.filter(task => task.status === "Pending");
     const completed = tasks.filter(task => task.status === "Completed");
+
     const today = localDateString();
 
-    const overdue = pending.filter(task => task.due_date && task.due_date < today);
+    const overdue = pending.filter(task =>
+        task.due_date && task.due_date < today
+    );
 
     $("pendingTaskCount").textContent = pending.length;
     $("completedTaskCount").textContent = completed.length;
@@ -552,22 +821,34 @@ function updateTaskSummary() {
 
 function renderTasks() {
     const container = $("tasksList");
+
     if (!container) return;
 
     const filtered = tasks.filter(task =>
-        activeTaskFilter === "All" || task.status === activeTaskFilter
+        activeTaskFilter === "All" ||
+        task.status === activeTaskFilter
     );
 
     document.querySelectorAll("[data-task-filter]").forEach(button => {
-        button.classList.toggle("active", button.dataset.taskFilter === activeTaskFilter);
+        button.classList.toggle(
+            "active",
+            button.dataset.taskFilter === activeTaskFilter
+        );
     });
 
     if (!filtered.length) {
-        container.innerHTML = `<div class="task-empty-state">
-            <span class="task-empty-icon"><i class="fa-regular fa-clipboard"></i></span>
-            <strong>No ${escapeHTML(activeTaskFilter.toLowerCase())} tasks</strong>
-            <p>Create a task to keep track of your client work and follow-ups.</p>
-        </div>`;
+        container.innerHTML = `
+            <div class="task-empty-state">
+                <span class="task-empty-icon">
+                    <i class="fa-regular fa-clipboard"></i>
+                </span>
+
+                <strong>No ${escapeHTML(activeTaskFilter.toLowerCase())} tasks</strong>
+
+                <p>Create a task to keep track of your client work and follow-ups.</p>
+            </div>
+        `;
+
         return;
     }
 
@@ -577,99 +858,176 @@ function renderTasks() {
         const linkedEnquiry = enquiries.find(item =>
             String(item.id) === String(task.client_enquiry_id)
         );
-        const clientName = task.client_name || linkedEnquiry?.full_name || "Internal task";
-        const overdue = task.status === "Pending" && task.due_date && task.due_date < today;
+
+        const clientName =
+            task.client_name ||
+            linkedEnquiry?.full_name ||
+            "Internal task";
+
+        const overdue =
+            task.status === "Pending" &&
+            task.due_date &&
+            task.due_date < today;
+
         const completed = task.status === "Completed";
         const priority = task.priority || "Normal";
-        const priorityClass = priority.toLowerCase().replace(/[^a-z0-9-]/g, "");
+        const priorityClass = getPriorityClass(priority);
 
         return `
             <article class="task-card ${overdue ? "is-overdue" : ""} ${completed ? "is-completed" : ""}">
+
                 <div class="task-card-check-wrap">
-                    <button class="task-check ${completed ? "completed" : ""}"
+                    <button
+                        class="task-check ${completed ? "completed" : ""}"
                         type="button"
                         data-toggle-task="${escapeHTML(task.id)}"
                         aria-label="${completed ? "Reopen" : "Mark complete"} ${escapeHTML(task.title)}"
                         title="${completed ? "Reopen task" : "Mark task complete"}">
-                        ${completed ? '<i class="fa-solid fa-check"></i>' : '<i class="fa-solid fa-check"></i>'}
+
+                        <i class="fa-solid fa-check"></i>
                     </button>
                 </div>
 
                 <div class="task-card-content">
+
                     <div class="task-card-heading">
+
                         <div class="task-title-group">
                             <h3>${escapeHTML(task.title || "Untitled task")}</h3>
-                            <span class="task-status-pill ${completed ? "status-completed" : overdue ? "status-overdue" : "status-pending"}">
-                                ${completed ? "Completed" : overdue ? "Overdue" : "Pending"}
+
+                            <span class="task-status-pill ${completed
+                                ? "status-completed"
+                                : overdue
+                                    ? "status-overdue"
+                                    : "status-pending"}">
+
+                                ${completed
+                                    ? "Completed"
+                                    : overdue
+                                        ? "Overdue"
+                                        : "Pending"}
                             </span>
                         </div>
+
                         <span class="task-priority priority-${priorityClass}">
-                            <i class="fa-solid fa-flag"></i> ${escapeHTML(priority)} priority
+                            <i class="fa-solid fa-flag"></i>
+                            ${escapeHTML(priority)} priority
                         </span>
+
                     </div>
 
-                    <p class="task-description">${escapeHTML(task.description || "No additional description provided.")}</p>
+                    <p class="task-description">
+                        ${escapeHTML(task.description || "No additional description provided.")}
+                    </p>
 
                     <div class="task-card-meta">
+
                         <span class="task-meta-item">
                             <i class="fa-regular fa-user"></i>
                             <span>${escapeHTML(clientName)}</span>
                         </span>
+
                         <span class="task-meta-item ${overdue ? "meta-overdue" : ""}">
                             <i class="fa-regular fa-calendar"></i>
-                            <span>${task.due_date ? `Due ${formatDate(task.due_date)}` : "No due date"}</span>
+                            <span>
+                                ${task.due_date
+                                    ? `Due ${formatDate(task.due_date)}`
+                                    : "No due date"}
+                            </span>
                         </span>
-                        ${linkedEnquiry ? `<span class="task-meta-item task-linked-label"><i class="fa-solid fa-link"></i><span>Linked enquiry</span></span>` : ""}
+
+                        ${linkedEnquiry ? `
+                            <span class="task-meta-item task-linked-label">
+                                <i class="fa-solid fa-link"></i>
+                                <span>Linked enquiry</span>
+                            </span>
+                        ` : ""}
+
                     </div>
                 </div>
 
                 <div class="task-card-actions">
-                    <button class="task-action-button task-edit-button" type="button"
-                        data-edit-task="${escapeHTML(task.id)}" title="Edit task" aria-label="Edit ${escapeHTML(task.title)}">
-                        <i class="fa-solid fa-pen"></i><span>Edit</span>
+
+                    <button
+                        class="task-action-button task-edit-button"
+                        type="button"
+                        data-edit-task="${escapeHTML(task.id)}"
+                        title="Edit task"
+                        aria-label="Edit ${escapeHTML(task.title)}">
+
+                        <i class="fa-solid fa-pen"></i>
+                        <span>Edit</span>
                     </button>
-                    <button class="task-action-button task-delete-button" type="button"
-                        data-delete-task="${escapeHTML(task.id)}" title="Delete task" aria-label="Delete ${escapeHTML(task.title)}">
-                        <i class="fa-regular fa-trash-can"></i><span>Delete</span>
+
+                    <button
+                        class="task-action-button task-delete-button"
+                        type="button"
+                        data-delete-task="${escapeHTML(task.id)}"
+                        title="Delete task"
+                        aria-label="Delete ${escapeHTML(task.title)}">
+
+                        <i class="fa-regular fa-trash-can"></i>
+                        <span>Delete</span>
                     </button>
+
                 </div>
+
             </article>
         `;
     }).join("");
 }
 
 function renderUpcomingTasks() {
-    const pending = tasks.filter(task => task.status === "Pending")
+    const pending = tasks
+        .filter(task => task.status === "Pending")
         .sort((a, b) => {
             if (!a.due_date) return 1;
             if (!b.due_date) return -1;
+
             return a.due_date.localeCompare(b.due_date);
-        }).slice(0, 4);
+        })
+        .slice(0, 4);
 
     if (!pending.length) {
         $("upcomingTasksPreview").innerHTML =
             '<p class="empty-state">No pending tasks. You are all caught up.</p>';
+
         return;
     }
 
-    $("upcomingTasksPreview").innerHTML = pending.map(task => `
-        <div class="task-preview-row">
-            <div>
-                <strong>${escapeHTML(task.title)}</strong>
-                <small>${task.due_date ? `Due ${formatDate(task.due_date)}` : "No due date"}</small>
+    $("upcomingTasksPreview").innerHTML = pending.map(task => {
+        const priority = task.priority || "Normal";
+        const priorityClass = getPriorityClass(priority);
+
+        return `
+            <div class="task-preview-row">
+
+                <div>
+                    <strong>${escapeHTML(task.title || "Untitled task")}</strong>
+
+                    <small>
+                        ${task.due_date
+                            ? `Due ${formatDate(task.due_date)}`
+                            : "No due date"}
+                    </small>
+                </div>
+
+                <span class="task-priority priority-${priorityClass}">
+                    ${escapeHTML(priority)}
+                </span>
+
             </div>
-            <span class="task-priority priority-${escapeHTML((task.priority || "Normal").toLowerCase())}">
-                ${escapeHTML(task.priority)}
-            </span>
-        </div>
-    `).join("");
+        `;
+    }).join("");
 }
 
 function populateTaskEnquiryOptions() {
     const select = $("taskEnquiry");
+
     const current = select.value;
 
-    select.innerHTML = '<option value="">No linked enquiry</option>' +
+    select.innerHTML =
+        '<option value="">No linked enquiry</option>' +
         enquiries.map(item => `
             <option value="${escapeHTML(item.id)}">
                 ${escapeHTML(item.full_name)} — ${escapeHTML(item.business_name)}
@@ -679,12 +1037,19 @@ function populateTaskEnquiryOptions() {
     select.value = current;
 }
 
+// TASK MODAL
+
 function openTaskModal(task = null) {
     $("taskForm").reset();
     $("taskFormMessage").textContent = "";
+
     $("taskId").value = task?.id || "";
-    $("taskModalTitle").textContent = task ? "Edit Task" : "Create a Task";
-    $("saveTaskButton").textContent = task ? "Save Changes" : "Save Task";
+
+    $("taskModalTitle").textContent =
+        task ? "Edit Task" : "Create a Task";
+
+    $("saveTaskButton").textContent =
+        task ? "Save Changes" : "Save Task";
 
     if (task) {
         $("taskTitle").value = task.title || "";
@@ -696,27 +1061,44 @@ function openTaskModal(task = null) {
     }
 
     $("taskModal").hidden = false;
+
+    document.body.classList.add("modal-open");
+
     $("taskTitle").focus();
 }
 
 function closeTaskModal() {
     $("taskModal").hidden = true;
+
+    document.body.classList.remove("modal-open");
 }
 
 async function saveTask(event) {
     event.preventDefault();
 
     const id = $("taskId").value;
+
     const linkedEnquiryId = $("taskEnquiry").value || null;
-    const linkedEnquiry = enquiries.find(item => item.id === linkedEnquiryId);
+
+    const linkedEnquiry = enquiries.find(item =>
+        String(item.id) === String(linkedEnquiryId)
+    );
 
     const taskData = {
         title: $("taskTitle").value.trim(),
-        description: $("taskDescription").value.trim() || null,
-        client_name: $("taskClient").value.trim() ||
-            linkedEnquiry?.full_name || null,
+
+        description:
+            $("taskDescription").value.trim() || null,
+
+        client_name:
+            $("taskClient").value.trim() ||
+            linkedEnquiry?.full_name ||
+            null,
+
         client_enquiry_id: linkedEnquiryId,
+
         due_date: $("taskDueDate").value || null,
+
         priority: $("taskPriority").value
     };
 
@@ -735,6 +1117,7 @@ async function saveTask(event) {
                 .from("client_tasks")
                 .update(taskData)
                 .eq("id", id);
+
         } else {
             result = await supabaseClient
                 .from("client_tasks")
@@ -744,90 +1127,145 @@ async function saveTask(event) {
         if (result.error) throw result.error;
 
         closeTaskModal();
+
         await loadTasks();
 
     } catch (error) {
-        console.error(error);
+        console.error("Unable to save task:", error);
+
         message.style.color = "#B54747";
-        message.textContent = error.message || "Unable to save task.";
+
+        message.textContent =
+            error.message || "Unable to save task.";
+
     } finally {
         button.disabled = false;
-        button.textContent = id ? "Save Changes" : "Save Task";
+
+        button.textContent =
+            id ? "Save Changes" : "Save Task";
     }
 }
 
 async function toggleTask(id) {
-    const task = tasks.find(item => item.id === id);
+    const task = tasks.find(item =>
+        String(item.id) === String(id)
+    );
+
     if (!task) return;
 
-    const newStatus = task.status === "Completed" ? "Pending" : "Completed";
+    const newStatus = task.status === "Completed"
+        ? "Pending"
+        : "Completed";
 
     const update = {
         status: newStatus,
-        completed_at: newStatus === "Completed" ? new Date().toISOString() : null
+
+        completed_at: newStatus === "Completed"
+            ? new Date().toISOString()
+            : null
     };
 
-    const { error } = await supabaseClient
-        .from("client_tasks")
-        .update(update)
-        .eq("id", id);
+    try {
+        const { error } = await supabaseClient
+            .from("client_tasks")
+            .update(update)
+            .eq("id", id);
 
-    if (error) {
-        alert(error.message);
-        return;
+        if (error) throw error;
+
+        await loadTasks();
+
+    } catch (error) {
+        console.error("Unable to update task:", error);
+        alert(error.message || "Unable to update task.");
     }
-
-    await loadTasks();
 }
+
+// DELETE TASK
 
 function deleteTask(id) {
     pendingDeleteTaskId = id;
+
     const modal = $("deleteTaskConfirmModal");
+
     if (!modal) return;
+
     modal.hidden = false;
+
     document.body.classList.add("modal-open");
+
     $("confirmDeleteTaskButton").focus();
 }
 
 function closeDeleteTaskModal() {
     const modal = $("deleteTaskConfirmModal");
-    if (modal) modal.hidden = true;
+
+    if (modal) {
+        modal.hidden = true;
+    }
+
     pendingDeleteTaskId = null;
+
     document.body.classList.remove("modal-open");
 }
 
 async function confirmDeleteTask() {
     if (!pendingDeleteTaskId) return;
+
     const taskId = pendingDeleteTaskId;
     const button = $("confirmDeleteTaskButton");
+
     button.disabled = true;
-    button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Deleting...';
-    const { error } = await supabaseClient.from("client_tasks").delete().eq("id", taskId);
-    button.disabled = false;
-    button.innerHTML = '<i class="fa-regular fa-trash-can"></i> Delete Task';
-    if (error) {
+
+    button.innerHTML =
+        '<i class="fa-solid fa-spinner fa-spin"></i> Deleting...';
+
+    try {
+        const { error } = await supabaseClient
+            .from("client_tasks")
+            .delete()
+            .eq("id", taskId);
+
+        if (error) throw error;
+
         closeDeleteTaskModal();
-        alert(error.message);
-        return;
+
+        await loadTasks();
+
+    } catch (error) {
+        console.error("Unable to delete task:", error);
+
+        alert(error.message || "Unable to delete task.");
+
+    } finally {
+        button.disabled = false;
+
+        button.innerHTML =
+            '<i class="fa-regular fa-trash-can"></i> Delete Task';
     }
-    closeDeleteTaskModal();
-    await loadTasks();
 }
 
 // NAVIGATION
 
 function openSection(sectionId) {
     document.querySelectorAll(".dashboard-section").forEach(section => {
-        section.classList.toggle("active-section", section.id === sectionId);
+        section.classList.toggle(
+            "active-section",
+            section.id === sectionId
+        );
     });
 
     document.querySelectorAll(".sidebar-link[data-section]").forEach(link => {
-        link.classList.toggle("active", link.dataset.section === sectionId);
+        link.classList.toggle(
+            "active",
+            link.dataset.section === sectionId
+        );
     });
 
     history.replaceState(null, "", `#${sectionId}`);
 
     $("dashboardSidebar").classList.remove("sidebar-open");
+
     $("sidebarOverlay").classList.remove("show");
 
     if (sectionId === "insights") {
@@ -839,16 +1277,26 @@ function openSection(sectionId) {
     }
 }
 
+// PROFILE DROPDOWN
+
 function toggleProfileDropdown() {
     const dropdown = $("profileDropdown");
+
     dropdown.hidden = !dropdown.hidden;
-    $("topbarAvatar").setAttribute("aria-expanded", String(!dropdown.hidden));
+
+    $("topbarAvatar").setAttribute(
+        "aria-expanded",
+        String(!dropdown.hidden)
+    );
 }
 
 function closeProfileDropdown() {
     $("profileDropdown").hidden = true;
+
     $("topbarAvatar").setAttribute("aria-expanded", "false");
 }
+
+// LOGOUT
 
 async function signOutAdmin() {
     const logoutButtons = [
@@ -867,6 +1315,7 @@ async function signOutAdmin() {
         if (error) throw error;
 
         window.location.href = "admin.html";
+
     } catch (error) {
         console.error("Unable to sign out:", error);
 
@@ -879,150 +1328,277 @@ async function signOutAdmin() {
 // EVENT LISTENERS
 
 function attachEventListeners() {
+
+    // Sidebar navigation
+
     document.querySelectorAll(".sidebar-link[data-section]").forEach(link => {
         link.addEventListener("click", event => {
             event.preventDefault();
+
             openSection(link.dataset.section);
         });
     });
 
     document.querySelectorAll("[data-open-section]").forEach(button => {
-        button.addEventListener("click", () => openSection(button.dataset.openSection));
+        button.addEventListener("click", () => {
+            openSection(button.dataset.openSection);
+        });
     });
+
+    // Refresh dashboard
 
     $("refreshButton").addEventListener("click", async () => {
         await loadEnquiries();
         await loadTasks();
     });
 
+    // Search and filters
+
     $("enquirySearch").addEventListener("input", renderEnquiries);
+
     $("statusFilter").addEventListener("change", renderEnquiries);
+
     $("clientSearch").addEventListener("input", renderClients);
+
+    // Enquiry viewing
 
     $("recentEnquiriesList").addEventListener("click", event => {
         const button = event.target.closest("[data-view-enquiry]");
-        if (button) openEnquiryModal(button.dataset.viewEnquiry);
+
+        if (button) {
+            openEnquiryModal(button.dataset.viewEnquiry);
+        }
     });
 
     $("enquiriesList").addEventListener("click", event => {
         const button = event.target.closest("[data-view-enquiry]");
-        if (button) openEnquiryModal(button.dataset.viewEnquiry);
+
+        if (button) {
+            openEnquiryModal(button.dataset.viewEnquiry);
+        }
     });
 
     $("clientsList").addEventListener("click", event => {
         const button = event.target.closest("[data-view-enquiry]");
-        if (button) openEnquiryModal(button.dataset.viewEnquiry);
+
+        if (button) {
+            openEnquiryModal(button.dataset.viewEnquiry);
+        }
     });
 
-    $("closeEnquiryModal").addEventListener("click", closeEnquiryModal);
+    // Enquiry modal
+
+    $("closeEnquiryModal").addEventListener(
+        "click",
+        closeEnquiryModal
+    );
+
     $("enquiryModal").addEventListener("click", event => {
-        if (event.target === $("enquiryModal")) closeEnquiryModal();
+        if (event.target === $("enquiryModal")) {
+            closeEnquiryModal();
+        }
     });
-    $("saveModalStatus").addEventListener("click", saveEnquiryStatus);
 
-    $("newTaskButton").addEventListener("click", () => openTaskModal());
+    $("saveModalStatus").addEventListener(
+        "click",
+        saveEnquiryStatus
+    );
+    initialiseStatusPicker();
+
+    // Create task
+
+    $("newTaskButton").addEventListener("click", () => {
+        openTaskModal();
+    });
+
     $("quickNewTask").addEventListener("click", () => {
         openSection("tasks");
         openTaskModal();
     });
 
-    $("closeTaskModal").addEventListener("click", closeTaskModal);
-    $("cancelTaskButton").addEventListener("click", closeTaskModal);
+    // Task modal
+
+    $("closeTaskModal").addEventListener(
+        "click",
+        closeTaskModal
+    );
+
+    $("cancelTaskButton").addEventListener(
+        "click",
+        closeTaskModal
+    );
+
     $("taskModal").addEventListener("click", event => {
-        if (event.target === $("taskModal")) closeTaskModal();
+        if (event.target === $("taskModal")) {
+            closeTaskModal();
+        }
     });
+
     $("taskForm").addEventListener("submit", saveTask);
 
-    $("cancelDeleteTaskButton").addEventListener("click", closeDeleteTaskModal);
-    $("closeDeleteTaskModal").addEventListener("click", closeDeleteTaskModal);
-    $("confirmDeleteTaskButton").addEventListener("click", confirmDeleteTask);
+    // Delete task modal
+
+    $("cancelDeleteTaskButton").addEventListener(
+        "click",
+        closeDeleteTaskModal
+    );
+
+    $("closeDeleteTaskModal").addEventListener(
+        "click",
+        closeDeleteTaskModal
+    );
+
+    $("confirmDeleteTaskButton").addEventListener(
+        "click",
+        confirmDeleteTask
+    );
+
     $("deleteTaskConfirmModal").addEventListener("click", event => {
-        if (event.target === $("deleteTaskConfirmModal")) closeDeleteTaskModal();
+        if (event.target === $("deleteTaskConfirmModal")) {
+            closeDeleteTaskModal();
+        }
     });
-    document.addEventListener("keydown", event => {
-        if (event.key === "Escape" && !$("deleteTaskConfirmModal").hidden) closeDeleteTaskModal();
-    });
+
+    // Task actions
 
     $("tasksList").addEventListener("click", event => {
         const toggle = event.target.closest("[data-toggle-task]");
         const edit = event.target.closest("[data-edit-task]");
         const remove = event.target.closest("[data-delete-task]");
 
-        if (toggle) toggleTask(toggle.dataset.toggleTask);
-
-        if (edit) {
-            const task = tasks.find(item => item.id === edit.dataset.editTask);
-            if (task) openTaskModal(task);
+        if (toggle) {
+            toggleTask(toggle.dataset.toggleTask);
+            return;
         }
 
-        if (remove) deleteTask(remove.dataset.deleteTask);
+        if (edit) {
+            const task = tasks.find(item =>
+                String(item.id) === String(edit.dataset.editTask)
+            );
+
+            if (task) openTaskModal(task);
+
+            return;
+        }
+
+        if (remove) {
+            deleteTask(remove.dataset.deleteTask);
+        }
     });
+
+    // Task filters
 
     document.querySelectorAll("[data-task-filter]").forEach(button => {
         button.addEventListener("click", () => {
             activeTaskFilter = button.dataset.taskFilter;
+
             renderTasks();
         });
     });
 
+    // Profile dropdown
+
     $("topbarAvatar").addEventListener("click", event => {
         event.stopPropagation();
+
         toggleProfileDropdown();
     });
 
     document.addEventListener("click", event => {
-        if (!event.target.closest(".profile-menu-wrapper")) closeProfileDropdown();
-    });
-
-    document.addEventListener("keydown", event => {
-        if (event.key === "Escape") {
-            closeEnquiryModal();
-            closeTaskModal();
+        if (!event.target.closest(".profile-menu-wrapper")) {
             closeProfileDropdown();
         }
     });
 
+    // Escape key
+
+    document.addEventListener("keydown", event => {
+        if (event.key !== "Escape") return;
+
+        if (!$("deleteTaskConfirmModal").hidden) {
+            closeDeleteTaskModal();
+            return;
+        }
+
+        if (!$("enquiryModal").hidden) {
+            closeEnquiryModal();
+            return;
+        }
+
+        if (!$("taskModal").hidden) {
+            closeTaskModal();
+            return;
+        }
+
+        closeProfileDropdown();
+    });
+
+    // Logout
+
     $("logoutButton").addEventListener("click", signOutAdmin);
+
     $("profileLogoutButton").addEventListener("click", signOutAdmin);
+
     $("settingsLogoutButton").addEventListener("click", signOutAdmin);
+
+    // Mobile sidebar
 
     $("mobileMenuButton").addEventListener("click", () => {
         $("dashboardSidebar").classList.add("sidebar-open");
+
         $("sidebarOverlay").classList.add("show");
     });
 
     $("sidebarOverlay").addEventListener("click", () => {
         $("dashboardSidebar").classList.remove("sidebar-open");
+
         $("sidebarOverlay").classList.remove("show");
     });
+
+    // Global search
 
     $("globalSearch").addEventListener("keydown", event => {
         if (event.key !== "Enter") return;
 
         $("enquirySearch").value = $("globalSearch").value;
+
         openSection("enquiries");
+
         renderEnquiries();
     });
 }
+
+// START DASHBOARD
 
 async function startDashboard() {
     initialiseDashboard();
 
     const authorised = await checkAdminAccess();
+
     if (!authorised) return;
 
     attachEventListeners();
+    await loadAdministratorProfile();
 
     const requestedSection = window.location.hash.replace("#", "");
+
     const allowedSections = [
-        "overview", "enquiries", "clients",
-        "insights", "tasks", "settings"
+        "overview",
+        "enquiries",
+        "clients",
+        "insights",
+        "tasks",
+        "settings"
     ];
 
-    openSection(allowedSections.includes(requestedSection)
-        ? requestedSection : "overview");
+    openSection(
+        allowedSections.includes(requestedSection)
+            ? requestedSection
+            : "overview"
+    );
 
     await loadEnquiries();
+
     await loadTasks();
 }
 

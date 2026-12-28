@@ -1,0 +1,527 @@
+
+/* ==========================================================
+   ATUSERI'S NEXUS — DASHBOARD DESIGN ENHANCEMENTS
+   Enquiry layout | Modal | Sidebar | Sign Out
+   ========================================================== */
+
+:root {
+    --nexus-navy: #17243A;
+    --nexus-green: #43866A;
+    --nexus-ivory: #F4F1EA;
+    --nexus-border: #E5E9EF;
+    --nexus-muted: #82909F;
+}
+
+/* MAIN SIDEBAR */
+
+.dashboard-sidebar {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.sidebar-navigation {
+    display: grid;
+    gap: 6px;
+}
+
+.sidebar-bottom {
+    margin-top: auto;
+    padding-top: 20px;
+    flex-shrink: 0;
+    position: sticky;
+    bottom: 0;
+    background: var(--nexus-navy);
+}
+
+.sidebar-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 10px;
+    margin-bottom: 12px;
+    border-top: 1px solid rgba(255,255,255,.12);
+}
+
+.sidebar-profile strong {
+    display: block;
+    color: #fff;
+    font-size: 12px;
+}
+
+.sidebar-profile small {
+    color: #aeb9c8;
+    font-size: 11px;
+}
+
+.profile-initial {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: rgba(255,255,255,.13);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+/* PREMIUM SIGN OUT */
+
+.logout-button {
+    width: 100%;
+    min-height: 47px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 11px;
+    padding: 12px 16px;
+    border: 1px solid rgba(255,255,255,.17);
+    border-radius: 10px;
+    background: rgba(255,255,255,.07);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    transition: .25s ease;
+}
+
+.logout-button:hover {
+    background: #43866A;
+    border-color: #55A982;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(0,0,0,.16);
+}
+
+/* ENQUIRY PAGE TOOLBAR */
+
+.enquiry-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 190px;
+    gap: 14px;
+    margin: 25px 0;
+}
+
+.enquiry-toolbar .search-box {
+    position: relative;
+    min-width: 0;
+}
+
+.enquiry-toolbar .search-box i {
+    position: absolute;
+    left: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--nexus-muted);
+}
+
+.enquiry-toolbar input,
+.enquiry-toolbar select {
+    width: 100%;
+    height: 46px;
+    padding: 0 14px;
+    border: 1px solid var(--nexus-border);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--nexus-navy);
+    outline: none;
+}
+
+.enquiry-toolbar input {
+    padding-left: 43px;
+}
+
+/* ENQUIRY LIST */
+
+.enquiries-list {
+    display: grid;
+    gap: 14px;
+    width: 100%;
+}
+
+.enquiry-card {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 19px;
+    padding: 23px 24px;
+    border: 1px solid var(--nexus-border);
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 3px 12px rgba(23,36,58,.035);
+    transition: .2s ease;
+}
+
+.enquiry-card:hover {
+    border-color: #cbd8d0;
+    box-shadow: 0 9px 25px rgba(23,36,58,.07);
+    transform: translateY(-2px);
+}
+
+.enquiry-card-avatar {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    background: #eaf2ed;
+    color: var(--nexus-green);
+    font-size: 19px;
+    font-weight: 800;
+}
+
+.enquiry-card-main {
+    min-width: 0;
+}
+
+.enquiry-card-main h3 {
+    margin: 0 0 3px;
+    color: var(--nexus-navy);
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.enquiry-card-main > p {
+    margin: 0 0 13px;
+    color: var(--nexus-muted);
+    font-size: 12px;
+}
+
+.enquiry-card-meta {
+    display: flex;
+    align-items: center;
+    gap: 9px 20px;
+    flex-wrap: wrap;
+}
+
+.enquiry-card-meta span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: #596779;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.enquiry-card-meta i {
+    color: #8b9aaa;
+    width: 14px;
+    flex-shrink: 0;
+}
+
+.enquiry-card-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 10px;
+}
+
+.enquiry-card-side small {
+    color: var(--nexus-muted);
+    font-size: 11px;
+}
+
+.view-details-button {
+    min-height: 39px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 9px 15px;
+    border: 1px solid #dce6df;
+    border-radius: 9px;
+    background: #f3f8f4;
+    color: var(--nexus-green);
+    font-size: 12px;
+    font-weight: 800;
+    transition: .2s ease;
+}
+
+.view-details-button:hover {
+    background: var(--nexus-green);
+    border-color: var(--nexus-green);
+    color: #fff;
+}
+
+/* RECENT ENQUIRIES */
+
+.recent-enquiry-row {
+    display: grid;
+    grid-template-columns: 38px minmax(110px, 1fr) minmax(120px, 1fr) auto auto auto;
+    align-items: center;
+    gap: 13px;
+    padding: 15px 0;
+    border-bottom: 1px solid #edf0f4;
+}
+
+.recent-enquiry-row:last-child {
+    border-bottom: 0;
+}
+
+/* ENQUIRY DETAILS POP-OUT */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: grid;
+    place-items: center;
+    padding: 22px;
+    background: rgba(9,19,33,.66);
+    backdrop-filter: blur(5px);
+}
+
+.modal-card {
+    width: min(720px, 100%);
+    max-height: min(88vh, 850px);
+    overflow-y: auto;
+    padding: 30px;
+    border: 1px solid rgba(255,255,255,.7);
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 30px 100px rgba(0,0,0,.28);
+    animation: nexusModalIn .23s ease;
+}
+
+@keyframes nexusModalIn {
+    from {
+        opacity: 0;
+        transform: translateY(15px) scale(.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--nexus-border);
+}
+
+.modal-header h2 {
+    margin: 4px 0;
+    color: var(--nexus-navy);
+    font-size: 23px;
+    font-weight: 800;
+}
+
+.modal-header p {
+    margin: 0;
+    color: var(--nexus-muted);
+}
+
+.modal-close {
+    width: 39px;
+    height: 39px;
+    flex-shrink: 0;
+    border: 0;
+    border-radius: 11px;
+    background: #f1f4f6;
+    color: var(--nexus-navy);
+    font-size: 24px;
+    cursor: pointer;
+}
+
+.modal-close:hover {
+    background: #e5eee8;
+    color: var(--nexus-green);
+}
+
+.modal-body {
+    padding-top: 23px;
+}
+
+.client-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+}
+
+.detail-item {
+    min-width: 0;
+    padding: 15px;
+    border: 1px solid var(--nexus-border);
+    border-radius: 11px;
+    background: #fafbfd;
+}
+
+.detail-item small,
+.response-timeline-details small {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--nexus-muted);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .7px;
+    text-transform: uppercase;
+}
+
+.detail-item strong,
+.response-timeline-details strong {
+    display: block;
+    color: var(--nexus-navy);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.client-message {
+    margin-top: 18px;
+    padding: 18px;
+    border: 1px solid var(--nexus-border);
+    border-radius: 12px;
+    background: #fafbfd;
+}
+
+.client-message small {
+    color: var(--nexus-muted);
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.client-message p {
+    margin: 9px 0 0;
+    color: #455368;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.response-timeline {
+    margin-top: 20px;
+    padding: 20px;
+    border: 1px solid #dce9df;
+    border-radius: 14px;
+    background: #f5faf6;
+}
+
+.response-timeline-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.response-timeline-heading h3 {
+    margin: 0;
+    color: var(--nexus-navy);
+    font-size: 14px;
+}
+
+.response-timeline-details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin: 18px 0;
+}
+
+.modal-status-area {
+    display: grid;
+    gap: 11px;
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid var(--nexus-border);
+}
+
+.modal-status-area label {
+    color: var(--nexus-navy);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.modal-status-area select {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 13px;
+    border: 1px solid var(--nexus-border);
+    border-radius: 9px;
+    background: #fff;
+}
+
+.modal-status-area .primary-button,
+.response-timeline .primary-button {
+    min-height: 43px;
+    border-radius: 9px;
+}
+
+/* Prevent page scrolling while modal is open */
+
+body.modal-open {
+    overflow: hidden;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 900px) {
+    .enquiry-card {
+        grid-template-columns: 44px minmax(0, 1fr);
+    }
+
+    .enquiry-card-side {
+        grid-column: 2;
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 600px) {
+    .enquiry-toolbar {
+        grid-template-columns: 1fr;
+    }
+
+    .enquiry-card {
+        gap: 12px;
+        padding: 17px;
+    }
+
+    .enquiry-card-meta {
+        display: grid;
+        gap: 8px;
+    }
+
+    .enquiry-card-side {
+        grid-column: 1 / -1;
+        justify-content: space-between;
+    }
+
+    .client-detail-grid,
+    .response-timeline-details {
+        grid-template-columns: 1fr;
+    }
+
+    .modal-overlay {
+        padding: 10px;
+    }
+
+    .modal-card {
+        max-height: 94vh;
+        padding: 20px;
+        border-radius: 15px;
+    }
+
+    .modal-header h2 {
+        font-size: 20px;
+    }
+
+    .recent-enquiry-row {
+        grid-template-columns: 36px minmax(0, 1fr) auto;
+    }
+
+    .recent-service,
+    .recent-date,
+    .recent-status {
+        display: none;
+    }
+}

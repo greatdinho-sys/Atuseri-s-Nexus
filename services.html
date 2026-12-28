@@ -19,18 +19,13 @@
     <a class="brand" href="index.html"><img src="assets/logo/header-logo.png" alt="Atuseri's Nexus logo"><span>ATUSERI'S <strong>NEXUS</strong></span></a>
     <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false"><span></span><span></span><span></span></button>
     <nav class="main-nav" id="navMenu">
-      <a href="index.html">Home</a>
-      <a href="about.html">About</a>
-      <div class="nav-dropdown"><a class="active" href="services.html">Services <span class="chevron">⌄</span></a>
-        <div class="dropdown-menu">
-          <a href="#customer-experience">Customer Experience</a>
-          <a href="#email-management">Email Management</a>
-          <a href="#admin-support">Administrative Support</a>
-          <a href="#business-operations">Business Operations</a>
-        </div>
+      <div class="nav-dropdown nav-explore">
+        <button class="nav-explore-trigger active" type="button" aria-haspopup="true">Explore <span class="chevron">⌄</span></button>
+        <div class="dropdown-menu"><a href="index.html">Home</a><a href="about.html">About</a><a class="active" href="services.html">Services</a><a href="training.html">Training</a><a href="contact.html">Contact</a></div>
       </div>
-      <a href="contact.html">Contact</a>
-      <a class="nav-whatsapp" href="https://wa.me/2348134606572" target="_blank" rel="noopener noreferrer">Chat on WhatsApp ↗</a>
+      <a href="client-login.html" class="nav-login">Client Login</a>
+      <a href="checkout.html" class="nav-cart">My Selection <span id="cartCount">0</span></a>
+      <a class="nav-whatsapp" href="https://wa.me/2348134606572" target="_blank" rel="noopener noreferrer">WhatsApp <span>↗</span></a>
     </nav>
   </div>
 </header>
@@ -45,91 +40,18 @@
     </div>
   </section>
 
-  <section class="section-pad services-detail-section">
+  <section class="nexus-catalogue services-catalogue" id="catalogue">
     <div class="container">
-      <div class="services-detail-intro">
-        <span class="eyebrow">OUR CAPABILITIES</span>
-        <h2>The right support for the work <em>behind the scenes.</em></h2>
-        <p>We agree the scope, priorities and working arrangements with each client before delivery begins.</p>
+      <div class="services-detail-intro"><span class="eyebrow">SELECT YOUR SUPPORT</span><h2>Professional services, <em>clearly priced.</em></h2><p>Select a package to add it to your order. Your total updates as you build your selection.</p></div>
+      <div class="nexus-product-grid">
+        <article class="nexus-product"><span class="eyebrow">01 · CUSTOMER RELATIONSHIPS</span><h3>Customer Experience Management</h3><p>Customer communication, routine enquiries, order follow-ups and feedback coordination.</p><strong>₦200,000 <small>/ month</small></strong><button class="btn btn-dark add-package" data-id="cx" data-name="Customer Experience Management" data-price="200000" data-period="Monthly">Add to selection</button></article>
+        <article class="nexus-product"><span class="eyebrow">02 · INBOX ORGANISATION</span><h3>Email Management &amp; Marketing</h3><p>Inbox organisation, correspondence support and agreed email campaign assistance.</p><strong>₦200,000 <small>/ month</small></strong><button class="btn btn-dark add-package" data-id="email" data-name="Email Management & Marketing" data-price="200000" data-period="Monthly">Add to selection</button></article>
+        <article class="nexus-product"><span class="eyebrow">03 · TIME &amp; SCHEDULING</span><h3>Calendar &amp; Appointment Management</h3><p>Meeting scheduling, invitations, reminders and calendar coordination.</p><strong>₦150,000 <small>/ month</small></strong><button class="btn btn-dark add-package" data-id="calendar" data-name="Calendar & Appointment Management" data-price="150000" data-period="Monthly">Add to selection</button></article>
+        <article class="nexus-product"><span class="eyebrow">04 · ADMINISTRATION</span><h3>Virtual Administrative Support</h3><p>Administrative coordination, document preparation, research and digital organisation.</p><strong>₦200,000 <small>/ month</small></strong><button class="btn btn-dark add-package" data-id="admin" data-name="Virtual Administrative Support" data-price="200000" data-period="Monthly">Add to selection</button></article>
+        <article class="nexus-product"><span class="eyebrow">05 · DATA &amp; OPERATIONS</span><h3>Business Data &amp; Operations</h3><p>Business records, trackers, CRM updates and operational reporting support.</p><strong>₦250,000 <small>/ month</small></strong><button class="btn btn-dark add-package" data-id="operations" data-name="Business Data & Operations" data-price="250000" data-period="Monthly">Add to selection</button></article>
+        <article class="nexus-product"><span class="eyebrow">06 · DEFINED PROJECTS</span><h3>One-off &amp; Project-Based Support</h3><p>Focused assistance for a defined task, deliverable or administrative backlog.</p><strong>₦125,000 <small>/ project</small></strong><button class="btn btn-dark add-package" data-id="project" data-name="One-off & Project-Based Support" data-price="125000" data-period="Per project">Add to selection</button></article>
       </div>
-
-      <article class="service-detail" id="customer-experience">
-        <div class="detail-number">01</div>
-        <div class="detail-content">
-          <span class="eyebrow">CUSTOMER RELATIONSHIPS</span>
-          <h2>Customer Experience Management</h2>
-          <p>We help businesses stay responsive and organised across agreed customer communication channels, supporting a more consistent customer experience.</p>
-          <div class="detail-columns">
-            <div><h3>What we can support</h3><ul><li>Monitoring agreed WhatsApp and email channels</li><li>Responding to routine enquiries using approved information</li><li>Following up on orders, bookings and pending requests</li><li>Recording customer feedback and complaints</li></ul></div>
-            <div><h3>Additional coordination</h3><ul><li>Escalating sensitive or unresolved matters</li><li>Organising frequently asked questions</li><li>Preparing simple customer activity summaries</li></ul></div>
-          </div>
-        </div>
-      </article>
-
-      <article class="service-detail" id="email-management">
-        <div class="detail-number">02</div>
-        <div class="detail-content">
-          <span class="eyebrow">INBOX ORGANISATION</span>
-          <h2>Email Management</h2>
-          <p>Keep business correspondence organised and important messages from getting lost in a busy inbox.</p>
-          <div class="detail-columns">
-            <div><h3>What we can support</h3><ul><li>Inbox folders, labels and organisation</li><li>Identifying and prioritising important messages</li><li>Drafting routine responses for approval</li><li>Managing recurring correspondence</li></ul></div>
-            <div><h3>Additional coordination</h3><ul><li>Tracking pending replies and follow-ups</li><li>Organising outstanding email items</li><li>Providing regular inbox updates</li></ul></div>
-          </div>
-        </div>
-      </article>
-
-      <article class="service-detail" id="calendar-management">
-        <div class="detail-number">03</div>
-        <div class="detail-content">
-          <span class="eyebrow">TIME & SCHEDULING</span>
-          <h2>Calendar & Appointment Management</h2>
-          <p>Make scheduling easier with structured coordination of meetings, appointments and calendar commitments.</p>
-          <div class="detail-columns">
-            <div><h3>What we can support</h3><ul><li>Scheduling meetings and appointments</li><li>Sending invitations and confirmations</li><li>Managing reminders and rescheduling</li><li>Coordinating across time zones</li></ul></div>
-            <div><h3>Additional coordination</h3><ul><li>Preparing meeting agendas</li><li>Identifying calendar conflicts</li><li>Maintaining clear calendar views</li></ul></div>
-          </div>
-        </div>
-      </article>
-
-      <article class="service-detail" id="admin-support">
-        <div class="detail-number">04</div>
-        <div class="detail-content">
-          <span class="eyebrow">EVERYDAY BUSINESS SUPPORT</span>
-          <h2>Virtual Administrative Support</h2>
-          <p>Get dependable assistance with routine administrative work, documentation and information organisation.</p>
-          <div class="detail-columns">
-            <div><h3>What we can support</h3><ul><li>Data entry and document preparation</li><li>Digital file naming and organisation</li><li>Online research and information collation</li><li>Report formatting</li></ul></div>
-            <div><h3>Additional coordination</h3><ul><li>Routine task tracking</li><li>Record organisation</li><li>General administrative coordination</li></ul></div>
-          </div>
-        </div>
-      </article>
-
-      <article class="service-detail" id="business-operations">
-        <div class="detail-number">05</div>
-        <div class="detail-content">
-          <span class="eyebrow">DATA & PROCESS COORDINATION</span>
-          <h2>Business Data & Operations</h2>
-          <p>Bring more structure to business information, records and recurring operational activities.</p>
-          <div class="detail-columns">
-            <div><h3>What we can support</h3><ul><li>Excel and Google Sheets trackers</li><li>Customer, sales and order records</li><li>CRM updates and database maintenance</li><li>E-commerce order administration</li></ul></div>
-            <div><h3>Additional coordination</h3><ul><li>Inventory record updates</li><li>Operational tracking</li><li>Simple summaries and reports</li></ul></div>
-          </div>
-        </div>
-      </article>
-
-      <article class="service-detail" id="project-support">
-        <div class="detail-number">06</div>
-        <div class="detail-content">
-          <span class="eyebrow">DEFINED PROJECTS</span>
-          <h2>One-off & Project-Based Support</h2>
-          <p>Need help with a specific task or backlog? We can provide support around an agreed project scope and timeline.</p>
-          <div class="detail-columns">
-            <div><h3>Project examples</h3><ul><li>Inbox clean-ups</li><li>Database and spreadsheet organisation</li><li>Administrative backlog support</li></ul></div>
-            <div><h3>How it works</h3><ul><li>Agree on the required deliverables</li><li>Define the scope and timeline</li><li>Complete the agreed work and review</li></ul></div>
-          </div>
-        </div>
-      </article>
+      <div class="catalogue-footer"><p>Need to learn these skills instead? Explore our training programmes.</p><a class="btn btn-green" href="training.html">Explore training →</a><a class="btn btn-dark" href="checkout.html">Review selection →</a></div>
     </div>
   </section>
 
@@ -154,12 +76,15 @@
   <div class="container footer-main">
     <div class="footer-brand"><a class="brand brand-footer" href="index.html"><img src="assets/logo/header-logo.png" alt=""><span>ATUSERI'S <strong>NEXUS</strong></span></a><p>Connected Business Operations.</p></div>
     <div class="footer-column"><strong>EXPLORE</strong><a href="index.html">Home</a><a href="about.html">About us</a><a href="services.html">Our services</a></div>
-    <div class="footer-column"><strong>CONNECT</strong><a href="contact.html">Contact</a><a href="https://wa.me/2348134606572">WhatsApp ↗</a></div>
+    <div class="footer-column"><strong>CONNECT</strong><a href="training.html">Training</a>
+      <a href="checkout.html" class="nav-cart">My Selection <span id="cartCount">0</span></a>
+      <a href="contact.html">Contact</a><a href="https://wa.me/2348134606572">WhatsApp ↗</a></div>
     <div class="footer-contact"><strong>LET'S TALK</strong><a href="https://wa.me/2348134606572">+234 813 460 6572</a><small>Remote-first business support</small></div>
   </div>
   <div class="container footer-bottom"><p>© <span id="currentYear"></span> Atuseri's Nexus Business Solutions.</p><p>All rights reserved.</p></div>
 </footer>
 <a class="floating-whatsapp" href="https://wa.me/2348134606572" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp">◉</a>
 <script src="js/script.js"></script>
+<script src="js/catalogue.js"></script>
 </body>
 </html>

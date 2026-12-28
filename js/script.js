@@ -35,18 +35,18 @@ document.addEventListener("DOMContentLoaded", () => {
     event.preventDefault();
 
     const enquiry = {
-      client_name: document.getElementById("clientName").value.trim(),
-      business_name: document.getElementById("businessName").value.trim(),
-      email: document.getElementById("clientEmail").value.trim(),
-      phone: document.getElementById("clientPhone").value.trim(),
-      service: document.getElementById("service").value,
-      message: document.getElementById("message").value.trim()
-    };
+     full_name: document.getElementById("clientName").value.trim(),
+    business_name: document.getElementById("businessName").value.trim(),
+    email: document.getElementById("clientEmail").value.trim(),
+    phone: document.getElementById("clientPhone").value.trim(),
+    service_required: document.getElementById("service").value,
+    message: document.getElementById("message").value.trim()
+};
 
     messageBox.textContent = "";
     messageBox.className = "form-message";
 
-    if (!enquiry.client_name || !enquiry.email || !enquiry.service || !enquiry.message) {
+    if (!enquiry.full_name || !enquiry.email || !enquiry.service_required || !enquiry.message) {
       messageBox.textContent = "Please complete all required fields.";
       messageBox.classList.add("error");
       return;

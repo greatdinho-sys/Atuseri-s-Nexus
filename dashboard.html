@@ -7,6 +7,7 @@
     <title>Business Dashboard | ATUSERI'S NEXUS</title>
 
     <link rel="stylesheet" href="./css/dashboard.css">
+    <link rel="stylesheet" href="./css/enquiries.css">
     <link rel="stylesheet" href="./css/task-cards.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -20,7 +21,7 @@
     <aside class="dashboard-sidebar" id="dashboardSidebar">
         <div class="sidebar-brand">
             <img src="assets/logo/header-logo.png" alt="Atuseri's Nexus">
-            <span>BUSINESS OPERATIONS</span>
+            <span>NEXUS CONTROL CENTRE</span>
         </div>
 
         <div class="sidebar-label">WORKSPACE</div>
@@ -66,12 +67,12 @@
             <div class="sidebar-profile">
                 <div class="profile-initial">R</div>
                 <div>
-                    <strong>Riliwan Great Atuseri</strong>
+                    <strong>Riliwan Atuseri</strong>
                     <small>Administrator</small>
                 </div>
             </div>
-            <button class="logout-button" id="logoutButton">
-                <i class="fa-solid fa-power-off"></i> Sign Out
+            <button class="logout-button" id="logoutButton" type="button" aria-label="Sign out of administrator account">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i><span>Sign out</span>
             </button>
         </div>
     </aside>
@@ -111,13 +112,13 @@
                         aria-label="Open profile menu"
                         aria-haspopup="true"
                         aria-controls="profileDropdown"
-                    >R</button>
+                    >RA</button>
 
                     <div class="profile-dropdown" id="profileDropdown" hidden>
                         <div class="profile-dropdown-details">
-                            <strong id="profileFullName">Riliwan Great Atuseri</strong>
+                            <strong id="profileFullName">Riliwan Atuseri</strong>
                             <small id="profileRole">Administrator</small>
-                            <small id="profileEmail">Loading email...</small>
+                            <small id="profileEmail">Administrator account</small>
                         </div>
 
                         <hr>
@@ -445,7 +446,7 @@
                     <h3><i class="fa-solid fa-building"></i> Business Profile</h3>
                     <div class="setting-row"><span>Business name</span><strong>ATUSERI'S NEXUS</strong></div>
                     <div class="setting-row"><span>Business description</span><strong>Business Solutions</strong></div>
-                    <div class="setting-row"><span>Tagline</span><strong>Connected Business Operations</strong></div>
+                    <div class="setting-row"><span>Tagline</span><strong>Client &amp; Service Management</strong></div>
                     <div class="setting-row"><span>Phone</span><strong>08134606572</strong></div>
                     <div class="setting-row"><span>Website</span><strong>Coming soon</strong></div>
                     <div class="setting-row"><span>Operating schedule</span><strong>Monday – Friday</strong></div>
@@ -453,7 +454,7 @@
 
                 <article class="dashboard-panel settings-card">
                     <h3><i class="fa-solid fa-user-shield"></i> Administrator</h3>
-                    <div class="setting-row"><span>Account holder</span><strong>Riliwan Great Atuseri</strong></div>
+                    <div class="setting-row"><span>Account holder</span><strong>Riliwan Atuseri</strong></div>
                     <div class="setting-row"><span>Role</span><strong>Administrator</strong></div>
                     <div class="setting-row"><span>Access</span><strong>Authorised account</strong></div>
                     <p class="settings-note">Your dashboard uses Supabase authentication and row-level security to protect client information.</p>
@@ -518,13 +519,23 @@
 
             <div class="modal-status-area">
                 <label for="modalStatus">Enquiry status</label>
-                <select id="modalStatus">
-                    <option>New</option>
-                    <option>Contacted</option>
-                    <option>In Discussion</option>
-                    <option>Converted</option>
-                    <option>Closed</option>
-                </select>
+                <div class="status-picker" id="statusPicker">
+                    <button class="status-picker-trigger" id="statusPickerTrigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+                        <span class="status-picker-dot"></span>
+                        <span id="statusPickerValue">New</span>
+                        <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                    </button>
+                    <div class="status-picker-menu" id="statusPickerMenu" role="listbox" aria-label="Choose enquiry status" hidden>
+                        <button type="button" role="option" data-status="New"><span class="status-option-dot dot-new"></span><span><strong>New</strong><small>Awaiting first review</small></span><i class="fa-solid fa-check"></i></button>
+                        <button type="button" role="option" data-status="Contacted"><span class="status-option-dot dot-contacted"></span><span><strong>Contacted</strong><small>Client has been reached</small></span><i class="fa-solid fa-check"></i></button>
+                        <button type="button" role="option" data-status="In Discussion"><span class="status-option-dot dot-discussion"></span><span><strong>In Discussion</strong><small>Conversation is ongoing</small></span><i class="fa-solid fa-check"></i></button>
+                        <button type="button" role="option" data-status="Converted"><span class="status-option-dot dot-converted"></span><span><strong>Converted</strong><small>Enquiry accepted</small></span><i class="fa-solid fa-check"></i></button>
+                        <button type="button" role="option" data-status="Closed"><span class="status-option-dot dot-closed"></span><span><strong>Closed</strong><small>No further action required</small></span><i class="fa-solid fa-check"></i></button>
+                    </div>
+                    <select id="modalStatus" class="status-picker-native" aria-hidden="true" tabindex="-1">
+                        <option>New</option><option>Contacted</option><option>In Discussion</option><option>Converted</option><option>Closed</option>
+                    </select>
+                </div>
                 <button class="primary-button" id="saveModalStatus">Save Changes</button>
                 <p id="modalStatusMessage"></p>
             </div>

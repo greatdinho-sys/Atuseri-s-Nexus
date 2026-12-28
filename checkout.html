@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Review your selected ATUSERI'S NEXUS services and training programmes.">
+  <title>My Selection | ATUSERI'S NEXUS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .selection-page{padding:30px 0 48px!important}
+    .selection-wrap{max-width:980px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:16px;align-items:start}
+    .selection-panel{min-width:0;padding:18px;border:1px solid #e5e8ec;border-radius:12px;background:#fff}
+    .selection-panel h2{margin:0 0 5px;color:#17243a;font:700 17px Manrope,sans-serif}
+    .selection-subtitle{margin:0 0 12px;color:#778292;font-size:11px;line-height:1.5}
+    .selection-items-scroll{max-height:245px;overflow-y:auto;padding-right:5px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#aeb9c4 #f1f3f5}
+    .cart-line{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #edf0f2}
+    .cart-line strong{display:block;color:#17243a;font-size:12px;line-height:1.4}
+    .cart-line small{display:block;margin-top:3px;color:#778292;font-size:10px}
+    .cart-line button{padding:5px 7px;border:0;border-radius:5px;background:#fbefef;color:#a23e43;font-size:10px}
+    .cart-line .cart-line-price{font-size:12px;font-weight:700;white-space:nowrap;color:#17243a}
+    .cart-total{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:13px;padding-top:12px;border-top:1px solid #e8ebef;color:#17243a;font:800 17px Manrope,sans-serif}
+    .cart-total span:first-child{font-size:12px;font-weight:700}
+    .selection-note{margin:10px 0 0;color:#778292;font-size:10px;line-height:1.55}
+    .selection-links{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:11px;font-weight:700;color:#43866a}
+    .selection-field{margin:0 0 10px}
+    .selection-field label{display:block;margin-bottom:5px;color:#344054;font-size:11px;font-weight:700}
+    .selection-field input,.selection-field textarea{width:100%;min-height:37px;padding:9px 10px;border:1px solid #d9dfe5;border-radius:6px;background:#fff;color:#17243a;font:12px 'DM Sans',sans-serif}
+    .selection-field textarea{min-height:72px;resize:vertical}
+    .selection-submit{width:100%;min-height:40px;justify-content:center;font-size:12px}
+    .selection-disclaimer{margin:9px 0 0;color:#778292;font-size:10px;line-height:1.55}
+    .selection-hero{padding-top:36px!important;padding-bottom:36px!important}
+    .selection-hero h1{font-size:clamp(28px,4vw,40px)!important;margin:7px 0!important}
+    .selection-hero p{max-width:560px;font-size:12px!important;line-height:1.6}
+    @media(max-width:760px){.selection-wrap{grid-template-columns:1fr;gap:12px}.selection-page{padding:20px 0 34px!important}.selection-panel{padding:15px}.selection-hero{padding-top:28px!important;padding-bottom:28px!important}}
+  </style>
+</head>
+<body>
+<header class="site-header"><div class="container nav-wrap">
+  <a class="brand" href="index.html"><img src="assets/logo/header-logo.png" alt=""><span>ATUSERI'S <strong>NEXUS</strong></span></a>
+  <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false"><span></span><span></span><span></span></button>
+  <nav class="main-nav" id="navMenu">
+      <div class="nav-dropdown nav-explore">
+        <button class="nav-explore-trigger" type="button" aria-haspopup="true">Explore <span class="chevron">⌄</span></button>
+        <div class="dropdown-menu"><a href="index.html">Home</a><a href="about.html">About</a><a href="services.html">Services</a><a href="training.html">Training</a><a href="contact.html">Contact</a></div>
+      </div>
+      <a href="client-login.html" class="nav-login">Client Login</a>
+      <a href="checkout.html" class="nav-cart active">My Selection <span id="cartCount">0</span></a>
+      <a class="nav-whatsapp" href="https://wa.me/2348134606572" target="_blank" rel="noopener noreferrer">WhatsApp <span>↗</span></a>
+    </nav>
+</div></header>
+<main>
+  <section class="page-hero selection-hero"><div class="container"><span class="eyebrow eyebrow-light">YOUR ORDER</span><h1>My <em>selection.</em></h1><p>Review your choices, confirm your details and send your request for review.</p></div></section>
+  <section class="section-pad selection-page"><div class="container selection-wrap">
+    <section class="selection-panel">
+      <h2>Selected items</h2><p class="selection-subtitle">Your chosen services and training programmes.</p>
+      <div class="selection-items-scroll"><div id="cartItems"></div></div>
+      <div class="cart-total"><span>Estimated total</span><span id="cartTotal">₦0</span></div>
+      <p class="selection-note">Monthly services are recurring. Project support is charged per project and training per programme. Monthly renewals, where applicable, are billed separately.</p>
+      <div class="selection-links"><a href="services.html">+ Add a service</a><a href="training.html">+ Add training</a></div>
+    </section>
+    <section class="selection-panel">
+      <h2>Your details</h2><p class="selection-subtitle">We'll use these details to respond to your request.</p>
+      <form id="orderForm">
+        <div class="selection-field"><label for="orderName">Full name *</label><input id="orderName" required autocomplete="name"></div>
+        <div class="selection-field"><label for="orderBusiness">Business name</label><input id="orderBusiness" autocomplete="organization"></div>
+        <div class="selection-field"><label for="orderEmail">Email address *</label><input id="orderEmail" type="email" required autocomplete="email"></div>
+        <div class="selection-field"><label for="orderPhone">Phone number *</label><input id="orderPhone" type="tel" required autocomplete="tel"></div>
+        <div class="selection-field"><label for="orderNotes">Additional comments</label><textarea id="orderNotes" rows="3" placeholder="Share any important requirements..."></textarea></div>
+        <button class="btn btn-dark selection-submit" id="orderSubmit" type="submit">Submit order request →</button>
+        <p id="orderMessage" class="form-message" role="status" aria-live="polite"></p>
+        <p class="selection-disclaimer">Submitting this request does not charge you. The team will review it and contact you with next steps. Secure payment and automatic account activation are not yet enabled.</p>
+      </form>
+    </section>
+  </div></section>
+</main>
+<footer class="site-footer"><div class="container footer-bottom"><p>© <span id="currentYear"></span> Atuseri's Nexus Business Solutions.</p></div></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase-config.js"></script><script src="js/script.js"></script><script src="js/catalogue.js"></script>
+</body></html>
