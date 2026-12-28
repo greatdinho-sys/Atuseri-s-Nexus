@@ -191,3 +191,1016 @@ body.modal-open { overflow: hidden; }
   .task-summary .snapshot-card { min-height:74px; }
   .task-summary .snapshot-card strong { font-size:23px; }
 }
+
+/* ============================================================
+   ATUSERI'S NEXUS — DASHBOARD STYLES
+   Complete dashboard styling with responsive enquiry modal
+   ============================================================ */
+
+:root {
+    --navy: #17243A;
+    --navy-light: #263E5B;
+    --platinum: #C5CBD2;
+    --ivory: #F4F1EA;
+    --steel: #8B9AAA;
+    --green: #43866A;
+    --amber: #D6A34D;
+    --rose: #9B7180;
+    --white: #FFFFFF;
+    --background: #F5F7FA;
+    --text: #243247;
+    --muted: #778396;
+    --border: #E2E7ED;
+    --danger: #B94B55;
+    --shadow: 0 8px 28px rgba(23, 36, 58, 0.08);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+    font-family: Inter, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+/* ============================================================
+   DASHBOARD LAYOUT
+   ============================================================ */
+
+.dashboard-layout {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+}
+
+.dashboard-sidebar {
+    width: 234px;
+    min-width: 234px;
+    background: var(--navy);
+    color: var(--white);
+    min-height: 100vh;
+    padding: 24px 16px;
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 100;
+    overflow-y: auto;
+}
+
+.dashboard-main {
+    flex: 1;
+    min-width: 0;
+    margin-left: 234px;
+    padding: 24px;
+}
+
+.dashboard-content {
+    width: 100%;
+    max-width: 1500px;
+    margin: 0 auto;
+}
+
+/* ============================================================
+   SIDEBAR
+   ============================================================ */
+
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 8px 24px;
+    border-bottom: 1px solid rgba(255,255,255,0.13);
+    margin-bottom: 26px;
+}
+
+.sidebar-brand img {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    background: white;
+    border-radius: 10px;
+    padding: 5px;
+}
+
+.sidebar-brand h2 {
+    font-size: 14px;
+    line-height: 1.4;
+    margin: 0;
+    color: white;
+}
+
+.sidebar-section-title {
+    color: #91A0B4;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    margin: 24px 10px 12px;
+}
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.sidebar-nav a,
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 11px;
+    border-radius: 9px;
+    color: #C5CFDA;
+    text-decoration: none;
+    font-weight: 600;
+    transition: background 0.2s ease;
+}
+
+.sidebar-nav a:hover,
+.sidebar-link:hover {
+    background: rgba(255,255,255,0.08);
+    color: white;
+}
+
+.sidebar-nav a.active {
+    background: rgba(255,255,255,0.13);
+    color: white;
+    border-left: 3px solid var(--amber);
+}
+
+.sidebar-nav .nav-count {
+    margin-left: auto;
+    background: rgba(255,255,255,0.15);
+    border-radius: 50%;
+    min-width: 22px;
+    height: 22px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 11px;
+}
+
+.sidebar-quick-actions {
+    margin-top: 30px;
+}
+
+.sidebar-quick-actions button {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 8px;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 9px;
+    color: white;
+    background: transparent;
+    font-weight: 600;
+}
+
+.sidebar-quick-actions button:hover {
+    background: rgba(255,255,255,0.1);
+}
+
+/* ============================================================
+   TOPBAR
+   ============================================================ */
+
+.dashboard-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    min-height: 58px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 30px;
+}
+
+.dashboard-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    max-width: 480px;
+    min-width: 0;
+}
+
+.dashboard-search input {
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: white;
+    outline: none;
+}
+
+.dashboard-search input:focus {
+    border-color: var(--navy-light);
+}
+
+.dashboard-topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-shrink: 0;
+}
+
+.dashboard-date {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.profile-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--navy);
+    color: white;
+    font-weight: 700;
+}
+
+/* ============================================================
+   PAGE HEADINGS
+   ============================================================ */
+
+.page-heading {
+    margin-bottom: 24px;
+}
+
+.page-heading .eyebrow {
+    color: var(--steel);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+}
+
+.page-heading h1 {
+    font-size: 28px;
+    line-height: 1.25;
+    color: var(--navy);
+    margin: 0 0 10px;
+}
+
+.page-heading p {
+    color: var(--muted);
+    margin: 0;
+}
+
+/* ============================================================
+   GENERAL CARDS
+   ============================================================ */
+
+.dashboard-card,
+.stat-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgba(23,36,58,0.025);
+}
+
+.dashboard-card {
+    padding: 20px;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+}
+
+.stat-card {
+    padding: 20px;
+}
+
+.stat-card small {
+    display: block;
+    color: var(--muted);
+    margin-bottom: 8px;
+}
+
+.stat-card strong {
+    display: block;
+    font-size: 26px;
+    color: var(--navy);
+}
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+
+.btn-primary,
+.btn-secondary,
+.btn-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 10px 16px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.btn-primary {
+    background: var(--navy);
+    color: white;
+}
+
+.btn-primary:hover {
+    background: var(--navy-light);
+}
+
+.btn-secondary {
+    background: white;
+    border-color: var(--border);
+    color: var(--text);
+}
+
+.btn-danger {
+    background: #FFF1F1;
+    border-color: #EAC8C8;
+    color: var(--danger);
+}
+
+/* ============================================================
+   FORMS
+   ============================================================ */
+
+.form-group {
+    margin-bottom: 16px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: white;
+    color: var(--text);
+    outline: none;
+}
+
+.form-group textarea {
+    min-height: 110px;
+    resize: vertical;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    border-color: var(--navy-light);
+}
+
+/* ============================================================
+   MODAL BASE
+   ============================================================ */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(15, 27, 44, 0.65);
+    backdrop-filter: blur(5px);
+    overflow-y: auto;
+}
+
+.modal-overlay[hidden] {
+    display: none !important;
+}
+
+.modal-card {
+    position: relative;
+    width: min(100%, 760px);
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+    background: white;
+    border-radius: 18px;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.22);
+}
+
+.modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 24px 26px 18px;
+    border-bottom: 1px solid var(--border);
+}
+
+.modal-header h2 {
+    margin: 0;
+    color: var(--navy);
+    font-size: 24px;
+}
+
+.modal-body {
+    padding: 24px 26px;
+}
+
+.modal-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    border: 0;
+    border-radius: 10px;
+    background: #F0F3F6;
+    color: var(--navy);
+    font-size: 20px;
+}
+
+/* ============================================================
+   CLIENT ENQUIRY DETAILS — RESPONSIVE MODAL REPAIR
+   ============================================================ */
+
+#enquiryModal.modal-overlay {
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+}
+
+#enquiryModal.modal-overlay[hidden] {
+    display: none !important;
+}
+
+#enquiryModal .modal-card {
+    width: min(100%, 820px);
+    max-height: calc(100vh - 48px);
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    border-radius: 18px;
+    background: #FFFFFF;
+}
+
+#enquiryModal .modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 22px 24px 18px;
+}
+
+#enquiryModal .modal-header > div {
+    min-width: 0;
+    flex: 1;
+}
+
+#enquiryModal .modal-header h2 {
+    margin: 0 0 7px;
+    color: var(--navy);
+    font-size: 25px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+#enquiryModal #modalBusinessName {
+    margin: 0;
+    color: #697789;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+#enquiryModal .modal-close {
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: #F0F3F6;
+    color: var(--navy);
+    font-size: 19px;
+}
+
+#enquiryModal .modal-body {
+    padding: 20px 24px 24px;
+    min-width: 0;
+}
+
+#enquiryModal .client-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+#enquiryModal .detail-item {
+    min-width: 0;
+    padding: 13px 15px;
+    border: 1px solid #E7EBF0;
+    border-radius: 10px;
+    background: #F8FAFC;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+#enquiryModal .detail-item small,
+#enquiryModal .client-message > small,
+#enquiryModal .response-timeline-details small {
+    display: block;
+    color: #7C8999;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+}
+
+#enquiryModal .detail-item strong,
+#enquiryModal .response-timeline-details strong {
+    display: block;
+    min-width: 0;
+    color: var(--navy);
+    font-size: 14px;
+    line-height: 1.5;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+#enquiryModal .detail-item a {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+#enquiryModal .client-message {
+    margin-top: 14px;
+    padding: 16px;
+    border: 1px solid #E7EBF0;
+    border-radius: 10px;
+    background: #F8FAFC;
+    min-width: 0;
+}
+
+#enquiryModal .client-message p {
+    margin: 8px 0 0;
+    color: #35445A;
+    font-size: 14px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+#enquiryModal .response-timeline {
+    margin-top: 18px;
+    padding: 17px;
+    border: 1px solid #E4E9EF;
+    border-radius: 12px;
+    background: #F8FAFC;
+}
+
+#enquiryModal .response-timeline-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+#enquiryModal .response-timeline-heading h3 {
+    margin: 0;
+    color: var(--navy);
+    font-size: 17px;
+}
+
+#enquiryModal .response-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 10px;
+    border-radius: 30px;
+    background: #EEF2F6;
+    color: #58677A;
+    font-size: 11px;
+    font-weight: 650;
+}
+
+#enquiryModal .response-timeline-details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+#enquiryModal .response-timeline-details > div {
+    min-width: 0;
+}
+
+#enquiryModal #responseTimelineMessage {
+    margin-top: 14px;
+    color: #697789;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+#enquiryModal #markRespondedButton {
+    width: 100%;
+    min-height: 46px;
+    margin-top: 16px;
+    justify-content: center;
+}
+
+#enquiryModal .modal-status-area {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 12px;
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+}
+
+#enquiryModal .modal-status-area label {
+    grid-column: 1 / -1;
+    margin: 0 0 -5px;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 650;
+}
+
+#enquiryModal .modal-status-area select {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: white;
+    color: var(--text);
+}
+
+#enquiryModal #saveModalStatus {
+    min-height: 46px;
+    white-space: nowrap;
+}
+
+#enquiryModal #modalStatusMessage {
+    grid-column: 1 / -1;
+    min-height: 0;
+    margin: 0;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+/* ============================================================
+   TASKS AND FOLLOW-UPS
+   ============================================================ */
+
+.tasks-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.task-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+}
+
+.task-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.task-card-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.task-action-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    min-width: 70px;
+    padding: 8px 12px;
+    white-space: nowrap;
+    border-radius: 8px;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.task-card-description {
+    margin-top: 12px;
+    color: var(--muted);
+}
+
+.task-card-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 14px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* ============================================================
+   GENERAL RESPONSIVE LAYOUT
+   ============================================================ */
+
+@media (max-width: 900px) {
+    .dashboard-sidebar {
+        width: 205px;
+        min-width: 205px;
+    }
+
+    .dashboard-main {
+        margin-left: 205px;
+        padding: 20px;
+    }
+
+    .stats-grid {
+        gap: 10px;
+    }
+}
+
+@media (max-width: 700px) {
+    .dashboard-sidebar {
+        width: 70px;
+        min-width: 70px;
+        padding: 18px 8px;
+    }
+
+    .sidebar-brand {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .sidebar-brand img {
+        width: 42px;
+        height: 42px;
+    }
+
+    .sidebar-brand h2,
+    .sidebar-section-title,
+    .sidebar-nav a span,
+    .sidebar-nav .nav-count,
+    .sidebar-quick-actions {
+        display: none;
+    }
+
+    .sidebar-nav a {
+        justify-content: center;
+        padding: 13px 5px;
+    }
+
+    .dashboard-main {
+        margin-left: 70px;
+        padding: 18px;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-topbar {
+        gap: 10px;
+    }
+
+    .dashboard-topbar-right {
+        gap: 8px;
+    }
+}
+
+@media (max-width: 480px) {
+    .dashboard-main {
+        padding: 13px;
+    }
+
+    .dashboard-topbar {
+        flex-wrap: wrap;
+        margin-bottom: 22px;
+    }
+
+    .dashboard-search {
+        flex-basis: 100%;
+        max-width: none;
+    }
+
+    .dashboard-topbar-right {
+        width: 100%;
+        justify-content: flex-end;
+    }
+
+    .page-heading h1 {
+        font-size: 23px;
+    }
+
+    .dashboard-card,
+    .stat-card {
+        padding: 15px;
+    }
+
+    .task-card {
+        padding: 14px;
+    }
+
+    .task-card-top {
+        align-items: flex-start;
+    }
+
+    .task-card-actions {
+        width: 100%;
+        justify-content: flex-end;
+        margin-left: 0;
+    }
+}
+
+/* ============================================================
+   ENQUIRY MODAL — PHONE AND SMALL TABLET
+   ============================================================ */
+
+@media (max-width: 600px) {
+    #enquiryModal.modal-overlay {
+        align-items: flex-start;
+        justify-content: center;
+        padding: 10px;
+        overflow-y: auto;
+    }
+
+    #enquiryModal .modal-card {
+        width: 100%;
+        max-width: none;
+        max-height: calc(100vh - 20px);
+        max-height: calc(100dvh - 20px);
+        margin: auto 0;
+        border-radius: 15px;
+    }
+
+    #enquiryModal .modal-header {
+        padding: 17px 16px 14px;
+        gap: 10px;
+    }
+
+    #enquiryModal .modal-header h2 {
+        font-size: 20px;
+    }
+
+    #enquiryModal #modalBusinessName {
+        font-size: 12px;
+    }
+
+    #enquiryModal .modal-close {
+        flex-basis: 34px;
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        font-size: 17px;
+    }
+
+    #enquiryModal .modal-body {
+        padding: 14px 15px 18px;
+    }
+
+    #enquiryModal .client-detail-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    #enquiryModal .detail-item {
+        padding: 10px 12px;
+    }
+
+    #enquiryModal .detail-item small {
+        margin-bottom: 3px;
+        font-size: 10px;
+    }
+
+    #enquiryModal .detail-item strong {
+        font-size: 13px;
+    }
+
+    #enquiryModal .client-message {
+        padding: 12px;
+    }
+
+    #enquiryModal .client-message p {
+        font-size: 13px;
+    }
+
+    #enquiryModal .response-timeline {
+        padding: 13px;
+    }
+
+    #enquiryModal .response-timeline-heading {
+        align-items: flex-start;
+    }
+
+    #enquiryModal .response-timeline-heading h3 {
+        font-size: 14px;
+    }
+
+    #enquiryModal .response-timeline-details {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    #enquiryModal .modal-status-area {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 9px;
+    }
+
+    #enquiryModal .modal-status-area label {
+        grid-column: auto;
+        margin: 0;
+    }
+
+    #enquiryModal #saveModalStatus {
+        width: 100%;
+    }
+
+    #enquiryModal #modalStatusMessage {
+        grid-column: auto;
+    }
+
+    #enquiryModal #markRespondedButton {
+        width: 100%;
+    }
+}
+
+/* ============================================================
+   VERY SMALL PHONES
+   ============================================================ */
+
+@media (max-width: 360px) {
+    #enquiryModal.modal-overlay {
+        padding: 6px;
+    }
+
+    #enquiryModal .modal-card {
+        max-height: calc(100vh - 12px);
+        max-height: calc(100dvh - 12px);
+    }
+
+    #enquiryModal .modal-body {
+        padding-left: 11px;
+        padding-right: 11px;
+    }
+
+    #enquiryModal .modal-header h2 {
+        font-size: 18px;
+    }
+
+    #enquiryModal #markRespondedButton,
+    #enquiryModal #saveModalStatus {
+        font-size: 13px;
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+}
