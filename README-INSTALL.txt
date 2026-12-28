@@ -23,14 +23,14 @@ The dashboard files are aligned with one another, but this package has not been 
 
 NEW CATALOGUE BUILD (28 DECEMBER 2026)
 - Added a fixed-price Professional Services catalogue.
-- Added a separate Professional Training catalogue at NGN 250,000 per programme.
+- Added a separate Professional Training catalogue at NGN 150,000 per programme.
 - Added a browser-persistent selection basket and checkout request page.
 - Checkout requests are inserted into the existing client_enquiries table using the existing enquiry fields, so they can be reviewed from the current enquiries dashboard.
 - Fixed the existing contact form validation mismatch (it now validates the actual submitted field names).
 
 CONFIRMED PRICES
 Professional Services: Customer Experience NGN 200,000/month; Email Management & Marketing NGN 200,000/month; Calendar & Appointment Management NGN 150,000/month; Virtual Administrative Support NGN 200,000/month; Business Data & Operations NGN 250,000/month; One-off & Project-Based Support NGN 125,000/project.
-Training: NGN 250,000 per programme.
+Training: NGN 150,000 per programme.
 
 IMPORTANT IMPLEMENTATION BOUNDARY
 This is the first front-end and enquiry-workflow rebuild. Checkout currently submits an order request for admin review; it does NOT collect money. Paystack payment verification, admin proposal/order management, client authentication, and automatic account activation require secure server-side functions and confirmed Supabase database policies/schema. Do not describe the current checkout as a live payment checkout until those integrations are implemented and tested.

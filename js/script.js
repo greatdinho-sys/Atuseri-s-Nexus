@@ -1,44 +1,56 @@
 
 document.addEventListener("DOMContentLoaded", () => {
-  // Mobile navigation
+  // Navigation: Explore is always closed initially and opens only on an explicit tap.
   const menuToggle = document.getElementById("menuToggle");
   const navMenu = document.getElementById("navMenu");
+  const explore = navMenu?.querySelector(".nav-explore");
+  const exploreTrigger = explore?.querySelector(".nav-explore-trigger");
+
+  const closeExplore = () => {
+    explore?.classList.remove("open");
+    exploreTrigger?.setAttribute("aria-expanded", "false");
+  };
+
+  // Force a clean, collapsed state on every page load (including iPhone Safari).
+  closeExplore();
 
   if (menuToggle && navMenu) {
     menuToggle.addEventListener("click", () => {
-      const isOpen = navMenu.classList.toggle("open");
-      menuToggle.setAttribute("aria-expanded", String(isOpen));
-    });
-
-    // Explore is deliberately collapsed when the mobile navigation opens.
-    const explore = navMenu.querySelector(".nav-explore");
-    const exploreTrigger = explore?.querySelector(".nav-explore-trigger");
-    if (explore && exploreTrigger) {
-      explore.classList.remove("open");
-      exploreTrigger.setAttribute("aria-expanded", "false");
-      exploreTrigger.addEventListener("click", (event) => {
-        event.preventDefault();
-        const isOpen = explore.classList.toggle("open");
-        exploreTrigger.setAttribute("aria-expanded", String(isOpen));
-      });
-
-      document.addEventListener("click", (event) => {
-        if (!explore.contains(event.target)) {
-          explore.classList.remove("open");
-          exploreTrigger.setAttribute("aria-expanded", "false");
-        }
-      });
-    }
-
-    navMenu.querySelectorAll("a").forEach(link => {
-      link.addEventListener("click", () => {
-        navMenu.classList.remove("open");
-        menuToggle.setAttribute("aria-expanded", "false");
-        explore?.classList.remove("open");
-        exploreTrigger?.setAttribute("aria-expanded", "false");
-      });
+      const isOpening = !navMenu.classList.contains("open");
+      if (isOpening) closeExplore();
+      navMenu.classList.toggle("open", isOpening);
+      menuToggle.setAttribute("aria-expanded", String(isOpening));
     });
   }
+
+  if (explore && exploreTrigger) {
+    exploreTrigger.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const shouldOpen = !explore.classList.contains("open");
+      closeExplore();
+      if (shouldOpen) {
+        explore.classList.add("open");
+        exploreTrigger.setAttribute("aria-expanded", "true");
+      }
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!explore.contains(event.target)) closeExplore();
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeExplore();
+    });
+  }
+
+  navMenu?.querySelectorAll(".dropdown-menu a").forEach(link => {
+    link.addEventListener("click", () => {
+      closeExplore();
+      navMenu.classList.remove("open");
+      menuToggle?.setAttribute("aria-expanded", "false");
+    });
+  });
 
   // Footer year
   const year = document.getElementById("currentYear");

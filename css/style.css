@@ -1186,7 +1186,7 @@ em {
 
 .nav-dropdown:hover .dropdown-menu,
 .nav-dropdown:focus-within .dropdown-menu {
-  display: block;
+  display: none; /* Explore opens only through an explicit tap/click. */
 }
 
 .dropdown-menu a {
@@ -2726,7 +2726,8 @@ em {
 .site-header .nav-explore-trigger:hover,.site-header .nav-explore:hover .nav-explore-trigger,.site-header .nav-explore-trigger.active{background:#edf2ef;border-color:#b7c9bd}
 .site-header .nav-explore-trigger .chevron{font-size:15px;line-height:1}
 .site-header .dropdown-menu{top:calc(100% + 12px);left:0;width:224px;padding:10px;background:rgba(255,255,255,.98);border:1px solid rgba(23,36,58,.1);border-radius:18px;box-shadow:0 18px 45px rgba(23,36,58,.16);display:none;z-index:1200}
-.site-header .nav-explore:hover .dropdown-menu,.site-header .nav-explore:focus-within .dropdown-menu{display:grid;gap:5px}
+.site-header .nav-explore .dropdown-menu{display:none}
+.site-header .nav-explore.open .dropdown-menu{display:grid;gap:5px}
 .site-header .dropdown-menu a{display:flex;align-items:center;min-height:39px;padding:9px 13px;border:1px solid rgba(23,36,58,.08);border-radius:999px;background:#fbfcfb;color:var(--navy);font-size:11px;font-weight:700;transition:all .18s ease}
 .site-header .dropdown-menu a:hover,.site-header .dropdown-menu a.active{background:#edf3ee;border-color:#c8d8cd;color:#244d39}
 .site-header .main-nav>.nav-login,.site-header .main-nav>.nav-cart{min-height:39px;padding:9px 14px;border:1px solid rgba(23,36,58,.16);border-radius:999px;background:#fff;color:var(--navy);font-size:10.5px;font-weight:800;white-space:nowrap;transition:all .2s ease}
