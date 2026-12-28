@@ -1069,7 +1069,7 @@ function populateTaskEnquiryOptions() {
 async function loadTasks() {
     try {
         const { data, error } = await supabaseClient
-            .from("admin_tasks")
+            .from("client_tasks")
             .select("*")
             .order("created_at", { ascending: false });
 
@@ -1196,14 +1196,14 @@ async function saveTask(event) {
 
         if (id) {
             query = supabaseClient
-                .from("admin_tasks")
+                .from("client_tasks")
                 .update(payload)
                 .eq("id", id);
         } else {
             payload.status = "Pending";
 
             query = supabaseClient
-                .from("admin_tasks")
+                .from("client_tasks")
                 .insert(payload);
         }
 
@@ -1233,7 +1233,7 @@ async function toggleTask(id) {
 
     try {
         const { error } = await supabaseClient
-            .from("admin_tasks")
+            .from("client_tasks")
             .update({ status: newStatus })
             .eq("id", id);
 
@@ -1252,7 +1252,7 @@ async function deleteTask(id) {
 
     try {
         const { error } = await supabaseClient
-            .from("admin_tasks")
+            .from("client_tasks")
             .delete()
             .eq("id", id);
 
