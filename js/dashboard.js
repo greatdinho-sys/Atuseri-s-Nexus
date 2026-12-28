@@ -1,6 +1,6 @@
 
 const ADMIN_USER_ID = "989014d1-a958-4915-8652-d1637626e50a";
-const ADMIN_NAME = "Riliwan Great Atuseri";
+const ADMIN_NAME = "Riliwan";
 
 let enquiries = [];
 let tasks = [];
@@ -9,6 +9,7 @@ let statusChart = null;
 let serviceChart = null;
 let selectedEnquiry = null;
 let activeTaskFilter = "Pending";
+let pendingDeleteTaskId = null;
 
 const $ = id => document.getElementById(id);
 
@@ -779,19 +780,37 @@ async function toggleTask(id) {
     await loadTasks();
 }
 
-async function deleteTask(id) {
-    if (!confirm("Delete this task permanently?")) return;
+function deleteTask(id) {
+    pendingDeleteTaskId = id;
+    const modal = $("deleteTaskConfirmModal");
+    if (!modal) return;
+    modal.hidden = false;
+    document.body.classList.add("modal-open");
+    $("confirmDeleteTaskButton").focus();
+}
 
-    const { error } = await supabaseClient
-        .from("client_tasks")
-        .delete()
-        .eq("id", id);
+function closeDeleteTaskModal() {
+    const modal = $("deleteTaskConfirmModal");
+    if (modal) modal.hidden = true;
+    pendingDeleteTaskId = null;
+    document.body.classList.remove("modal-open");
+}
 
+async function confirmDeleteTask() {
+    if (!pendingDeleteTaskId) return;
+    const taskId = pendingDeleteTaskId;
+    const button = $("confirmDeleteTaskButton");
+    button.disabled = true;
+    button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Deleting...';
+    const { error } = await supabaseClient.from("client_tasks").delete().eq("id", taskId);
+    button.disabled = false;
+    button.innerHTML = '<i class="fa-regular fa-trash-can"></i> Delete Task';
     if (error) {
+        closeDeleteTaskModal();
         alert(error.message);
         return;
     }
-
+    closeDeleteTaskModal();
     await loadTasks();
 }
 
@@ -913,6 +932,16 @@ function attachEventListeners() {
         if (event.target === $("taskModal")) closeTaskModal();
     });
     $("taskForm").addEventListener("submit", saveTask);
+
+    $("cancelDeleteTaskButton").addEventListener("click", closeDeleteTaskModal);
+    $("closeDeleteTaskModal").addEventListener("click", closeDeleteTaskModal);
+    $("confirmDeleteTaskButton").addEventListener("click", confirmDeleteTask);
+    $("deleteTaskConfirmModal").addEventListener("click", event => {
+        if (event.target === $("deleteTaskConfirmModal")) closeDeleteTaskModal();
+    });
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !$("deleteTaskConfirmModal").hidden) closeDeleteTaskModal();
+    });
 
     $("tasksList").addEventListener("click", event => {
         const toggle = event.target.closest("[data-toggle-task]");

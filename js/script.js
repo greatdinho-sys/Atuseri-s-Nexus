@@ -34,33 +34,26 @@ document.addEventListener("DOMContentLoaded", () => {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
 
-    // Match the existing Supabase client_enquiries table.
     const enquiry = {
-      full_name: document.getElementById("clientName").value.trim(),
-      business_name: document.getElementById("businessName").value.trim() || "Not provided",
+      client_name: document.getElementById("clientName").value.trim(),
+      business_name: document.getElementById("businessName").value.trim(),
       email: document.getElementById("clientEmail").value.trim(),
-      phone: document.getElementById("clientPhone").value.trim() || "Not provided",
-      service_required: document.getElementById("service").value,
+      phone: document.getElementById("clientPhone").value.trim(),
+      service: document.getElementById("service").value,
       message: document.getElementById("message").value.trim()
     };
 
     messageBox.textContent = "";
     messageBox.className = "form-message";
 
-    if (
-      !enquiry.full_name ||
-      !enquiry.email ||
-      !enquiry.service_required ||
-      !enquiry.message
-    ) {
+    if (!enquiry.client_name || !enquiry.email || !enquiry.service || !enquiry.message) {
       messageBox.textContent = "Please complete all required fields.";
       messageBox.classList.add("error");
       return;
     }
 
     if (typeof supabaseClient === "undefined" || !supabaseClient) {
-      messageBox.textContent =
-        "Our online enquiry service is unavailable. Please contact us on WhatsApp.";
+      messageBox.textContent = "Our online enquiry service is unavailable. Please contact us on WhatsApp.";
       messageBox.classList.add("error");
       return;
     }
@@ -75,23 +68,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (error) throw error;
 
-      messageBox.textContent =
-        "Thank you! Your enquiry has been received. We'll be in touch.";
-
+      messageBox.textContent = "Thank you! Your enquiry has been received. We'll be in touch.";
       messageBox.classList.add("success");
       form.reset();
 
     } catch (error) {
       console.error("Enquiry submission failed:", error);
-
-      messageBox.textContent =
-        "We couldn't submit your enquiry. Please try again or contact us on WhatsApp.";
-
+      messageBox.textContent = "We couldn't submit your enquiry. Please try again or contact us on WhatsApp.";
       messageBox.classList.add("error");
 
     } finally {
       submitButton.disabled = false;
-      submitButton.innerHTML = 'Submit enquiry <span>→</span>';
+      submitButton.innerHTML = "Submit enquiry <span>→</span>";
     }
   });
 });

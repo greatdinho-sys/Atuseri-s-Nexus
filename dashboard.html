@@ -586,6 +586,22 @@
     </div>
 </div>
 
+
+<!-- BRANDED TASK DELETE CONFIRMATION -->
+<div class="delete-confirm-overlay" id="deleteTaskConfirmModal" hidden>
+ <div class="delete-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="deleteTaskConfirmTitle" aria-describedby="deleteTaskConfirmDescription">
+  <button class="delete-confirm-close" id="closeDeleteTaskModal" type="button" aria-label="Close">&times;</button>
+  <div class="delete-confirm-icon"><i class="fa-regular fa-trash-can"></i></div>
+  <span class="delete-confirm-eyebrow">TASK MANAGEMENT</span>
+  <h2 id="deleteTaskConfirmTitle">Delete this task?</h2>
+  <p id="deleteTaskConfirmDescription">This task will be permanently removed from your workspace. This action cannot be undone.</p>
+  <div class="delete-confirm-actions">
+   <button type="button" class="delete-confirm-cancel" id="cancelDeleteTaskButton">Keep Task</button>
+   <button type="button" class="delete-confirm-submit" id="confirmDeleteTaskButton"><i class="fa-regular fa-trash-can"></i> Delete Task</button>
+  </div>
+ </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./js/supabase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
