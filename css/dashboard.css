@@ -2249,3 +2249,148 @@ button[data-task-filter].active {
   #enquiryModal .modal-status-area { grid-template-columns: 1fr; }
   #enquiryModal .modal-status-area .primary-button { width:100%; }
 }
+/* =========================================
+   ATUSERI'S NEXUS — RESPONSE TIMELINE
+   Premium layout and readable information
+   ========================================= */
+
+#enquiryModal .response-timeline {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 17px 18px;
+    margin-top: 14px;
+    border: 1px solid #E1EAE4;
+    border-radius: 13px;
+    background: linear-gradient(145deg, #F9FCFA, #F2F7F3);
+}
+
+#enquiryModal .response-timeline-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+#enquiryModal .response-timeline-heading h3 {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0;
+    color: #263E5B;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+#enquiryModal .response-timeline-heading h3 i {
+    color: #43866A;
+}
+
+#enquiryModal #responseTimelineBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 76px;
+    padding: 6px 12px;
+    border-radius: 30px;
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+#enquiryModal .response-timeline-details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 13px 0;
+}
+
+#enquiryModal .response-timeline-details > div {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 7px;
+    min-width: 0;
+    padding: 13px 14px;
+    border: 1px solid #E8EEE9;
+    border-radius: 10px;
+    background: #FFFFFF;
+}
+
+#enquiryModal .response-timeline-details small {
+    display: block;
+    margin: 0;
+    color: #829087;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.7px;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+
+#enquiryModal .response-timeline-details strong {
+    display: block;
+    width: 100%;
+    margin: 0;
+    color: #263548;
+    font-size: 12px;
+    font-weight: 750;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+#enquiryModal #responseTimelineMessage {
+    margin: 12px 0;
+    color: #667568;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.75;
+}
+
+#enquiryModal #markRespondedButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 41px;
+    padding: 0 17px;
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: 750;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+#enquiryModal #markRespondedButton:hover:not(:disabled) {
+    transform: translateY(-1px);
+}
+
+#enquiryModal #markRespondedButton:disabled {
+    cursor: not-allowed;
+    opacity: 0.75;
+}
+
+/* Smaller screens */
+
+@media (max-width: 480px) {
+    #enquiryModal .response-timeline {
+        padding: 14px;
+    }
+
+    #enquiryModal .response-timeline-details {
+        grid-template-columns: 1fr;
+        gap: 9px;
+    }
+
+    #enquiryModal .response-timeline-details > div {
+        padding: 11px 12px;
+    }
+
+    #enquiryModal .response-timeline-details strong {
+        font-size: 11px;
+    }
+
+    #enquiryModal #markRespondedButton {
+        width: 100%;
+    }
+}
