@@ -10,10 +10,32 @@ document.addEventListener("DOMContentLoaded", () => {
       menuToggle.setAttribute("aria-expanded", String(isOpen));
     });
 
+    // Explore is deliberately collapsed when the mobile navigation opens.
+    const explore = navMenu.querySelector(".nav-explore");
+    const exploreTrigger = explore?.querySelector(".nav-explore-trigger");
+    if (explore && exploreTrigger) {
+      explore.classList.remove("open");
+      exploreTrigger.setAttribute("aria-expanded", "false");
+      exploreTrigger.addEventListener("click", (event) => {
+        event.preventDefault();
+        const isOpen = explore.classList.toggle("open");
+        exploreTrigger.setAttribute("aria-expanded", String(isOpen));
+      });
+
+      document.addEventListener("click", (event) => {
+        if (!explore.contains(event.target)) {
+          explore.classList.remove("open");
+          exploreTrigger.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+
     navMenu.querySelectorAll("a").forEach(link => {
       link.addEventListener("click", () => {
         navMenu.classList.remove("open");
         menuToggle.setAttribute("aria-expanded", "false");
+        explore?.classList.remove("open");
+        exploreTrigger?.setAttribute("aria-expanded", "false");
       });
     });
   }
