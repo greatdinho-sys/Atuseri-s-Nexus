@@ -1,4 +1,3 @@
-
 const ADMIN_USER_ID = "989014d1-a958-4915-8652-d1637626e50a";
 const ADMIN_NAME = "Riliwan";
 
@@ -10,6 +9,11 @@ let serviceChart = null;
 let selectedEnquiry = null;
 let activeTaskFilter = "Pending";
 let pendingDeleteTaskId = null;
+let responseTimelineInterval = null;
+
+// ATUSERI'S NEXUS RESPONSE DEADLINE
+const RESPONSE_DEADLINE_HOURS = 48;
+const RESPONSE_DEADLINE_MS = RESPONSE_DEADLINE_HOURS * 60 * 60 * 1000;
 
 const $ = id => document.getElementById(id);
 
@@ -169,6 +173,21 @@ async function loadEnquiries() {
         if (error) throw error;
 
         enquiries = data || [];
+
+        // Keep the open enquiry modal in sync with the latest database record.
+        if (selectedEnquiry) {
+            const refreshedSelectedEnquiry = enquiries.find(item =>
+                String(item.id) === String(selectedEnquiry.id)
+            );
+
+            if (refreshedSelectedEnquiry) {
+                selectedEnquiry = refreshedSelectedEnquiry;
+
+                if ($("enquiryModal")?.classList.contains("active")) {
+                    renderResponseTimeline(selectedEnquiry);
+                }
+            }
+        }
 
         setConnection(true);
 
@@ -396,10 +415,277 @@ function renderClients() {
     `).join("");
 }
 
+// ENQUIRY RESPONSE TIMELINE
+
+function getEnquiryResponseDeadline(item) {
+    if (!item?.created_at) return null;
+
+    const submittedAt = new Date(item.created_at);
+
+    if (Number.isNaN(submittedAt.getTime())) return null;
+
+    return new Date(submittedAt.getTime() + RESPONSE_DEADLINE_MS);
+}
+
+function getResponseTimelineState(item, now = new Date()) {
+    if (item?.responded_at) return "Responded";
+
+    const deadline = getEnquiryResponseDeadline(item);
+
+    if (!deadline) return "Pending";
+
+    return now.getTime() >= deadline.getTime()
+        ? "Overdue"
+        : "Pending";
+}
+
+function formatRemainingResponseTime(milliseconds) {
+    const totalMinutes = Math.max(1, Math.ceil(milliseconds / 60000));
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+
+    if (hours === 0) {
+        return `${minutes} minute${minutes === 1 ? "" : "s"} remaining`;
+    }
+
+    if (minutes === 0) {
+        return `${hours} hour${hours === 1 ? "" : "s"} remaining`;
+    }
+
+    return `${hours}h ${minutes}m remaining`;
+}
+
+function renderResponseTimeline(item) {
+    const deadlineElement = $("responseDeadline");
+    const recordedElement = $("responseRecorded");
+    const badge = $("responseTimelineBadge");
+    const message = $("responseTimelineMessage");
+    const button = $("markRespondedButton");
+
+    if (!deadlineElement || !recordedElement || !badge || !message || !button || !item) {
+        return;
+    }
+
+    const now = new Date();
+    const deadline = getEnquiryResponseDeadline(item);
+    const state = getResponseTimelineState(item, now);
+    const hasResponse = Boolean(item.responded_at);
+
+    deadlineElement.textContent = deadline
+        ? formatDateTime(deadline)
+        : "Unavailable";
+
+    recordedElement.textContent = hasResponse
+        ? formatDateTime(item.responded_at)
+        : "Not yet responded";
+
+    badge.textContent = state;
+    badge.dataset.state = state.toLowerCase();
+    badge.classList.remove("is-pending", "is-overdue", "is-responded");
+    badge.classList.add(`is-${state.toLowerCase()}`);
+
+    const badgeStyles = {
+        Pending: {
+            color: "#805B12",
+            backgroundColor: "#FFF6DF",
+            borderColor: "#EAD49B"
+        },
+        Overdue: {
+            color: "#A83232",
+            backgroundColor: "#FFF0EF",
+            borderColor: "#F0C1BD"
+        },
+        Responded: {
+            color: "#246B4B",
+            backgroundColor: "#EAF6EF",
+            borderColor: "#B9DEC8"
+        }
+    }[state];
+
+    Object.assign(badge.style, badgeStyles, {
+        display: "inline-flex",
+        alignItems: "center",
+        padding: "6px 11px",
+        border: "1px solid",
+        borderRadius: "999px",
+        fontWeight: "700",
+        lineHeight: "1.2"
+    });
+
+    // An enquiry already responded to is treated as complete.
+    if (hasResponse) {
+        const responseTime = new Date(item.responded_at);
+
+        const responseWasOnTime = Boolean(
+            deadline &&
+            !Number.isNaN(responseTime.getTime()) &&
+            responseTime.getTime() <= deadline.getTime()
+        );
+
+        message.textContent = responseWasOnTime
+            ? "Your response was recorded within the 48-hour response window."
+            : deadline && !Number.isNaN(responseTime.getTime())
+                ? "Your response was recorded after the 48-hour response deadline."
+                : "Your response has been recorded successfully.";
+
+        message.style.color = "#246B4B";
+
+        button.disabled = true;
+        button.innerHTML = '<i class="fa-solid fa-check"></i> Response Recorded';
+        button.title = "A response timestamp has already been saved for this enquiry.";
+
+        return;
+    }
+
+    button.disabled = false;
+    button.innerHTML = '<i class="fa-solid fa-check"></i> Mark as Responded';
+    button.title = "Save the current date and time as the response timestamp.";
+
+    if (!deadline) {
+        message.textContent =
+            "The enquiry submission date is unavailable, so its 48-hour response deadline cannot be calculated.";
+
+        message.style.color = "#667085";
+        return;
+    }
+
+    if (state === "Overdue") {
+        message.textContent =
+            `The 48-hour response deadline passed on ${formatDateTime(deadline)}. No response has been recorded yet.`;
+
+        message.style.color = "#A83232";
+        return;
+    }
+
+    message.textContent =
+        `A response is due by ${formatDateTime(deadline)}. ${formatRemainingResponseTime(deadline.getTime() - now.getTime())}.`;
+
+    message.style.color = "#667085";
+}
+
+function startResponseTimelineRefresh() {
+    stopResponseTimelineRefresh();
+
+    // Recalculate the countdown every minute while the enquiry modal is open.
+    responseTimelineInterval = window.setInterval(() => {
+        const modal = $("enquiryModal");
+
+        if (!selectedEnquiry || !modal?.classList.contains("active")) {
+            stopResponseTimelineRefresh();
+            return;
+        }
+
+        renderResponseTimeline(selectedEnquiry);
+    }, 60000);
+}
+
+function stopResponseTimelineRefresh() {
+    if (responseTimelineInterval !== null) {
+        window.clearInterval(responseTimelineInterval);
+        responseTimelineInterval = null;
+    }
+}
+
+async function markEnquiryResponded() {
+    if (!selectedEnquiry) return;
+
+    if (selectedEnquiry.responded_at) {
+        renderResponseTimeline(selectedEnquiry);
+        return;
+    }
+
+    const enquiryId = selectedEnquiry.id;
+    const button = $("markRespondedButton");
+    const message = $("responseTimelineMessage");
+
+    if (!button || !message) return;
+
+    button.disabled = true;
+    button.innerHTML =
+        '<i class="fa-solid fa-spinner fa-spin"></i> Saving response...';
+
+    message.textContent = "Saving the response timestamp...";
+    message.style.color = "#667085";
+
+    const respondedAt = new Date().toISOString();
+
+    try {
+        const { data, error } = await supabaseClient
+            .from("client_enquiries")
+            .update({ responded_at: respondedAt })
+            .eq("id", enquiryId)
+            .is("responded_at", null)
+            .select("id, responded_at")
+            .maybeSingle();
+
+        if (error) throw error;
+
+        let savedResponse = data;
+
+        // If another action already saved it, retrieve that existing timestamp.
+        if (!savedResponse?.responded_at) {
+            const { data: existingRecord, error: readError } = await supabaseClient
+                .from("client_enquiries")
+                .select("id, responded_at")
+                .eq("id", enquiryId)
+                .maybeSingle();
+
+            if (readError) throw readError;
+
+            if (!existingRecord?.responded_at) {
+                throw new Error(
+                    "The response timestamp was not saved. Please refresh and try again."
+                );
+            }
+
+            savedResponse = existingRecord;
+        }
+
+        selectedEnquiry.responded_at = savedResponse.responded_at;
+
+        enquiries = enquiries.map(item =>
+            String(item.id) === String(enquiryId)
+                ? { ...item, responded_at: savedResponse.responded_at }
+                : item
+        );
+
+        renderResponseTimeline(selectedEnquiry);
+
+        message.textContent = "Response timestamp saved successfully.";
+        message.style.color = "#246B4B";
+
+        // Reload the record so the saved timestamp is confirmed from Supabase.
+        await loadEnquiries();
+
+        const refreshedEnquiry = enquiries.find(item =>
+            String(item.id) === String(enquiryId)
+        );
+
+        if (refreshedEnquiry) {
+            selectedEnquiry = refreshedEnquiry;
+            renderResponseTimeline(selectedEnquiry);
+        }
+
+    } catch (error) {
+        console.error("Unable to save enquiry response timestamp:", error);
+
+        button.disabled = false;
+        button.innerHTML =
+            '<i class="fa-solid fa-check"></i> Mark as Responded';
+
+        message.textContent =
+            error.message || "Unable to save the response timestamp. Please try again.";
+
+        message.style.color = "#A83232";
+    }
+}
+
 // ENQUIRY MODAL
 
 function openEnquiryModal(id) {
-    const item = enquiries.find(enquiry => String(enquiry.id) === String(id));
+    const item = enquiries.find(enquiry =>
+        String(enquiry.id) === String(id)
+    );
 
     if (!item) return;
 
@@ -414,11 +700,17 @@ function openEnquiryModal(id) {
     $("modalService").textContent = item.service_required || "—";
     $("modalDate").textContent = formatDateTime(item.created_at);
     $("modalMessage").textContent = item.message || "No message supplied.";
+
     setStatusPicker(item.status);
     $("modalStatusMessage").textContent = "";
 
+    // Show the 48-hour response deadline and saved response timestamp.
+    renderResponseTimeline(item);
+
     $("enquiryModal").hidden = false;
     $("enquiryModal").classList.add("active");
+
+    startResponseTimelineRefresh();
 
     document.body.classList.add("modal-open");
 
@@ -426,6 +718,8 @@ function openEnquiryModal(id) {
 }
 
 function closeEnquiryModal() {
+    stopResponseTimelineRefresh();
+
     $("enquiryModal").hidden = true;
     $("enquiryModal").classList.remove("active");
 
@@ -438,12 +732,16 @@ function setStatusPicker(status) {
     const select = $("modalStatus");
     const value = status || "New";
     if (select) select.value = value;
+
     const label = $("statusPickerValue");
     const trigger = $("statusPickerTrigger");
+
     if (label) label.textContent = value;
     if (trigger) trigger.dataset.status = value;
+
     document.querySelectorAll("#statusPickerMenu [data-status]").forEach(option => {
         const active = option.dataset.status === value;
+
         option.classList.toggle("selected", active);
         option.setAttribute("aria-selected", String(active));
     });
@@ -453,47 +751,74 @@ function initialiseStatusPicker() {
     const trigger = $("statusPickerTrigger");
     const picker = $("statusPicker");
     const menu = $("statusPickerMenu");
+
     if (!trigger || !picker || !menu) return;
 
     // Render the menu at document level so it floats above the modal instead
     // of extending the modal content or being clipped by its scroll container.
-    if (menu.parentElement !== document.body) document.body.appendChild(menu);
+    if (menu.parentElement !== document.body) {
+        document.body.appendChild(menu);
+    }
 
     const close = () => {
         menu.hidden = true;
         trigger.setAttribute("aria-expanded", "false");
     };
+
     const positionMenu = () => {
         const rect = trigger.getBoundingClientRect();
         const menuHeight = menu.offsetHeight || 230;
         const roomBelow = window.innerHeight - rect.bottom;
+
         const top = roomBelow >= menuHeight + 12 || rect.top < menuHeight + 16
             ? rect.bottom + 8
             : rect.top - menuHeight - 8;
+
         const width = Math.min(260, window.innerWidth - 24);
         const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
-        menu.style.top = `${Math.max(12, Math.min(top, window.innerHeight - menuHeight - 12))}px`;
+
+        menu.style.top =
+            `${Math.max(12, Math.min(top, window.innerHeight - menuHeight - 12))}px`;
+
         menu.style.left = `${left}px`;
         menu.style.width = `${width}px`;
     };
 
     trigger.addEventListener("click", () => {
         const shouldOpen = menu.hidden;
+
         if (!shouldOpen) return close();
+
         menu.hidden = false;
         positionMenu();
+
         trigger.setAttribute("aria-expanded", "true");
     });
-    menu.querySelectorAll("[data-status]").forEach(option => option.addEventListener("click", () => {
-        setStatusPicker(option.dataset.status);
-        close();
-    }));
-    document.addEventListener("click", event => {
-        if (!picker.contains(event.target) && !menu.contains(event.target)) close();
+
+    menu.querySelectorAll("[data-status]").forEach(option => {
+        option.addEventListener("click", () => {
+            setStatusPicker(option.dataset.status);
+            close();
+        });
     });
-    document.addEventListener("keydown", event => { if (event.key === "Escape") close(); });
-    window.addEventListener("resize", () => { if (!menu.hidden) positionMenu(); });
-    window.addEventListener("scroll", () => { if (!menu.hidden) positionMenu(); }, true);
+
+    document.addEventListener("click", event => {
+        if (!picker.contains(event.target) && !menu.contains(event.target)) {
+            close();
+        }
+    });
+
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") close();
+    });
+
+    window.addEventListener("resize", () => {
+        if (!menu.hidden) positionMenu();
+    });
+
+    window.addEventListener("scroll", () => {
+        if (!menu.hidden) positionMenu();
+    }, true);
 }
 
 async function saveEnquiryStatus() {
@@ -525,6 +850,7 @@ async function saveEnquiryStatus() {
 
         if (selectedEnquiry) {
             setStatusPicker(selectedEnquiry.status);
+            renderResponseTimeline(selectedEnquiry);
         }
 
     } catch (error) {
@@ -1403,6 +1729,13 @@ function attachEventListeners() {
         "click",
         saveEnquiryStatus
     );
+
+    // Save the current response timestamp to client_enquiries.responded_at.
+    $("markRespondedButton").addEventListener(
+        "click",
+        markEnquiryResponded
+    );
+
     initialiseStatusPicker();
 
     // Create task
