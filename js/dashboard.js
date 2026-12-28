@@ -37,6 +37,7 @@ function escapeHTML(value) {
 
 function formatDate(value) {
     if (!value) return "—";
+
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return "—";
 
@@ -49,6 +50,7 @@ function formatDate(value) {
 
 function formatDateTime(value) {
     if (!value) return "—";
+
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return "—";
 
@@ -59,6 +61,14 @@ function formatDateTime(value) {
         hour: "2-digit",
         minute: "2-digit"
     });
+}
+
+function localDateString(date = new Date()) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
 }
 
 // =====================================================
@@ -128,16 +138,13 @@ function toggleProfileDropdown() {
 
     if (!dropdown) return;
 
-    if (dropdown.hidden) {
-        openProfileDropdown();
-    } else {
-        closeProfileDropdown();
-    }
+    dropdown.hidden
+        ? openProfileDropdown()
+        : closeProfileDropdown();
 }
 
 // =====================================================
-// NIGERIAN PUBLIC HOLIDAY CALENDAR
-// Excludes weekends and nationwide public holidays.
+// NIGERIAN PUBLIC HOLIDAYS
 // =====================================================
 
 const NIGERIAN_DECLARED_HOLIDAYS = {
@@ -219,8 +226,7 @@ function isNigeriaPublicHoliday(date) {
 }
 
 // =====================================================
-// RESPONSE TIMELINE: 3-5 NIGERIAN BUSINESS DAYS
-// TIMEZONE: AFRICA/LAGOS
+// RESPONSE TIMELINE
 // =====================================================
 
 function lagosDateParts(value = new Date()) {
@@ -249,10 +255,9 @@ function lagosDateParts(value = new Date()) {
 function isBusinessDay(date) {
     const day = date.getUTCDay();
 
-    if (day === 0 || day === 6) return false;
-    if (isNigeriaPublicHoliday(date)) return false;
-
-    return true;
+    return day !== 0 &&
+        day !== 6 &&
+        !isNigeriaPublicHoliday(date);
 }
 
 function addBusinessDays(startKey, amount) {
@@ -373,13 +378,9 @@ function responseTimelineMarkup(item) {
     return `<span class="response-list-badge response-${timeline.type}">${escapeHTML(timeline.label)}</span>`;
 }
 
-function localDateString(date = new Date()) {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-
-    return `${year}-${month}-${day}`;
-}
+// =====================================================
+// DASHBOARD INITIALISATION AND AUTHENTICATION
+// =====================================================
 
 function initialiseDashboard() {
     const hour = new Date().getHours();
@@ -443,6 +444,10 @@ function setConnection(connected) {
             : "Connection issue";
     }
 }
+
+// =====================================================
+// ENQUIRIES
+// =====================================================
 
 async function loadEnquiries() {
     const refreshButton = $("refreshButton");
@@ -750,6 +755,7 @@ function openEnquiryModal(id) {
 
 function closeEnquiryModal() {
     if ($("enquiryModal")) $("enquiryModal").hidden = true;
+
     document.body.classList.remove("modal-open");
     selectedEnquiry = null;
 }
@@ -766,6 +772,7 @@ async function saveEnquiryStatus() {
 
     button.disabled = true;
     button.textContent = "Saving...";
+
     if (message) message.textContent = "";
 
     try {
@@ -841,6 +848,10 @@ async function markEnquiryResponded() {
             '<i class="fa-solid fa-check"></i> Mark as Responded';
     }
 }
+
+// =====================================================
+// CHARTS
+// =====================================================
 
 function updateCharts() {
     updateMonthlyChart();
@@ -1022,6 +1033,10 @@ function renderServiceBreakdown() {
     `).join("");
 }
 
+// =====================================================
+// NAVIGATION
+// =====================================================
+
 function openSection(section) {
     const allowedSections = [
         "overview",
@@ -1035,11 +1050,17 @@ function openSection(section) {
     if (!allowedSections.includes(section)) return;
 
     document.querySelectorAll(".dashboard-section").forEach(element => {
-        element.classList.toggle("active-section", element.id === section);
+        element.classList.toggle(
+            "active-section",
+            element.id === section
+        );
     });
 
     document.querySelectorAll(".sidebar-link[data-section]").forEach(link => {
-        link.classList.toggle("active", link.dataset.section === section);
+        link.classList.toggle(
+            "active",
+            link.dataset.section === section
+        );
     });
 
     history.replaceState(null, "", `#${section}`);
@@ -1048,18 +1069,26 @@ function openSection(section) {
     $("sidebarOverlay")?.classList.remove("show");
 }
 
+// =====================================================
+// TASK MANAGEMENT
+// Uses existing public.client_tasks table.
+// =====================================================
+
 function populateTaskEnquiryOptions() {
     const select = $("taskEnquiry");
     if (!select) return;
 
     const currentValue = select.value;
+
     select.innerHTML = '<option value="">No linked enquiry</option>';
 
     enquiries.forEach(item => {
         const option = document.createElement("option");
+
         option.value = item.id;
         option.textContent =
             `${item.full_name || "Unknown"} — ${item.business_name || "No business name"}`;
+
         select.appendChild(option);
     });
 
@@ -1076,17 +1105,25 @@ async function loadTasks() {
         if (error) throw error;
 
         tasks = data || [];
+
         renderTasks();
         updateTaskCounts();
 
     } catch (error) {
         console.error("Unable to load tasks:", error);
+        setConnection(false);
     }
 }
 
 function updateTaskCounts() {
-    const pending = tasks.filter(task => task.status === "Pending").length;
-    const completed = tasks.filter(task => task.status === "Completed").length;
+    const pending = tasks.filter(
+        task => task.status === "Pending"
+    ).length;
+
+    const completed = tasks.filter(
+        task => task.status === "Completed"
+    ).length;
+
     const today = localDateString();
 
     const overdue = tasks.filter(task =>
@@ -1095,10 +1132,21 @@ function updateTaskCounts() {
         task.due_date < today
     ).length;
 
-    if ($("pendingTaskCount")) $("pendingTaskCount").textContent = pending;
-    if ($("completedTaskCount")) $("completedTaskCount").textContent = completed;
-    if ($("overdueTaskCount")) $("overdueTaskCount").textContent = overdue;
-    if ($("sidebarTaskCount")) $("sidebarTaskCount").textContent = pending;
+    if ($("pendingTaskCount")) {
+        $("pendingTaskCount").textContent = pending;
+    }
+
+    if ($("completedTaskCount")) {
+        $("completedTaskCount").textContent = completed;
+    }
+
+    if ($("overdueTaskCount")) {
+        $("overdueTaskCount").textContent = overdue;
+    }
+
+    if ($("sidebarTaskCount")) {
+        $("sidebarTaskCount").textContent = pending;
+    }
 }
 
 function renderTasks() {
@@ -1110,38 +1158,73 @@ function renderTasks() {
         : tasks.filter(task => task.status === activeTaskFilter);
 
     if (!filtered.length) {
-        container.innerHTML = '<p class="empty-state">No tasks found.</p>';
+        container.innerHTML =
+            '<p class="empty-state">No tasks found.</p>';
         return;
     }
 
     container.innerHTML = filtered.map(task => {
         const linkedEnquiry = enquiries.find(
-            item => String(item.id) === String(task.enquiry_id)
+            item => String(item.id) === String(task.client_enquiry_id)
         );
 
         return `
             <article class="task-card">
+
                 <div class="task-card-main">
+
                     <h3>${escapeHTML(task.title)}</h3>
+
                     <p>${escapeHTML(task.description || "")}</p>
 
-                    ${linkedEnquiry ? `
-                        <small>Linked to: ${escapeHTML(linkedEnquiry.full_name)}</small>
+                    ${task.client_name ? `
+                        <small>
+                            Client: ${escapeHTML(task.client_name)}
+                        </small>
                     ` : ""}
 
-                    <small>Due: ${task.due_date ? formatDate(task.due_date) : "No due date"}</small>
+                    ${linkedEnquiry ? `
+                        <small>
+                            Linked to: ${escapeHTML(linkedEnquiry.full_name)}
+                        </small>
+                    ` : ""}
+
+                    <small>
+                        Priority: ${escapeHTML(task.priority || "Normal")}
+                    </small>
+
+                    <small>
+                        Due: ${task.due_date
+                            ? formatDate(task.due_date)
+                            : "No due date"}
+                    </small>
+
                 </div>
 
                 <div class="task-card-actions">
-                    <span class="task-status ${task.status === "Completed" ? "completed" : "pending"}">
+
+                    <span class="task-status ${
+                        task.status === "Completed"
+                            ? "completed"
+                            : "pending"
+                    }">
                         ${escapeHTML(task.status)}
                     </span>
+
                     <button data-toggle-task="${escapeHTML(task.id)}">
                         ${task.status === "Completed" ? "Reopen" : "Complete"}
                     </button>
-                    <button data-edit-task="${escapeHTML(task.id)}">Edit</button>
-                    <button data-delete-task="${escapeHTML(task.id)}">Delete</button>
+
+                    <button data-edit-task="${escapeHTML(task.id)}">
+                        Edit
+                    </button>
+
+                    <button data-delete-task="${escapeHTML(task.id)}">
+                        Delete
+                    </button>
+
                 </div>
+
             </article>
         `;
     }).join("");
@@ -1150,25 +1233,36 @@ function renderTasks() {
 function openTaskModal(task = null) {
     if (!$("taskModal")) return;
 
-    $("taskModalTitle").textContent = task ? "Edit Task" : "New Task";
+    $("taskModalTitle").textContent =
+        task ? "Edit Task" : "New Task";
+
     $("taskId").value = task?.id || "";
     $("taskTitle").value = task?.title || "";
     $("taskDescription").value = task?.description || "";
     $("taskDueDate").value = task?.due_date || "";
-    $("taskEnquiry").value = task?.enquiry_id || "";
+    $("taskClient").value = task?.client_name || "";
+    $("taskPriority").value = task?.priority || "Normal";
+    $("taskEnquiry").value = task?.client_enquiry_id || "";
 
     $("taskModal").hidden = false;
+
     document.body.classList.add("modal-open");
+
     $("taskTitle")?.focus();
 }
 
 function closeTaskModal() {
-    if ($("taskModal")) $("taskModal").hidden = true;
+    if ($("taskModal")) {
+        $("taskModal").hidden = true;
+    }
 
     document.body.classList.remove("modal-open");
+
     $("taskForm")?.reset();
 
-    if ($("taskId")) $("taskId").value = "";
+    if ($("taskId")) {
+        $("taskId").value = "";
+    }
 }
 
 async function saveTask(event) {
@@ -1178,12 +1272,17 @@ async function saveTask(event) {
 
     const payload = {
         title: $("taskTitle")?.value.trim() || "",
-        description: $("taskDescription")?.value.trim() || "",
+        description: $("taskDescription")?.value.trim() || null,
+        client_name: $("taskClient")?.value.trim() || null,
         due_date: $("taskDueDate")?.value || null,
-        enquiry_id: $("taskEnquiry")?.value || null
+        priority: $("taskPriority")?.value || "Normal",
+        client_enquiry_id: $("taskEnquiry")?.value || null
     };
 
-    if (!payload.title) return;
+    if (!payload.title) {
+        alert("Please enter a task title.");
+        return;
+    }
 
     const button = $("saveTaskButton");
     if (!button) return;
@@ -1199,6 +1298,7 @@ async function saveTask(event) {
                 .from("client_tasks")
                 .update(payload)
                 .eq("id", id);
+
         } else {
             payload.status = "Pending";
 
@@ -1208,13 +1308,16 @@ async function saveTask(event) {
         }
 
         const { error } = await query;
+
         if (error) throw error;
 
         closeTaskModal();
+
         await loadTasks();
 
     } catch (error) {
-        console.error(error);
+        console.error("Task save error:", error);
+
         alert(error.message || "Unable to save task.");
 
     } finally {
@@ -1224,7 +1327,10 @@ async function saveTask(event) {
 }
 
 async function toggleTask(id) {
-    const task = tasks.find(item => String(item.id) === String(id));
+    const task = tasks.find(
+        item => String(item.id) === String(id)
+    );
+
     if (!task) return;
 
     const newStatus = task.status === "Completed"
@@ -1234,20 +1340,30 @@ async function toggleTask(id) {
     try {
         const { error } = await supabaseClient
             .from("client_tasks")
-            .update({ status: newStatus })
+            .update({
+                status: newStatus,
+                completed_at: newStatus === "Completed"
+                    ? new Date().toISOString()
+                    : null
+            })
             .eq("id", id);
 
         if (error) throw error;
+
         await loadTasks();
 
     } catch (error) {
-        console.error(error);
+        console.error("Task update error:", error);
+
         alert(error.message || "Unable to update task.");
     }
 }
 
 async function deleteTask(id) {
-    const confirmed = confirm("Are you sure you want to delete this task?");
+    const confirmed = confirm(
+        "Are you sure you want to delete this task?"
+    );
+
     if (!confirmed) return;
 
     try {
@@ -1257,13 +1373,19 @@ async function deleteTask(id) {
             .eq("id", id);
 
         if (error) throw error;
+
         await loadTasks();
 
     } catch (error) {
-        console.error(error);
+        console.error("Task delete error:", error);
+
         alert(error.message || "Unable to delete task.");
     }
 }
+
+// =====================================================
+// LOGOUT
+// =====================================================
 
 async function logout() {
     const logoutButtons = [
@@ -1278,6 +1400,7 @@ async function logout() {
 
     try {
         const { error } = await supabaseClient.auth.signOut();
+
         if (error) throw error;
 
         window.location.href = "admin.html";
@@ -1296,6 +1419,7 @@ async function logout() {
 // =====================================================
 
 function attachEventListeners() {
+
     document.querySelectorAll(".sidebar-link[data-section]").forEach(link => {
         link.addEventListener("click", event => {
             event.preventDefault();
@@ -1309,7 +1433,6 @@ function attachEventListeners() {
         });
     });
 
-    // Profile dropdown
     on("topbarAvatar", "click", event => {
         event.stopPropagation();
         toggleProfileDropdown();
@@ -1364,7 +1487,9 @@ function attachEventListeners() {
     on("closeEnquiryModal", "click", closeEnquiryModal);
 
     on("enquiryModal", "click", event => {
-        if (event.target === $("enquiryModal")) closeEnquiryModal();
+        if (event.target === $("enquiryModal")) {
+            closeEnquiryModal();
+        }
     });
 
     on("saveModalStatus", "click", saveEnquiryStatus);
@@ -1381,7 +1506,9 @@ function attachEventListeners() {
     on("cancelTaskButton", "click", closeTaskModal);
 
     on("taskModal", "click", event => {
-        if (event.target === $("taskModal")) closeTaskModal();
+        if (event.target === $("taskModal")) {
+            closeTaskModal();
+        }
     });
 
     on("taskForm", "submit", saveTask);
@@ -1391,7 +1518,9 @@ function attachEventListeners() {
         const edit = event.target.closest("[data-edit-task]");
         const remove = event.target.closest("[data-delete-task]");
 
-        if (toggle) toggleTask(toggle.dataset.toggleTask);
+        if (toggle) {
+            toggleTask(toggle.dataset.toggleTask);
+        }
 
         if (edit) {
             const task = tasks.find(
@@ -1401,7 +1530,9 @@ function attachEventListeners() {
             if (task) openTaskModal(task);
         }
 
-        if (remove) deleteTask(remove.dataset.deleteTask);
+        if (remove) {
+            deleteTask(remove.dataset.deleteTask);
+        }
     });
 
     document.querySelectorAll("[data-task-filter]").forEach(button => {
