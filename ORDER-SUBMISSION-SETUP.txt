@@ -1,0 +1,39 @@
+ATUSERI'S NEXUS — ORDER SUBMISSION FOUNDATION
+
+WHAT CHANGED
+- Checkout now invokes the public submit-order Supabase Edge Function.
+- The Edge Function accepts customer details plus catalogue keys and quantities only.
+- Server-side SQL determines the official item names, categories and prices.
+- One submission creates a client_enquiries record, a client_orders record and matching client_order_items records atomically.
+- New orders start as Pending Approval. No payment is collected and no client account is created.
+- The existing Contact page enquiry flow remains unchanged.
+
+FILES
+- js/catalogue.js: updated checkout submission.
+- checkout.html: updated explanatory payment wording.
+- supabase/config.toml: allows unauthenticated public checkout invocation for this function only.
+- supabase/functions/submit-order/index.ts: Edge Function.
+- supabase/migrations/202612290001_submit_public_client_order.sql: secure database RPC called by the Edge Function.
+
+DEPLOYMENT
+1. Back up the current website folder and database before applying changes.
+2. In Supabase Dashboard > SQL Editor, run the complete SQL file:
+   supabase/migrations/202612290001_submit_public_client_order.sql
+3. Install Supabase CLI and link this local project to the existing Supabase project (project ref: bhlyldezqdppkvurycal).
+4. From the ATUSERIS-NEXUS project folder, deploy:
+   supabase functions deploy submit-order --no-verify-jwt
+   The included supabase/config.toml also sets verify_jwt=false for this public function.
+5. Do not add a service-role key to any website JavaScript. The Edge Function reads SUPABASE_SERVICE_ROLE_KEY from its server-side environment.
+6. Publish the updated website files, especially js/catalogue.js and checkout.html.
+
+TESTING
+- Add one service to the basket and submit a test order using your own test details.
+- Confirm the browser shows an ANX order reference.
+- In Supabase, confirm one new client_enquiries row, one client_orders row with status Pending Approval, and the expected client_order_items rows.
+- Confirm original_total and each unit_price/line_total match the server catalogue values, not altered browser values.
+- Confirm the existing Contact page still submits a normal enquiry and does not create a client_orders row.
+- Test invalid details, an empty basket, and an unavailable/unknown catalogue key.
+
+IMPORTANT
+- The public Edge Function is intentionally unauthenticated because customers submit orders before they have accounts. It has strict input validation and server-controlled pricing, but production launch should also add abuse protection/rate limiting and, if needed, CAPTCHA.
+- This does not implement admin order management, Paystack, payment verification, or automatic client account creation. Those remain the next stages.
