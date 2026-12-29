@@ -34,6 +34,11 @@
                 <i class="fa-solid fa-inbox"></i><span>Client Enquiries</span>
                 <span class="sidebar-count" id="sidebarEnquiryCount">0</span>
             </a>
+            <a href="#orders" class="sidebar-link" data-section="orders">
+                <i class="fa-solid fa-bag-shopping"></i>
+                <span>Orders</span>
+                <span class="sidebar-count" id="sidebarOrderCount">0</span>
+            </a>
             <a href="#clients" class="sidebar-link" data-section="clients">
                 <i class="fa-solid fa-users"></i><span>Clients</span>
             </a>
@@ -284,7 +289,7 @@
                 <div>
                     <span class="section-eyebrow">PROSPECT MANAGEMENT</span>
                     <h1>Client Enquiries</h1>
-                    <p>Review incoming enquiries and manage their progress.</p>
+                    <p>A focused inbox for customer questions, service requests and follow-up conversations.</p>
                 </div>
             </div>
 
@@ -305,15 +310,99 @@
 
             <div class="list-heading">
                 <div>
-                    <h3>All submissions</h3>
+                    <h3>Conversation inbox</h3>
                     <p id="resultCount">0 enquiries</p>
                 </div>
-                <span>Newest submissions first</span>
+                <span>Customer messages · newest first</span>
             </div>
 
             <div id="enquiriesList" class="enquiries-list">
                 <p class="empty-state">Loading enquiries...</p>
             </div>
+        </section>
+
+        <!-- ORDERS -->
+        <section class="dashboard-section" id="orders">
+
+            <div class="page-heading">
+                <div>
+                    <span class="section-eyebrow">SALES &amp; ORDER MANAGEMENT</span>
+                    <h1>Client Orders</h1>
+                    <p>Track customer purchases, verified payments and service orders in one place.</p>
+                </div>
+            </div>
+
+            <!-- ORDER SUMMARY -->
+            <div class="insight-snapshot order-summary">
+
+                <article class="snapshot-card">
+                    <span>Total Orders</span>
+                    <strong id="totalOrderCount">0</strong>
+                </article>
+
+                <article class="snapshot-card">
+                    <span>Pending Approval</span>
+                    <strong id="pendingApprovalCount">0</strong>
+                </article>
+
+                <article class="snapshot-card">
+                    <span>Under Review</span>
+                    <strong id="underReviewCount">0</strong>
+                </article>
+
+                <article class="snapshot-card">
+                    <span>Awaiting Payment</span>
+                    <strong id="awaitingPaymentCount">0</strong>
+                </article>
+
+                <article class="snapshot-card">
+                    <span>Paid Orders</span>
+                    <strong id="paidOrderCount">0</strong>
+                </article>
+
+            </div>
+
+            <!-- ORDER SEARCH AND FILTERS -->
+            <div class="enquiry-toolbar order-toolbar">
+
+                <label class="order-search-field" for="orderSearch">
+                    <span class="order-search-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
+                    <input type="search" id="orderSearch" placeholder="Search by order number, client, service or email" autocomplete="off">
+                    <button type="button" id="clearOrderSearch" class="order-search-clear" aria-label="Clear order search" hidden>&times;</button>
+                </label>
+
+                <select id="orderStatusFilter" aria-label="Filter orders by status">
+                    <option value="All">All Orders</option>
+                    <option value="Payment Pending">Payment Pending</option><option value="Pending Approval">Pending Approval</option>
+                    <option value="Under Review">Under Review</option>
+                    <option value="Changes Requested">Changes Requested</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                    <option value="Awaiting Payment">Awaiting Payment</option>
+                    <option value="Paid">Paid</option>
+                    <option value="Cancelled">Cancelled</option>
+                </select>
+
+            </div>
+
+            <!-- ORDER REGISTER -->
+            <div class="dashboard-panel order-register-panel">
+
+                <div class="panel-heading">
+                    <div>
+                        <h3>Order Register</h3>
+                        <p>Customer orders and payment records, with verified payment status.</p>
+                    </div>
+
+                    <span id="orderResultCount">0 orders</span>
+                </div>
+
+                <div id="ordersList" class="orders-list">
+                    <p class="empty-state">Customer orders will appear here after checkout.</p>
+                </div>
+
+            </div>
+
         </section>
 
         <!-- CLIENT DIRECTORY -->
@@ -355,7 +444,7 @@
                 <div>
                     <span class="section-eyebrow">BUSINESS INTELLIGENCE</span>
                     <h1>Service Insights</h1>
-                    <p>Understand what prospective clients are asking for.</p>
+                    <p>Review service demand, enquiry activity and the services attracting the most interest.</p>
                 </div>
             </div>
 
@@ -444,19 +533,19 @@
             <div class="settings-grid">
                 <article class="dashboard-panel settings-card">
                     <h3><i class="fa-solid fa-building"></i> Business Profile</h3>
-                    <div class="setting-row"><span>Business name</span><strong>ATUSERI'S NEXUS</strong></div>
-                    <div class="setting-row"><span>Business description</span><strong>Business Solutions</strong></div>
-                    <div class="setting-row"><span>Tagline</span><strong>Client &amp; Service Management</strong></div>
-                    <div class="setting-row"><span>Phone</span><strong>08134606572</strong></div>
-                    <div class="setting-row"><span>Website</span><strong>Coming soon</strong></div>
-                    <div class="setting-row"><span>Operating schedule</span><strong>Monday – Friday</strong></div>
+                    <div class="settings-row"><span>Business name</span><strong>ATUSERI'S NEXUS</strong></div>
+                    <div class="settings-row"><span>Business description</span><strong>Business Solutions</strong></div>
+                    <div class="settings-row"><span>Tagline</span><strong>Client &amp; Service Management</strong></div>
+                    <div class="settings-row"><span>Phone</span><strong>08134606572</strong></div>
+                    <div class="settings-row"><span>Website</span><strong>Coming soon</strong></div>
+                    <div class="settings-row"><span>Operating schedule</span><strong>Monday â€“ Friday</strong></div>
                 </article>
 
                 <article class="dashboard-panel settings-card">
                     <h3><i class="fa-solid fa-user-shield"></i> Administrator</h3>
-                    <div class="setting-row"><span>Account holder</span><strong>Riliwan Atuseri</strong></div>
-                    <div class="setting-row"><span>Role</span><strong>Administrator</strong></div>
-                    <div class="setting-row"><span>Access</span><strong>Authorised account</strong></div>
+                    <div class="settings-row"><span>Account holder</span><strong>Riliwan Atuseri</strong></div>
+                    <div class="settings-row"><span>Role</span><strong>Administrator</strong></div>
+                    <div class="settings-row"><span>Access</span><strong>Authorised account</strong></div>
                     <p class="settings-note">Your dashboard uses Supabase authentication and row-level security to protect client information.</p>
                     <button class="secondary-button" id="settingsLogoutButton">Sign Out</button>
                 </article>
@@ -480,17 +569,35 @@
 
         <div class="modal-body">
             <div class="client-detail-grid">
-                <div class="detail-item"><small>Full name</small><strong id="modalFullName">—</strong></div>
-                <div class="detail-item"><small>Business name</small><strong id="modalBusiness">—</strong></div>
-                <div class="detail-item"><small>Email address</small><strong id="modalEmail">—</strong></div>
-                <div class="detail-item"><small>Phone number</small><strong id="modalPhone">—</strong></div>
-                <div class="detail-item"><small>Service required</small><strong id="modalService">—</strong></div>
-                <div class="detail-item"><small>Date submitted</small><strong id="modalDate">—</strong></div>
+                <div class="detail-item"><small>Full name</small><strong id="modalFullName">â€”</strong></div>
+                <div class="detail-item"><small>Business name</small><strong id="modalBusiness">â€”</strong></div>
+                <div class="detail-item"><small>Email address</small><strong id="modalEmail">â€”</strong></div>
+                <div class="detail-item"><small>Phone number</small><strong id="modalPhone">â€”</strong></div>
+                <div class="detail-item"><small>Service required</small><strong id="modalService">â€”</strong></div>
+                <div class="detail-item"><small>Date submitted</small><strong id="modalDate">â€”</strong></div>
             </div>
 
             <div class="client-message">
                 <small>Client message</small>
                 <p id="modalMessage"></p>
+            </div>
+            <section class="conversation-workspace" aria-label="Enquiry conversation">
+                <div class="conversation-heading">
+                    <div><span class="section-eyebrow">IN-PLATFORM MESSAGES</span><h3>Conversation</h3><p>Messages sent here are saved to this enquiry.</p></div>
+                    <span class="conversation-live-label"><i class="fa-solid fa-circle"></i> Message history</span>
+                </div>
+                <div id="enquiryConversationMessages" class="conversation-messages"><p class="conversation-empty">Loading conversation…</p></div>
+                <form id="enquiryReplyForm" class="conversation-composer">
+                    <label for="enquiryReplyText">Your reply</label>
+                    <textarea id="enquiryReplyText" rows="3" maxlength="5000" placeholder="Write a message to the client…" required></textarea>
+                    <div class="conversation-composer-footer"><small>The client can read and reply from their client workspace.</small><button type="submit" class="primary-button" id="sendEnquiryReply"><i class="fa-solid fa-paper-plane"></i> Send reply</button></div>
+                    <p id="enquiryReplyFeedback" role="status" aria-live="polite"></p>
+                </form>
+            </section>
+
+            <div class="enquiry-reply-actions">
+                <a class="secondary-button" id="replyToEnquiry" href="#" target="_blank" rel="noopener noreferrer"><i class="fa-regular fa-envelope"></i> Reply by email</a>
+                <a class="secondary-button" id="messageOnWhatsApp" href="#" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i> WhatsApp client</a>
             </div>
 
             <div class="response-timeline">
@@ -502,7 +609,7 @@
                 <div class="response-timeline-details">
                     <div>
                         <small>Response deadline</small>
-                        <strong id="responseDeadline">—</strong>
+                        <strong id="responseDeadline">â€”</strong>
                     </div>
                     <div>
                         <small>Response recorded</small>
@@ -542,6 +649,120 @@
         </div>
     </div>
 </div>
+
+<!-- ORDER DETAILS MODAL -->
+<div class="modal-overlay" id="orderModal" hidden>
+    <div class="modal-card order-modal-card" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle">
+
+        <div class="modal-header">
+            <div>
+                <span class="section-eyebrow">ORDER MANAGEMENT</span>
+                <h2 id="orderModalTitle">Order Details</h2>
+                <p id="orderModalReference">Order reference</p>
+            </div>
+            <button class="modal-close" id="closeOrderModal" type="button" aria-label="Close">&times;</button>
+        </div>
+
+        <div class="modal-body">
+
+            <div class="order-modal-summary">
+                <div>
+                    <small>Order status</small>
+                    <span id="orderModalStatus" class="status-badge status-pending">Pending Approval</span>
+                </div>
+                <div>
+                    <small>Date submitted</small>
+                    <strong id="orderModalDate">—</strong>
+                </div>
+                <div>
+                    <small>Response deadline</small>
+                    <strong id="orderModalDeadline">—</strong>
+                </div>
+            </div>
+
+            <div class="order-modal-section">
+                <h3>Customer Information</h3>
+                <div class="client-detail-grid">
+                    <div class="detail-item"><small>Full name</small><strong id="orderModalName">—</strong></div>
+                    <div class="detail-item"><small>Business name</small><strong id="orderModalBusiness">—</strong></div>
+                    <div class="detail-item"><small>Email address</small><strong id="orderModalEmail">—</strong></div>
+                    <div class="detail-item"><small>Phone number</small><strong id="orderModalPhone">—</strong></div>
+                </div>
+            </div>
+
+            <div class="order-modal-section">
+                <h3>Requested Services</h3>
+                <div id="orderModalItems" class="order-modal-items">
+                    <p class="empty-state">Loading order items...</p>
+                </div>
+                <div class="order-modal-total">
+                    <span>Original order total</span>
+                    <strong id="orderModalOriginalTotal">₦0</strong>
+                </div>
+            </div>
+
+            <div class="order-modal-section order-pricing-section">
+                <div class="order-section-heading">
+                    <div><h3>Pricing decision</h3><p>Confirm the amount to be charged before approving the order.</p></div>
+                    <span class="order-section-step">01</span>
+                </div>
+                <div class="order-pricing-field">
+                    <label for="orderApprovedTotal">Approved total <span>(NGN)</span></label>
+                    <div class="order-amount-input-wrap"><span>NGN</span><input type="number" id="orderApprovedTotal" min="1" step="0.01" placeholder="Enter approved amount" inputmode="decimal"></div>
+                    <small>The original total is shown above. Change this only if a revised price has been agreed with the customer.</small>
+                </div>
+            </div>
+
+            <div class="order-modal-section order-notes-section">
+                <div class="order-section-heading">
+                    <div><h3>Internal decision note</h3><p>For administrator reference only. These notes are not displayed as a customer message.</p></div>
+                    <span class="order-section-step">02</span>
+                </div>
+                <label class="sr-only" for="orderAdminComments">Internal decision note</label>
+                <textarea id="orderAdminComments" rows="4" maxlength="3000" placeholder="Record the reason for your decision, pricing discussion, or any internal follow-up..."></textarea>
+            </div>
+
+            <div id="orderDecisionMessage" role="status" aria-live="polite"></div>
+
+            <div class="order-decision-actions" id="orderDecisionActions">
+                <button type="button" class="primary-button" id="approveOrderButton">
+                    <i class="fa-solid fa-check"></i> Approve Order
+                </button>
+                <button type="button" class="secondary-button" id="requestOrderChangesButton">
+                    Request Changes
+                </button>
+                <button type="button" class="danger-button" id="rejectOrderButton">
+                    Reject Order
+                </button>
+            </div>
+
+            <div class="order-payment-notice" id="orderPaymentNotice" hidden>
+                Payment must be verified before this order can be marked as Paid.
+            </div>
+            <div class="order-modal-footer-actions">
+                <button type="button" class="order-delete-button" id="deleteOrderFromModal">
+                    <i class="fa-regular fa-trash-can"></i> Delete this order
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+<!-- ORDER DELETE CONFIRMATION -->
+<div class="modal-overlay order-delete-confirm-modal" id="orderDeleteConfirmModal" hidden>
+  <section class="order-confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="orderDeleteTitle" aria-describedby="orderDeleteDescription">
+    <button type="button" class="order-confirm-close" id="closeOrderDeleteModal" aria-label="Close">&times;</button>
+    <div class="order-confirm-icon"><i class="fa-regular fa-trash-can"></i></div>
+    <span class="section-eyebrow">ORDER MANAGEMENT</span>
+    <h2 id="orderDeleteTitle">Delete this order?</h2>
+    <p id="orderDeleteDescription">You are about to permanently delete <strong id="orderDeleteReference">this order</strong>, including its item, approval and payment records. This action cannot be undone.</p>
+    <div class="order-confirm-actions">
+      <button type="button" class="order-confirm-cancel" id="cancelDeleteOrderButton">Keep order</button>
+      <button type="button" class="order-confirm-delete" id="confirmDeleteOrderButton"><i class="fa-regular fa-trash-can"></i> Delete permanently</button>
+    </div>
+  </section>
+</div>
+<div class="order-toast" id="orderToast" role="status" aria-live="polite" hidden></div>
 
 <!-- TASK MODAL -->
 <div class="modal-overlay" id="taskModal" hidden>
@@ -597,7 +818,6 @@
     </div>
 </div>
 
-
 <!-- BRANDED TASK DELETE CONFIRMATION -->
 <div class="delete-confirm-overlay" id="deleteTaskConfirmModal" hidden>
  <div class="delete-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="deleteTaskConfirmTitle" aria-describedby="deleteTaskConfirmDescription">
@@ -605,7 +825,10 @@
   <div class="delete-confirm-icon"><i class="fa-regular fa-trash-can"></i></div>
   <span class="delete-confirm-eyebrow">TASK MANAGEMENT</span>
   <h2 id="deleteTaskConfirmTitle">Delete this task?</h2>
-  <p id="deleteTaskConfirmDescription">This task will be permanently removed from your workspace. This action cannot be undone.</p>
+  <p id="deleteTaskConfirmDescription">You are about to permanently remove:</p>
+  <div class="delete-task-target" id="deleteTaskTargetName">Selected task</div>
+  <p class="delete-task-warning">This action cannot be undone.</p>
+  <p id="deleteTaskError" class="delete-task-error" role="alert" hidden></p>
   <div class="delete-confirm-actions">
    <button type="button" class="delete-confirm-cancel" id="cancelDeleteTaskButton">Keep Task</button>
    <button type="button" class="delete-confirm-submit" id="confirmDeleteTaskButton"><i class="fa-regular fa-trash-can"></i> Delete Task</button>

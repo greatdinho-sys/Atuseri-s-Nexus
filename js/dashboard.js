@@ -2,12 +2,13 @@ const ADMIN_USER_ID = "989014d1-a958-4915-8652-d1637626e50a";
 const ADMIN_NAME = "Riliwan";
 
 let enquiries = [];
+let clientProfiles = [];
 let tasks = [];
 let monthlyChart = null;
 let statusChart = null;
 let serviceChart = null;
 let selectedEnquiry = null;
-let activeTaskFilter = "Pending";
+let activeTaskFilter = "All";
 let pendingDeleteTaskId = null;
 let responseTimelineInterval = null;
 
@@ -36,7 +37,7 @@ function escapeHTML(value) {
 }
 
 function formatDate(value) {
-    if (!value) return "—";
+    if (!value) return "â€”";
 
     return new Date(value).toLocaleDateString("en-GB", {
         day: "2-digit",
@@ -46,7 +47,7 @@ function formatDate(value) {
 }
 
 function formatDateTime(value) {
-    if (!value) return "—";
+    if (!value) return "â€”";
 
     return new Date(value).toLocaleString("en-GB", {
         day: "2-digit",
@@ -157,6 +158,225 @@ function setConnection(connected) {
 
 // ENQUIRIES
 
+
+// =========================================================
+// ATUSERI'S NEXUS — ORDER MANAGEMENT
+// =========================================================
+
+let orders = [];
+let selectedOrder = null;
+let pendingDeleteOrderId = null;
+
+function formatCurrency(value) {
+    return new Intl.NumberFormat("en-NG", {
+        style: "currency",
+        currency: "NGN",
+        maximumFractionDigits: 2
+    }).format(Number(value) || 0);
+}
+
+function getOrderDeadline(order) {
+    if (!order?.created_at) return null;
+
+    return new Date(
+        new Date(order.created_at).getTime() + RESPONSE_DEADLINE_MS
+    );
+}
+
+function getOrderResponseState(order) {
+    const completedStatuses = [
+        "Approved",
+        "Rejected"
+    ];
+
+    if (completedStatuses.includes(order.status)) {
+        return "Responded";
+    }
+
+    const deadline = getOrderDeadline(order);
+
+    if (!deadline) return "Unknown";
+
+    return Date.now() > deadline.getTime()
+        ? "Overdue"
+        : "Within deadline";
+}
+
+function getOrderStatusClass(status) {
+    const classes = {
+        "Pending Approval": "status-pending",
+        "Under Review": "status-in-discussion",
+        "Changes Requested": "status-contacted",
+        "Approved": "status-converted",
+        "Rejected": "status-declined",
+        "Awaiting Payment": "status-pending",
+        "Payment Pending": "status-pending",
+        "Paid": "status-converted",
+        "Cancelled": "status-cancelled"
+    };
+
+    return classes[status] || "status-pending";
+}
+
+async function loadOrders() {
+    const list = $("ordersList");
+
+    if (!list) return;
+
+    list.innerHTML = '<p class="empty-state">Loading orders...</p>';
+
+    try {
+        const { data, error } = await supabaseClient
+            .from("client_orders")
+            .select(`
+                *,
+                client:client_profiles!client_orders_client_profile_id_fkey(
+                    full_name,
+                    business_name,
+                    email,
+                    phone
+                ),
+                legacy:client_enquiries!client_orders_client_enquiry_id_fkey(
+                    full_name,
+                    business_name,
+                    email,
+                    phone,
+                    message
+                ),
+                items:client_order_items!client_order_items_order_id_fkey(
+                    id,
+                    item_name,
+                    category,
+                    quantity,
+                    unit_price,
+                    line_total
+                )
+            `)
+            .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        orders = data || [];
+
+        updateOrderStatistics();
+        renderOrders();
+
+    } catch (error) {
+        console.error("Unable to load orders:", error);
+
+        list.innerHTML =
+            '<p class="empty-state">Unable to load orders. Check your connection and refresh.</p>';
+
+        $("orderResultCount").textContent = "Unable to load";
+    }
+}
+
+function updateOrderStatistics() {
+    const count = status =>
+        orders.filter(order => order.status === status).length;
+
+    $("totalOrderCount").textContent = orders.length;
+    $("pendingApprovalCount").textContent = count("Pending Approval");
+    $("underReviewCount").textContent = count("Under Review");
+    $("awaitingPaymentCount").textContent = count("Awaiting Payment") + count("Payment Pending");
+    $("paidOrderCount").textContent = count("Paid");
+
+    if ($("sidebarOrderCount")) {
+        $("sidebarOrderCount").textContent = orders.filter(order =>
+            ["Pending Approval", "Under Review", "Changes Requested"].includes(order.status)
+        ).length;
+    }
+}
+
+function renderOrders() {
+    const list = $("ordersList");
+
+    if (!list) return;
+
+    const searchTerm = ($("orderSearch")?.value || "").trim().toLowerCase();
+    const selectedStatus = $("orderStatusFilter")?.value || "All";
+
+    const filteredOrders = orders.filter(order => {
+        const client = order.client || order.legacy || {};
+
+        const searchable = [
+            order.order_number,
+            client.full_name,
+            client.business_name,
+            client.email,
+            order.status,
+            ...(order.items || []).map(item => item.item_name)
+        ].join(" ").toLowerCase().replace(/\s+/g, " ");
+
+        const matchesSearch = searchable.includes(searchTerm);
+        const matchesStatus =
+            selectedStatus === "All" || order.status === selectedStatus;
+
+        return matchesSearch && matchesStatus;
+    });
+
+    $("orderResultCount").textContent =
+        `${filteredOrders.length} ${filteredOrders.length === 1 ? "order" : "orders"}`;
+
+    if (!filteredOrders.length) {
+        list.innerHTML =
+            '<p class="empty-state">No orders match your search or filter.</p>';
+        return;
+    }
+
+    list.innerHTML = filteredOrders.map(order => {
+        const client = order.client || order.legacy || {};
+        const items = order.items || [];
+        const deadline = getOrderDeadline(order);
+        const responseState = order.status === "Paid" ? "Payment verified" : "Payment not yet verified";
+
+        const itemSummary = items.map(item =>
+            `${escapeHTML(item.item_name)} × ${Number(item.quantity) || 1}`
+        ).join(", ");
+
+        return `
+            <article class="order-card" data-order-id="${escapeHTML(order.id)}">
+                <div class="order-card-main">
+                    <div class="order-card-heading">
+                        <strong>${escapeHTML(order.order_number || "Order")}</strong>
+                        <span class="status-badge ${getOrderStatusClass(order.status)}">
+                            ${escapeHTML(order.status)}
+                        </span>
+                    </div>
+
+                    <h3>${escapeHTML(client.full_name || "Customer")}</h3>
+
+                    <p>${escapeHTML(client.business_name || "Individual customer")}</p>
+
+                    <p class="order-card-items">
+                        ${itemSummary || "No item details available"}
+                    </p>
+                    <span class="order-card-payment">${order.status === "Paid" ? "Payment verified" : "Payment status: " + escapeHTML(order.status || "Pending")}</span>
+
+                    <div class="order-card-meta">
+                        <span>${escapeHTML(formatDate(order.created_at))}</span>
+                        <span>${escapeHTML(responseState)}</span>
+                    </div>
+                </div>
+
+                <div class="order-card-side">
+                    <strong>${escapeHTML(formatCurrency(order.original_total))}</strong>
+                    <div class="order-card-actions">
+                        <button type="button" class="secondary-button"
+                            data-view-order="${escapeHTML(order.id)}">
+                            <i class="fa-regular fa-eye"></i> View Order
+                        </button>
+                        <button type="button" class="order-delete-button"
+                            data-delete-order="${escapeHTML(order.id)}" aria-label="Delete order ${escapeHTML(order.order_number || '')}">
+                            <i class="fa-regular fa-trash-can"></i> Delete
+                        </button>
+                    </div>
+                </div>
+            </article>
+        `;
+    }).join("");
+}
+
 async function loadEnquiries() {
     const refreshButton = $("refreshButton");
 
@@ -172,7 +392,7 @@ async function loadEnquiries() {
 
         if (error) throw error;
 
-        enquiries = data || [];
+        enquiries = (data || []).filter(item => item.service_required !== "Website order request");
 
         // Keep the open enquiry modal in sync with the latest database record.
         if (selectedEnquiry) {
@@ -347,72 +567,83 @@ function renderEnquiries() {
     }
 
     container.innerHTML = filtered.map(item => `
-        <article class="enquiry-card">
+        <article class="enquiry-card inbox-card">
             <div class="enquiry-card-avatar">${escapeHTML((item.full_name || "?").charAt(0).toUpperCase())}</div>
             <div class="enquiry-card-identity">
                 <h3>${escapeHTML(item.full_name || "Unnamed client")}</h3>
-                <p>${escapeHTML(item.business_name || "Individual enquiry")}</p>
-                <small>Received ${formatDate(item.created_at)}</small>
+                <p>${escapeHTML(item.business_name || "Individual customer")}</p>
+                <small>${escapeHTML(formatDateTime(item.created_at))}</small>
             </div>
             <div class="enquiry-card-details">
-                <strong>${escapeHTML(item.service_required || "Service not specified")}</strong>
+                <strong>${escapeHTML(item.service_required || "General enquiry")}</strong>
+                <span class="inbox-preview">${escapeHTML(item.message || "No message supplied.")}</span>
                 <span><i class="fa-regular fa-envelope"></i> ${escapeHTML(item.email || "No email provided")}</span>
-                <span><i class="fa-solid fa-phone"></i> ${escapeHTML(item.phone || "No phone provided")}</span>
             </div>
             <div class="enquiry-card-actions">
                 ${statusBadge(item.status)}
-                <button class="view-details-button" data-view-enquiry="${escapeHTML(item.id)}" type="button">View details <i class="fa-solid fa-arrow-right"></i></button>
+                <button class="view-details-button" data-view-enquiry="${escapeHTML(item.id)}" type="button">Open conversation <i class="fa-solid fa-arrow-right"></i></button>
             </div>
         </article>
     `).join("");
 }
 
+async function loadClients() {
+    const container = $("clientsList");
+    if (!container) return;
+    container.innerHTML = '<p class="empty-state">Loading client profiles…</p>';
+    try {
+        const { data, error } = await supabaseClient
+            .from("client_profiles")
+            .select(`
+                id, full_name, business_name, email, phone, status, created_at,
+                orders:client_orders!client_orders_client_profile_id_fkey(
+                    id, status, original_total,
+                    items:client_order_items!client_order_items_order_id_fkey(item_name, category)
+                )
+            `)
+            .order("created_at", { ascending: false });
+        if (error) throw error;
+        clientProfiles = data || [];
+        renderClients();
+    } catch (error) {
+        console.error("Unable to load client profiles:", error);
+        container.innerHTML = '<p class="empty-state">Unable to load client profiles. Check the client profile permissions and refresh.</p>';
+    }
+}
+
 function renderClients() {
     const container = $("clientsList");
-    const search = $("clientSearch").value.trim().toLowerCase();
-
-    const clients = enquiries
-        .filter(item => item.status === "Converted")
-        .filter(item => [
-            item.full_name,
-            item.business_name,
-            item.email,
-            item.phone,
-            item.service_required
-        ].join(" ").toLowerCase().includes(search));
-
+    if (!container) return;
+    const search = ($("clientSearch")?.value || "").trim().toLowerCase();
+    const clients = clientProfiles.filter(item => [item.full_name, item.business_name, item.email, item.phone, ...(item.orders || []).flatMap(order => (order.items || []).map(service => service.item_name))].join(" ").toLowerCase().includes(search));
+    const serviceNames = new Set(clientProfiles.flatMap(client => (client.orders || []).flatMap(order => (order.items || []).map(item => item.item_name))));
+    if ($("clientDirectoryCount")) $("clientDirectoryCount").textContent = clientProfiles.length;
+    if ($("clientServiceCount")) $("clientServiceCount").textContent = serviceNames.size;
     if (!clients.length) {
-        container.innerHTML =
-            '<p class="empty-state">No onboarded clients yet. When an enquiry is marked Converted, it will appear here.</p>';
+        container.innerHTML = '<p class="empty-state">No client accounts found. Customers will appear here after creating an account.</p>';
         return;
     }
-
-    container.innerHTML = clients.map(item => `
-        <article class="client-card">
-
-            <div class="client-card-avatar">
-                ${escapeHTML((item.full_name || "?").charAt(0).toUpperCase())}
-            </div>
-
-            <div>
-                <h3>${escapeHTML(item.full_name)}</h3>
-                <p>${escapeHTML(item.business_name)}</p>
-                <small>${escapeHTML(item.email)}</small><br>
-                <small>
-                    ${escapeHTML(item.service_required)}
-                    · ${formatDate(item.created_at)}
-                </small>
-            </div>
-
-            <div class="client-active">Onboarded</div>
-
-            <button class="view-details-button"
-                data-view-enquiry="${escapeHTML(item.id)}">
-                Profile
-            </button>
-
-        </article>
-    `).join("");
+    container.innerHTML = clients.map(item => {
+        const orderItems = (item.orders || []).flatMap(order => order.items || []);
+        const services = [...new Set(orderItems.map(service => service.item_name).filter(Boolean))];
+        const paidOrders = (item.orders || []).filter(order => order.status === "Paid").length;
+        return `
+            <article class="client-card client-directory-card">
+                <div class="client-card-topline">
+                    <div class="client-card-avatar">${escapeHTML((item.full_name || "?").charAt(0).toUpperCase())}</div>
+                    <span class="client-active"><i class="fa-solid fa-circle-check"></i> ${escapeHTML(item.status || "Active")}</span>
+                </div>
+                <h3>${escapeHTML(item.full_name || "Unnamed client")}</h3>
+                <p class="client-business-name">${escapeHTML(item.business_name || "Individual customer")}</p>
+                <div class="client-card-details">
+                    <span><i class="fa-regular fa-envelope"></i> ${escapeHTML(item.email || "No email")}</span>
+                    <span><i class="fa-solid fa-phone"></i> ${escapeHTML(item.phone || "No phone")}</span>
+                    <span><i class="fa-solid fa-bag-shopping"></i> ${(item.orders || []).length} ${(item.orders || []).length === 1 ? "order" : "orders"} · ${paidOrders} paid</span>
+                    <div class="client-service-list"><strong>Services purchased</strong><div>${services.length ? services.map(service => `<span class="client-service-chip">${escapeHTML(service)}</span>`).join("") : '<span class="client-no-service">No services ordered yet</span>'}</div></div>
+                    <span><i class="fa-regular fa-calendar"></i> Joined ${formatDate(item.created_at)}</span>
+                </div>
+            </article>`;
+    }).join("");
 }
 
 // ENQUIRY RESPONSE TIMELINE
@@ -682,6 +913,69 @@ async function markEnquiryResponded() {
 
 // ENQUIRY MODAL
 
+async function loadEnquiryConversation(enquiryId) {
+    const container = $("enquiryConversationMessages");
+    if (!container) return;
+    container.innerHTML = '<p class="conversation-empty">Loading conversation…</p>';
+    const { data, error } = await supabaseClient
+        .from("client_enquiry_messages")
+        .select("id,sender_role,message,created_at")
+        .eq("enquiry_id", enquiryId)
+        .order("created_at", { ascending: true });
+    if (error) {
+        console.error("Unable to load enquiry conversation:", error);
+        const reason = error?.message ? escapeHTML(error.message) : "Supabase could not retrieve the messages.";
+        container.innerHTML = `<div class="conversation-error"><strong>Conversation history could not be loaded.</strong><p>This usually means the conversation database setup has not been applied yet, or the current admin account does not have permission to read messages.</p><small>Technical detail: ${reason}</small><p>Apply <code>202612290004_enquiry_conversations.sql</code> in Supabase SQL Editor, then refresh this page.</p></div>`;
+        return;
+    }
+    if (!data?.length) {
+        container.innerHTML = '<p class="conversation-empty">No replies yet. Send the first message to start this conversation.</p>';
+        return;
+    }
+    container.innerHTML = data.map(row => `
+        <article class="conversation-message ${row.sender_role === "admin" ? "message-admin" : "message-client"}">
+            <div class="conversation-message-meta"><strong>${row.sender_role === "admin" ? "ATUSERI'S NEXUS" : "CLIENT"}</strong><time>${escapeHTML(formatDateTime(row.created_at))}</time></div>
+            <p>${escapeHTML(row.message).replace(/\n/g, "<br>")}</p>
+        </article>`).join("");
+    container.scrollTop = container.scrollHeight;
+}
+
+async function sendEnquiryReply(event) {
+    event.preventDefault();
+    if (!selectedEnquiry) return;
+    const input = $("enquiryReplyText");
+    const button = $("sendEnquiryReply");
+    const feedback = $("enquiryReplyFeedback");
+    const message = input.value.trim();
+    if (!message) return;
+    button.disabled = true;
+    button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sending…';
+    feedback.textContent = "";
+    try {
+        const { data: authData, error: authError } = await supabaseClient.auth.getUser();
+        if (authError || !authData.user) throw authError || new Error("Please sign in again.");
+        const { error } = await supabaseClient.from("client_enquiry_messages").insert({
+            enquiry_id: selectedEnquiry.id,
+            sender_role: "admin",
+            sender_id: authData.user.id,
+            message
+        });
+        if (error) throw error;
+        input.value = "";
+        feedback.style.color = "#43866A";
+        feedback.textContent = "Reply sent and saved to the conversation.";
+        await loadEnquiryConversation(selectedEnquiry.id);
+        await supabaseClient.from("client_enquiries").update({ status: "In Discussion" }).eq("id", selectedEnquiry.id).in("status", ["New", "Contacted"]);
+        await loadEnquiries();
+    } catch (error) {
+        feedback.style.color = "#B54747";
+        feedback.textContent = error.message || "Unable to send your reply.";
+    } finally {
+        button.disabled = false;
+        button.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Send reply';
+    }
+}
+
 function openEnquiryModal(id) {
     const item = enquiries.find(enquiry =>
         String(enquiry.id) === String(id)
@@ -693,13 +987,21 @@ function openEnquiryModal(id) {
 
     $("modalClientName").textContent = item.full_name || "Client Details";
     $("modalBusinessName").textContent = item.business_name || "";
-    $("modalFullName").textContent = item.full_name || "—";
-    $("modalBusiness").textContent = item.business_name || "—";
-    $("modalEmail").textContent = item.email || "—";
-    $("modalPhone").textContent = item.phone || "—";
-    $("modalService").textContent = item.service_required || "—";
+    $("modalFullName").textContent = item.full_name || "â€”";
+    $("modalBusiness").textContent = item.business_name || "â€”";
+    $("modalEmail").textContent = item.email || "â€”";
+    $("modalPhone").textContent = item.phone || "â€”";
+    $("modalService").textContent = item.service_required || "â€”";
     $("modalDate").textContent = formatDateTime(item.created_at);
     $("modalMessage").textContent = item.message || "No message supplied.";
+    const replyLink = $("replyToEnquiry");
+    const whatsappLink = $("messageOnWhatsApp");
+    if (replyLink) replyLink.href = `mailto:${encodeURIComponent(item.email || "")}?subject=${encodeURIComponent(`ATUSERI'S NEXUS enquiry follow-up`)}`;
+    if (whatsappLink) whatsappLink.href = `https://wa.me/${String(item.phone || "").replace(/[^0-9]/g, "")}`;
+
+    loadEnquiryConversation(item.id);
+    $("enquiryReplyText").value = "";
+    $("enquiryReplyFeedback").textContent = "";
 
     setStatusPicker(item.status);
     $("modalStatusMessage").textContent = "";
@@ -1303,6 +1605,99 @@ function renderTasks() {
     }).join("");
 }
 
+function showOrderNotice(title, message, type = "success") {
+    const notice = $("orderToast");
+    if (!notice) return;
+    notice.className = `order-toast ${type}`;
+    notice.innerHTML = `<span class="order-toast-icon"><i class="fa-solid ${type === "success" ? "fa-check" : "fa-circle-exclamation"}"></i></span><span><strong>${escapeHTML(title)}</strong><small>${escapeHTML(message)}</small></span><button type="button" aria-label="Dismiss notification" id="dismissOrderToast">&times;</button>`;
+    notice.hidden = false;
+    clearTimeout(showOrderNotice.timer);
+    showOrderNotice.timer = setTimeout(() => { notice.hidden = true; }, 5200);
+    $("dismissOrderToast")?.addEventListener("click", () => { notice.hidden = true; }, { once: true });
+}
+
+function deleteOrder(orderId) {
+    const order = orders.find(item => String(item.id) === String(orderId));
+    if (!order) return;
+    pendingDeleteOrderId = String(orderId);
+    const reference = order.order_number || "this order";
+    $("orderDeleteReference").textContent = reference;
+    $("orderDeleteConfirmModal").hidden = false;
+    $("orderDeleteConfirmModal").classList.add("active");
+    document.body.classList.add("modal-open");
+}
+
+function closeOrderDeleteModal() {
+    const modal = $("orderDeleteConfirmModal");
+    if (!modal) return;
+    modal.classList.remove("active");
+    modal.hidden = true;
+    pendingDeleteOrderId = null;
+    if ($("orderModal")?.hidden) document.body.classList.remove("modal-open");
+}
+
+async function confirmDeleteOrder() {
+    const orderId = pendingDeleteOrderId;
+    if (!orderId) return;
+    const order = orders.find(item => String(item.id) === String(orderId));
+    const button = $("confirmDeleteOrderButton");
+    if (button) { button.disabled = true; button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Deleting order'; }
+    document.querySelectorAll(`[data-delete-order="${CSS.escape(String(orderId))}"]`).forEach(el => { el.disabled = true; });
+    try {
+        const { error } = await supabaseClient.rpc("admin_delete_client_order", { p_order_id: orderId });
+        if (error) throw error;
+        orders = orders.filter(item => String(item.id) !== String(orderId));
+        updateOrderStatistics();
+        renderOrders();
+        if (selectedOrder && String(selectedOrder.id) === String(orderId)) closeOrderModal();
+        closeOrderDeleteModal();
+        showOrderNotice("Order deleted", `${order?.order_number || "The selected order"} and its related records have been removed.`, "success");
+    } catch (error) {
+        console.error("Unable to delete order:", error);
+        closeOrderDeleteModal();
+        showOrderNotice("Unable to delete order", error.message || "Please check the database migration and administrator permissions.", "error");
+        document.querySelectorAll(`[data-delete-order="${CSS.escape(String(orderId))}"]`).forEach(el => { el.disabled = false; });
+    } finally {
+        if (button) { button.disabled = false; button.innerHTML = '<i class="fa-regular fa-trash-can"></i> Delete permanently'; }
+    }
+}
+
+function openOrderModal(id) {
+    const order = orders.find(item => String(item.id) === String(id));
+    if (!order) return;
+    const client = order.client || order.legacy || {};
+    const items = order.items || [];
+    selectedOrder = order;
+    $("orderModalTitle").textContent = order.order_number || "Order details";
+    $("orderModalReference").textContent = `Order reference · ${order.order_number || "Not available"}`;
+    $("orderModalStatus").textContent = order.status || "Unknown";
+    $("orderModalStatus").className = `status-badge ${getOrderStatusClass(order.status)}`;
+    $("orderModalDate").textContent = formatDateTime(order.created_at);
+    $("orderModalDeadline").textContent = "—";
+    $("orderModalName").textContent = client.full_name || "—";
+    $("orderModalBusiness").textContent = client.business_name || "Individual customer";
+    $("orderModalEmail").textContent = client.email || "—";
+    $("orderModalPhone").textContent = client.phone || "—";
+    $("orderModalItems").innerHTML = items.length ? items.map(item => `<div class="order-modal-line"><div><strong>${escapeHTML(item.item_name)}</strong><small>Quantity: ${Number(item.quantity)||1} · Unit price: ${escapeHTML(formatCurrency(item.unit_price))}</small></div><strong>${escapeHTML(formatCurrency(item.line_total))}</strong></div>`).join("") : '<p class="empty-state">No order items were found.</p>';
+    $("orderModalOriginalTotal").textContent = formatCurrency(order.original_total);
+    $("orderApprovedTotal").value = order.approved_total || order.original_total || "";
+    $("orderAdminComments").value = order.admin_notes || "";
+    $("orderDecisionActions").hidden = true;
+    $("orderPaymentNotice").hidden = false;
+    $("orderPaymentNotice").textContent = order.status === "Paid" ? "Payment verified. This order is ready for service delivery management." : "Payment is not yet verified. Do not mark this order as paid manually.";
+    $("orderDecisionMessage").textContent = "";
+    $("orderModal").hidden = false;
+    $("orderModal").classList.add("active");
+    document.body.classList.add("modal-open");
+}
+
+function closeOrderModal() {
+    if (!$("orderModal")) return;
+    $("orderModal").classList.remove("active");
+    $("orderModal").hidden = true;
+    document.body.classList.remove("modal-open");
+}
+
 function renderUpcomingTasks() {
     const pending = tasks
         .filter(task => task.status === "Pending")
@@ -1356,7 +1751,7 @@ function populateTaskEnquiryOptions() {
         '<option value="">No linked enquiry</option>' +
         enquiries.map(item => `
             <option value="${escapeHTML(item.id)}">
-                ${escapeHTML(item.full_name)} — ${escapeHTML(item.business_name)}
+                ${escapeHTML(item.full_name)} â€” ${escapeHTML(item.business_name)}
             </option>
         `).join("");
 
@@ -1503,7 +1898,7 @@ async function toggleTask(id) {
 
     } catch (error) {
         console.error("Unable to update task:", error);
-        alert(error.message || "Unable to update task.");
+        if (typeof showOrderNotice === "function") showOrderNotice("Unable to update task", error.message || "Please try again.", "error");
     }
 }
 
@@ -1512,11 +1907,17 @@ async function toggleTask(id) {
 function deleteTask(id) {
     pendingDeleteTaskId = id;
 
+    const task = tasks.find(item => String(item.id) === String(id));
+    const targetName = $("deleteTaskTargetName");
+    if (targetName) targetName.textContent = task?.title || "Selected task";
+
     const modal = $("deleteTaskConfirmModal");
 
     if (!modal) return;
 
+    if ($("deleteTaskError")) { $("deleteTaskError").hidden = true; $("deleteTaskError").textContent = ""; }
     modal.hidden = false;
+    modal.classList.add("active");
 
     document.body.classList.add("modal-open");
 
@@ -1527,6 +1928,7 @@ function closeDeleteTaskModal() {
     const modal = $("deleteTaskConfirmModal");
 
     if (modal) {
+        modal.classList.remove("active");
         modal.hidden = true;
     }
 
@@ -1560,8 +1962,11 @@ async function confirmDeleteTask() {
 
     } catch (error) {
         console.error("Unable to delete task:", error);
-
-        alert(error.message || "Unable to delete task.");
+        const errorBox = $("deleteTaskError");
+        if (errorBox) {
+            errorBox.textContent = error.message || "Unable to delete this task. Please check administrator permissions.";
+            errorBox.hidden = false;
+        }
 
     } finally {
         button.disabled = false;
@@ -1674,8 +2079,49 @@ function attachEventListeners() {
     // Refresh dashboard
 
     $("refreshButton").addEventListener("click", async () => {
-        await loadEnquiries();
-        await loadTasks();
+        await Promise.all([loadEnquiries(), loadOrders(), loadTasks(), loadClients()]);
+    });
+
+    $("orderSearch")?.addEventListener("input", () => {
+        const input = $("orderSearch");
+        if ($("clearOrderSearch")) $("clearOrderSearch").hidden = !input.value;
+        renderOrders();
+    });
+    $("clearOrderSearch")?.addEventListener("click", () => {
+        $("orderSearch").value = "";
+        $("clearOrderSearch").hidden = true;
+        renderOrders();
+        $("orderSearch").focus();
+    });
+    $("orderStatusFilter")?.addEventListener("change", renderOrders);
+    document.addEventListener("click", event => {
+        const viewButton = event.target.closest("[data-view-order]");
+        if (viewButton) {
+            event.preventDefault();
+            openOrderModal(viewButton.dataset.viewOrder);
+            return;
+        }
+        const deleteButton = event.target.closest("[data-delete-order]");
+        if (deleteButton) {
+            event.preventDefault();
+            deleteOrder(deleteButton.dataset.deleteOrder);
+        }
+    });
+    $("closeOrderModal")?.addEventListener("click", closeOrderModal);
+    $("cancelDeleteOrderButton")?.addEventListener("click", closeOrderDeleteModal);
+    $("closeOrderDeleteModal")?.addEventListener("click", closeOrderDeleteModal);
+    $("confirmDeleteOrderButton")?.addEventListener("click", confirmDeleteOrder);
+    $("orderDeleteConfirmModal")?.addEventListener("click", event => { if (event.target === $("orderDeleteConfirmModal")) closeOrderDeleteModal(); });
+    $("orderToast")?.addEventListener("click", event => { if (event.target.closest("#dismissOrderToast")) $("orderToast").hidden = true; });
+    $("deleteOrderFromModal")?.addEventListener("click", () => {
+        if (selectedOrder) deleteOrder(selectedOrder.id);
+    });
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && $("orderDeleteConfirmModal") && !$("orderDeleteConfirmModal").hidden) closeOrderDeleteModal();
+        else if (event.key === "Escape" && $("orderModal") && !$("orderModal").hidden) closeOrderModal();
+    });
+    $("orderModal")?.addEventListener("click", event => {
+        if (event.target === $("orderModal")) closeOrderModal();
     });
 
     // Search and filters
@@ -1712,7 +2158,8 @@ function attachEventListeners() {
         }
     });
 
-    // Enquiry modal
+    // Enquiry modal and in-platform replies
+    $("enquiryReplyForm")?.addEventListener("submit", sendEnquiryReply);
 
     $("closeEnquiryModal").addEventListener(
         "click",
@@ -1858,6 +2305,11 @@ function attachEventListeners() {
             return;
         }
 
+        if (!$("orderModal").hidden) {
+            closeOrderModal();
+            return;
+        }
+
         if (!$("taskModal").hidden) {
             closeTaskModal();
             return;
@@ -1918,6 +2370,7 @@ async function startDashboard() {
     const allowedSections = [
         "overview",
         "enquiries",
+        "orders",
         "clients",
         "insights",
         "tasks",
@@ -1930,9 +2383,7 @@ async function startDashboard() {
             : "overview"
     );
 
-    await loadEnquiries();
-
-    await loadTasks();
+    await Promise.all([loadEnquiries(), loadOrders(), loadTasks(), loadClients()]);
 }
 
 startDashboard();

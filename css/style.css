@@ -2743,3 +2743,10 @@ em {
  .site-header .main-nav{top:72px;left:0;right:0;display:none;position:absolute;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;padding:16px 5% 22px;background:var(--cream);border-bottom:1px solid var(--border);box-shadow:0 15px 25px rgba(23,36,58,.1)}
  .site-header .main-nav.open{display:flex}.site-header .nav-dropdown{display:block;width:100%}.site-header .nav-explore-trigger{width:100%;justify-content:space-between;padding:12px 14px;border-radius:999px}.site-header .dropdown-menu{position:static!important;display:none!important;width:100%;margin-top:8px;padding:8px;border-radius:16px;box-shadow:none;background:#f7f8f6}.site-header .nav-explore.open .dropdown-menu{display:grid!important;gap:5px}.site-header .dropdown-menu a{min-height:38px}.site-header .main-nav>.nav-login,.site-header .main-nav>.nav-cart{width:100%;justify-content:space-between;padding:11px 14px;border-radius:999px;font-size:11px}.site-header .main-nav>.nav-whatsapp{width:100%;justify-content:center;margin-top:3px;padding:12px 14px!important}
 }
+
+
+/* Keep Client Portal access immediately visible and clearly interactive. */
+.site-header .main-nav > .nav-login{visibility:visible;opacity:1;cursor:pointer;position:relative;z-index:2;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease,box-shadow .18s ease}
+.site-header .main-nav > .nav-login:hover{background:#e8efea;border-color:#a9c0b1;color:#17243a;transform:translateY(-1px);box-shadow:0 5px 14px rgba(23,36,58,.09)}
+.site-header .main-nav > .nav-login:active{transform:translateY(0)}
+.site-header .main-nav > .nav-login:focus-visible{outline:3px solid rgba(67,134,106,.35);outline-offset:3px}

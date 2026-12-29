@@ -30,6 +30,14 @@
     .selection-field input,.selection-field textarea{width:100%;min-height:37px;padding:9px 10px;border:1px solid #d9dfe5;border-radius:6px;background:#fff;color:#17243a;font:12px 'DM Sans',sans-serif}
     .selection-field textarea{min-height:72px;resize:vertical}
     .selection-submit{width:100%;min-height:40px;justify-content:center;font-size:12px}
+    .account-gate{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-top:8px;padding:17px 16px;border:1px solid #e5e9ed;border-radius:10px;background:linear-gradient(145deg,#fbfcfb,#f5f7f6)}
+    .account-gate[hidden]{display:none}
+    .account-gate-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#eaf1ec;color:#43866a;font-size:14px}
+    .account-gate h3{margin:0;color:#17243a;font:700 14px Manrope,sans-serif}
+    .account-gate p{margin:0;max-width:340px;color:#778292;font-size:11px;line-height:1.6}
+    .account-gate .selection-submit{width:auto;min-height:36px;padding:9px 13px;border-radius:7px;font-size:11px;white-space:nowrap}
+    .account-gate .selection-login-link{color:#43866a;font-size:10px;font-weight:700;text-decoration:none}
+    .account-gate .selection-login-link:hover{text-decoration:underline}
     .selection-disclaimer{margin:9px 0 0;color:#778292;font-size:10px;line-height:1.55}
     .selection-hero{padding-top:36px!important;padding-bottom:36px!important}
     .selection-hero h1{font-size:clamp(28px,4vw,40px)!important;margin:7px 0!important}
@@ -52,26 +60,27 @@
     </nav>
 </div></header>
 <main>
-  <section class="page-hero selection-hero"><div class="container"><span class="eyebrow eyebrow-light">YOUR ORDER</span><h1>My <em>selection.</em></h1><p>Review your choices, confirm your details and send your request for review.</p></div></section>
+  <section class="page-hero selection-hero"><div class="container"><span class="eyebrow eyebrow-light">YOUR ORDER</span><h1>My <em>selection.</em></h1><p>Review your selection and complete your payment securely to place your order.</p></div></section>
   <section class="section-pad selection-page"><div class="container selection-wrap">
     <section class="selection-panel">
       <h2>Selected items</h2><p class="selection-subtitle">Your chosen services and training programmes.</p>
       <div class="selection-items-scroll"><div id="cartItems"></div></div>
       <div class="cart-total"><span>Estimated total</span><span id="cartTotal">₦0</span></div>
-      <p class="selection-note">Monthly services are recurring. Project support is charged per project and training per programme. Monthly renewals, where applicable, are billed separately.</p>
+      <p class="selection-note">Monthly service prices cover one month of service. Project support is charged per project and training per programme. This checkout does not enable automatic renewals or deductions.</p>
       <div class="selection-links"><a href="services.html">+ Add a service</a><a href="training.html">+ Add training</a></div>
     </section>
     <section class="selection-panel">
-      <h2>Your details</h2><p class="selection-subtitle">We'll use these details to respond to your request.</p>
-      <form id="orderForm">
-        <div class="selection-field"><label for="orderName">Full name *</label><input id="orderName" required autocomplete="name"></div>
-        <div class="selection-field"><label for="orderBusiness">Business name</label><input id="orderBusiness" autocomplete="organization"></div>
-        <div class="selection-field"><label for="orderEmail">Email address *</label><input id="orderEmail" type="email" required autocomplete="email"></div>
+      <h2>Client account</h2><p class="selection-subtitle" id="accountSummary" hidden>Checking your secure client session...</p>
+      <div class="account-gate" id="checkoutSignedOut" hidden><span class="account-gate-mark"><i class="fa-regular fa-user"></i></span><h3>One more step before checkout</h3><p>Sign in to your client account or create one to securely complete your order and access your workspace.</p><a class="btn btn-dark selection-submit" href="client-login.html">Sign in or create account <span aria-hidden="true">→</span></a><a class="selection-login-link" href="client-login.html">Already have an account? Sign in</a></div>
+      <form id="orderForm" hidden>
+        <div class="selection-field"><label for="orderName">Full name</label><input id="orderName" readonly></div>
+        <div class="selection-field"><label for="orderEmail">Email address</label><input id="orderEmail" type="email" readonly></div>
+        <div class="selection-field"><label for="orderBusiness">Business name (optional)</label><input id="orderBusiness" autocomplete="organization"></div>
         <div class="selection-field"><label for="orderPhone">Phone number *</label><input id="orderPhone" type="tel" required autocomplete="tel"></div>
-        <div class="selection-field"><label for="orderNotes">Additional comments</label><textarea id="orderNotes" rows="3" placeholder="Share any important requirements..."></textarea></div>
-        <button class="btn btn-dark selection-submit" id="orderSubmit" type="submit">Submit order request →</button>
+        <div class="selection-field"><label for="orderNotes">Order notes (optional)</label><textarea id="orderNotes" rows="3" placeholder="Share any important requirements..."></textarea></div>
+        <button class="btn btn-dark selection-submit" id="orderSubmit" type="submit">Continue to secure payment →</button>
         <p id="orderMessage" class="form-message" role="status" aria-live="polite"></p>
-        <p class="selection-disclaimer">Submitting this request does not charge you. The team will review your order and contact you with the next steps. Payment is only requested after approval.</p>
+        <p class="selection-disclaimer">You will be redirected to Paystack to complete payment. Your order will only be marked as paid after payment is verified by our server.</p>
       </form>
     </section>
   </div></section>

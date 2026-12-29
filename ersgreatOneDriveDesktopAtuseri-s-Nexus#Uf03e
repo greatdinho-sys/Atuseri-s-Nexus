@@ -1,0 +1,189 @@
+css/dashboard.css:1: trailing whitespace.
+[32m+[m[41m[m
+css/dashboard.css:2: trailing whitespace.
+[32m+[m[32m/* =========================================================[m[41m[m
+css/dashboard.css:3: trailing whitespace.
+[32m+[m[32m   ATUSERI'S NEXUS BUSINESS SOLUTIONS[m[41m[m
+css/dashboard.css:4: trailing whitespace.
+[32m+[m[32m   ADMIN DASHBOARD — CONSOLIDATED STYLESHEET[m[41m[m
+css/dashboard.css:5: trailing whitespace.
+[32m+[m[32m   File: css/dashboard.css[m[41m[m
+css/dashboard.css:6: trailing whitespace.
+[32m+[m[32m   ========================================================= */[m[41m[m
+css/dashboard.css:7: trailing whitespace.
+[32m+[m[41m[m
+css/dashboard.css:8: trailing whitespace.
+[32m+[m[32m@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');[m[41m[m
+css/dashboard.css:9: trailing whitespace.
+[32m+[m[41m[m
+css/dashboard.css:10: trailing whitespace.
+[32m+[m[32m/* ---------------------------------------------------------[m[41m[m
+css/dashboard.css:11: trailing whitespace.
+[32m+[m[32m   1. DESIGN TOKENS[m[41m[m
+css/dashboard.css:12: trailing whitespace.
+[32m+[m[32m   --------------------------------------------------------- */[m[41m[m
+css/dashboard.css:13: trailing whitespace.
+[32m+[m[41m[m
+css/dashboard.css:14: trailing whitespace.
+[32m+[m[32m:root {[m[41m[m
+css/dashboard.css:15: trailing whitespace.
+[32m+[m[32m    --navy: #17243A;[m[41m[m
+css/dashboard.css:16: trailing whitespace.
+[32m+[m[32m    --navy-dark: #0D192B;[m[41m[m
+css/dashboard.css:17: trailing whitespace.
+[32m+[m[32m    --navy-light: #263E5B;[m[41m[m
+css/dashboard.css:18: trailing whitespace.
+[32m+[m[41m[m
+css/dashboard.css:19: trailing whitespace.
+[32m+[m[32m    --green: #43866A;[m[41m[m
+css/dashboard.css:20: trailing whitespace.
+[32m+[m[32m    --green-bright: #55A982;[m[41m[m
+css/dashboard.css:21: trailing whitespace.
+[32m+[m[32m    --green-pale: #E5F0E9;[m[41m[m
+css/dashboard.css:22: trailing whitespace.
+[32m+[m[41m[m
+css/dashboard.css:23: trailing whitespace.
+[32m+[m[32m    --ivory: #F5F1E9;[m[41m[m
+css/dashboard.css:24: trailing whitespace.
+[32m+[m[32m    --cream: #FBF9F5;[m[41m[m
+css/dashboard.css:25: trailing whitespace.
+[32m+[m[32m    --white: #FFFFFF;[m[41m[m
+css/dashboard.css:26: trailing whitespace.
+[32m+[m[41m[m
+css/dashboard.css:27: trailing whitespace.
+[32m+[m[32m    --text: #263548;[m[41m[m
+css/dashboard.css:28: trailing whitespace.
+[32m+[m[32m    --muted: #82909F;[m[41m[m
+css/dashboard.css:29: trailing whitespace.
+[32m+[m[32m    --steel: #8B9AAA;[m[41m[m
+css/dashboard.css:30: trailing whitespace.
+[32m+[m[41m[m
+css/dashboard.css:31: trailing whitespace.
+[32m+[m[32m    --border: #E5E9EF;[m[41m[m
+css/dashboard.css:32: trailing whitespace.
+[32m+[m[32m    --border-dark: #D6DEE7;[m[41m[m
+css/dashboard.css:33: trailing whitespace.
+[32m+[m[41m[m
+css/dashboard.css:34: trailing whitespace.
+[32m+[m[32m    --danger: #B54747;[m[41m[m
+css/dashboard.css:35: trailing whitespace.
+[32m+[m[32m    --danger-bg: #FBEAEA;[m[41m[m
+css/dashboard.css:36: trailing whitespace.
+[32m+[m[32m    --warning: #A87525;[m[41m[m
+css/dashboard.css:37: trailing whitespace.
+[32m+[m[32m    --warning-bg: #FBF2DC;[m[41m[m
+css/dashboard.css:38: trailing whitespace.
+[32m+[m[32m    --success: #34775A;[m[41m[m
+css/dashboard.css:39: trailing whitespace.
+[32m+[m[32m    --success-bg: #E7F3ED;[m[41m[m
+css/dashboard.css:40: trailing whitespace.
+[32m+[m[41m[m
+css/dashboard.css:41: trailing whitespace.
+[32m+[m[32m    --sidebar-width: 260px;[m[41m[m
+css/dashboard.css:42: trailing whitespace.
+[32m+[m[32m    --topbar-height: 76px;[m[41m[m
+css/dashboard.css:43: trailing whitespace.
+[32m+[m[41m[m
+css/dashboard.css:44: trailing whitespace.
+[32m+[m[32m    --radius-sm: 8px;[m[41m[m
+css/dashboard.css:45: trailing whitespace.
+[32m+[m[32m    --radius-md: 12px;[m[41m[m
+css/dashboard.css:46: trailing whitespace.
+[32m+[m[32m    --radius-lg: 16px;[m[41m[m
+css/dashboard.css:47: trailing whitespace.
+[32m+[m[41m[m
+css/dashboard.css:48: trailing whitespace.
+[32m+[m[32m    --shadow-sm: 0 3px 12px rgba(23, 36, 58, .04);[m[41m[m
+css/dashboard.css:49: trailing whitespace.
+[32m+[m[32m    --shadow-md: 0 8px 24px rgba(23, 36, 58, .07);[m[41m[m
+css/dashboard.css:50: trailing whitespace.
+[32m+[m[32m}[m[41m[m
+css/dashboard.css:51: trailing whitespace.
+[32m+[m[41m[m
+css/dashboard.css:52: trailing whitespace.
+[32m+[m[32m/* ---------------------------------------------------------[m[41m[m
+css/dashboard.css:53: trailing whitespace.
+[32m+[m[32m   2. GLOBAL RESET[m[41m[m
+css/dashboard.css:54: trailing whitespace.
+[32m+[m[32m   --------------------------------------------------------- */[m[41m[m
+css/dashboard.css:55: trailing whitespace.
+[32m+[m[41m[m
+css/dashboard.css:56: trailing whitespace.
+[32m+[m[32m* {[m[41m[m
+css/dashboard.css:57: trailing whitespace.
+[32m+[m[32m    box-sizing: border-box;[m[41m[m
+css/dashboard.css:58: trailing whitespace.
+[32m+[m[32m}[m[41m[m
+css/dashboard.css:59: trailing whitespace.
+[32m+[m[41m[m
+css/dashboard.css:60: trailing whitespace.
+[32m+[m[32mhtml {[m[41m[m
+css/dashboard.css:61: trailing whitespace.
+[32m+[m[32m    min-height: 100%;[m[41m[m
+css/dashboard.css:62: trailing whitespace.
+[32m+[m[32m    scroll-behavior: smooth;[m[41m[m
+css/dashboard.css:63: trailing whitespace.
+[32m+[m[32m}[m[41m[m
+css/dashboard.css:64: trailing whitespace.
+[32m+[m[41m[m
+css/dashboard.css:65: trailing whitespace.
+[32m+[m[32mbody {[m[41m[m
+css/dashboard.css:66: trailing whitespace.
+[32m+[m[32m    min-height: 100vh;[m[41m[m
+css/dashboard.css:67: trailing whitespace.
+[32m+[m[32m    margin: 0;[m[41m[m
+css/dashboard.css:68: trailing whitespace.
+[32m+[m[32m    background: #F4F6F8;[m[41m[m
+css/dashboard.css:69: trailing whitespace.
+[32m+[m[32m    color: var(--text);[m[41m[m
+css/dashboard.css:70: trailing whitespace.
+[32m+[m[32m    font-family: 'DM Sans', sans-serif;[m[41m[m
+css/dashboard.css:71: trailing whitespace.
+[32m+[m[32m    font-size: 13px;[m[41m[m
+css/dashboard.css:72: trailing whitespace.
+[32m+[m[32m    -webkit-font-smoothing: antialiased;[m[41m[m
+css/dashboard.css:73: trailing whitespace.
+[32m+[m[32m}[m[41m[m
+css/dashboard.css:74: trailing whitespace.
+[32m+[m[41m[m
+css/dashboard.css:75: trailing whitespace.
+[32m+[m[32mbutton,[m[41m[m
+css/dashboard.css:76: trailing whitespace.
+[32m+[m[32minput,[m[41m[m
+css/dashboard.css:77: trailing whitespace.
+[32m+[m[32mselect,[m[41m[m
+css/dashboard.css:78: trailing whitespace.
+[32m+[m[32mtextarea {[m[41m[m
+css/dashboard.css:79: trailing whitespace.
+[32m+[m[32m    font: inherit;[m[41m[m
+css/dashboard.css:80: trailing whitespace.
+[32m+[m[32m}[m[41m[m
+css/dashboard.css:81: trailing whitespace.
+[32m+[m[41m[m
+css/dashboard.css:82: trailing whitespace.
+[32m+[m[32mbutton {[m[41m[m
+css/dashboard.css:83: trailing whitespace.
+[32m+[m[32m    cursor: pointer;[m[41m[m
+css/dashboard.css:84: trailing whitespace.
+[32m+[m[32m}[m[41m[m
+css/dashboard.css:85: trailing whitespace.
+[32m+[m[41m[m
+css/dashboard.css:86: trailing whitespace.
+[32m+[m[32mbutton:disabled {[m[41m[m
+css/dashboard.css:87: trailing whitespace.
+[32m+[m[32m    cursor: not-allowed;[m[41m[m
+css/dashboard.css:88: trailing whitespace.
+[32m+[m[32m    opacity: .65;[m[41m[m
+css/dashboard.css:89: trailing whitespace.
+[32m+[m[32m}[m[41m[m
+css/dashboard.css:90: trailing whitespace.
+[32m+[m[41m[m
+css/dashboard.css:91: trailing whitespace.
+[32m+[m[32ma {[m[41m[m
+css/dashboard.css:92: trailing whitespace.
+[32m+[m[32m    color: inherit;[m[41m[m
+css/dashboard.css:93: trailing whitespace.
+[32m+[m[32m    text-decoration: none;[m[41m[m
+css/dashboard.css:94: trailing whitespace.
+[32m+[m[32m}[m[41m[m
+css/dashboa

@@ -1,0 +1,622 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Business Dashboard | ATUSERI'S NEXUS</title>
+
+    <link rel="stylesheet" href="./css/dashboard.css">
+    <link rel="stylesheet" href="./css/enquiries.css">
+    <link rel="stylesheet" href="./css/task-cards.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+
+<body class="dashboard-body">
+
+<div class="dashboard-layout">
+
+    <aside class="dashboard-sidebar" id="dashboardSidebar">
+        <div class="sidebar-brand">
+            <img src="assets/logo/header-logo.png" alt="Atuseri's Nexus">
+            <span>NEXUS CONTROL CENTRE</span>
+        </div>
+
+        <div class="sidebar-label">WORKSPACE</div>
+
+        <nav class="sidebar-navigation">
+            <a href="#overview" class="sidebar-link active" data-section="overview">
+                <i class="fa-solid fa-house"></i><span>Overview</span>
+            </a>
+            <a href="#enquiries" class="sidebar-link" data-section="enquiries">
+                <i class="fa-solid fa-inbox"></i><span>Client Enquiries</span>
+                <span class="sidebar-count" id="sidebarEnquiryCount">0</span>
+            </a>
+            <a href="#clients" class="sidebar-link" data-section="clients">
+                <i class="fa-solid fa-users"></i><span>Clients</span>
+            </a>
+            <a href="#insights" class="sidebar-link" data-section="insights">
+                <i class="fa-solid fa-chart-line"></i><span>Service Insights</span>
+            </a>
+            <a href="#tasks" class="sidebar-link" data-section="tasks">
+                <i class="fa-solid fa-calendar-check"></i><span>Tasks & Follow-ups</span>
+                <span class="sidebar-count" id="sidebarTaskCount">0</span>
+            </a>
+            <a href="#settings" class="sidebar-link" data-section="settings">
+                <i class="fa-solid fa-gear"></i><span>Business Settings</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-label quick-label">QUICK ACTIONS</div>
+
+        <div class="sidebar-quick-actions">
+            <button class="sidebar-action" id="quickNewTask">
+                <i class="fa-solid fa-plus"></i> New Task
+            </button>
+            <button class="sidebar-action" data-open-section="clients">
+                <i class="fa-solid fa-user-group"></i> View Clients
+            </button>
+            <a class="sidebar-action" href="index.html" target="_blank">
+                <i class="fa-solid fa-arrow-up-right-from-square"></i> Visit Website
+            </a>
+        </div>
+
+        <div class="sidebar-bottom">
+            <div class="sidebar-profile">
+                <div class="profile-initial">R</div>
+                <div>
+                    <strong>Riliwan Atuseri</strong>
+                    <small>Administrator</small>
+                </div>
+            </div>
+            <button class="logout-button" id="logoutButton" type="button" aria-label="Sign out of administrator account">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i><span>Sign out</span>
+            </button>
+        </div>
+    </aside>
+
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <main class="dashboard-main">
+
+        <header class="dashboard-topbar">
+            <button class="mobile-menu-button" id="mobileMenuButton" aria-label="Open menu">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+
+            <div class="global-search">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="search" id="globalSearch"
+                       placeholder="Search enquiries, clients or services...">
+            </div>
+
+            <div class="topbar-actions">
+                <div class="database-status">
+                    <span class="status-indicator"></span>
+                    <span id="connectionText">Checking connection</span>
+                </div>
+
+                <div class="topbar-date">
+                    <i class="fa-regular fa-calendar"></i>
+                    <span id="topbarDate"></span>
+                </div>
+
+                <div class="profile-menu-wrapper">
+                    <button
+                        type="button"
+                        class="topbar-avatar"
+                        id="topbarAvatar"
+                        aria-expanded="false"
+                        aria-label="Open profile menu"
+                        aria-haspopup="true"
+                        aria-controls="profileDropdown"
+                    >RA</button>
+
+                    <div class="profile-dropdown" id="profileDropdown" hidden>
+                        <div class="profile-dropdown-details">
+                            <strong id="profileFullName">Riliwan Atuseri</strong>
+                            <small id="profileRole">Administrator</small>
+                            <small id="profileEmail">Administrator account</small>
+                        </div>
+
+                        <hr>
+
+                        <button type="button" id="profileLogoutButton">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                            Sign Out
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- OVERVIEW -->
+        <section class="dashboard-section active-section" id="overview">
+
+            <div class="welcome-banner">
+                <div>
+                    <span class="section-eyebrow">BUSINESS OVERVIEW</span>
+                    <h1 id="welcomeGreeting">Good morning, Riliwan!</h1>
+                    <p>Here's what's happening with your business today.</p>
+                </div>
+                <div class="welcome-date">
+                    <i class="fa-regular fa-calendar"></i>
+                    <span id="currentDate"></span>
+                </div>
+            </div>
+
+            <div class="section-heading">
+                <div>
+                    <h2>Performance at a glance</h2>
+                    <p>Your business activity, based on recorded platform data.</p>
+                </div>
+                <button class="secondary-button" id="refreshButton">
+                    <i class="fa-solid fa-rotate"></i> Refresh Data
+                </button>
+            </div>
+
+            <div class="kpi-grid">
+                <article class="kpi-card">
+                    <div class="kpi-icon navy-icon"><i class="fa-solid fa-inbox"></i></div>
+                    <div class="kpi-label">Total Enquiries</div>
+                    <strong id="totalEnquiries">0</strong>
+                    <small>All submitted enquiries</small>
+                </article>
+
+                <article class="kpi-card">
+                    <div class="kpi-icon green-icon"><i class="fa-solid fa-user-check"></i></div>
+                    <div class="kpi-label">Onboarded Clients</div>
+                    <strong id="onboardedClients">0</strong>
+                    <small>Converted enquiries</small>
+                </article>
+
+                <article class="kpi-card">
+                    <div class="kpi-icon amber-icon"><i class="fa-solid fa-clock"></i></div>
+                    <div class="kpi-label">Pending Onboarding</div>
+                    <strong id="pendingOnboarding">0</strong>
+                    <small>New, contacted or in discussion</small>
+                </article>
+
+                <article class="kpi-card">
+                    <div class="kpi-icon rose-icon"><i class="fa-solid fa-circle-xmark"></i></div>
+                    <div class="kpi-label">Closed Enquiries</div>
+                    <strong id="closedEnquiries">0</strong>
+                    <small>Marked as closed</small>
+                </article>
+
+                <article class="kpi-card">
+                    <div class="kpi-icon blue-icon"><i class="fa-solid fa-chart-simple"></i></div>
+                    <div class="kpi-label">Conversion Rate</div>
+                    <strong id="conversionRate">0%</strong>
+                    <small>Converted enquiries / total</small>
+                </article>
+
+                <article class="kpi-card">
+                    <div class="kpi-icon rose-icon"><i class="fa-solid fa-hourglass-end"></i></div>
+                    <div class="kpi-label">Overdue Responses</div>
+                    <strong id="overdueEnquiries">0</strong>
+                    <small>Enquiries awaiting a response</small>
+                </article>
+            </div>
+
+            <div class="overview-grid">
+                <article class="dashboard-panel trend-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3><i class="fa-solid fa-chart-column"></i> Enquiry Trends</h3>
+                            <p>Monthly enquiry submissions</p>
+                        </div>
+                        <span class="panel-period">Last 6 months</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="monthlyChart"></canvas>
+                    </div>
+                </article>
+
+                <article class="dashboard-panel status-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3><i class="fa-solid fa-chart-pie"></i> Enquiry Status</h3>
+                            <p>Current enquiry distribution</p>
+                        </div>
+                    </div>
+                    <div class="status-chart-layout">
+                        <div class="doughnut-container">
+                            <canvas id="statusChart"></canvas>
+                        </div>
+                        <div class="chart-legend" id="statusLegend"></div>
+                    </div>
+                </article>
+            </div>
+
+            <div class="overview-grid lower-grid">
+                <article class="dashboard-panel recent-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Recent Client Enquiries</h3>
+                            <p>Your latest website submissions</p>
+                        </div>
+                        <button class="text-action" data-open-section="enquiries">View All <i class="fa-solid fa-arrow-right"></i></button>
+                    </div>
+                    <div id="recentEnquiriesList" class="recent-enquiries-list">
+                        <p class="empty-state">Loading enquiries...</p>
+                    </div>
+                </article>
+
+                <article class="dashboard-panel journey-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3><i class="fa-solid fa-route"></i> Client Journey</h3>
+                            <p>Enquiry pipeline</p>
+                        </div>
+                    </div>
+                    <div id="journeyPipeline" class="journey-pipeline"></div>
+                    <button class="panel-link" data-open-section="enquiries">Manage enquiries <i class="fa-solid fa-arrow-right"></i></button>
+                </article>
+            </div>
+
+            <div class="overview-grid">
+                <article class="dashboard-panel task-preview-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Upcoming Follow-ups</h3>
+                            <p>Your pending tasks</p>
+                        </div>
+                        <button class="text-action" data-open-section="tasks">View All <i class="fa-solid fa-arrow-right"></i></button>
+                    </div>
+                    <div id="upcomingTasksPreview"></div>
+                </article>
+
+                <article class="report-prompt">
+                    <div class="report-icon"><i class="fa-solid fa-chart-line"></i></div>
+                    <h3>Understand your business better</h3>
+                    <p>Explore service demand, client growth and enquiry performance.</p>
+                    <button data-open-section="insights">Explore Insights <i class="fa-solid fa-arrow-right"></i></button>
+                </article>
+            </div>
+        </section>
+
+        <!-- ENQUIRIES -->
+        <section class="dashboard-section" id="enquiries">
+            <div class="page-heading">
+                <div>
+                    <span class="section-eyebrow">PROSPECT MANAGEMENT</span>
+                    <h1>Client Enquiries</h1>
+                    <p>Review incoming enquiries and manage their progress.</p>
+                </div>
+            </div>
+
+            <div class="enquiry-toolbar">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="search" id="enquirySearch" placeholder="Search by name, business, email or service">
+                </div>
+                <select id="statusFilter">
+                    <option value="All">All statuses</option>
+                    <option value="New">New</option>
+                    <option value="Contacted">Contacted</option>
+                    <option value="In Discussion">In Discussion</option>
+                    <option value="Converted">Converted</option>
+                    <option value="Closed">Closed</option>
+                </select>
+            </div>
+
+            <div class="list-heading">
+                <div>
+                    <h3>All submissions</h3>
+                    <p id="resultCount">0 enquiries</p>
+                </div>
+                <span>Newest submissions first</span>
+            </div>
+
+            <div id="enquiriesList" class="enquiries-list">
+                <p class="empty-state">Loading enquiries...</p>
+            </div>
+        </section>
+
+        <!-- CLIENT DIRECTORY -->
+        <section class="dashboard-section" id="clients">
+            <div class="page-heading">
+                <div>
+                    <span class="section-eyebrow">RELATIONSHIP MANAGEMENT</span>
+                    <h1>Client Directory</h1>
+                    <p>Businesses and individuals whose enquiries have been converted.</p>
+                </div>
+            </div>
+
+            <div class="client-summary">
+                <div>
+                    <span>Onboarded clients</span>
+                    <strong id="clientDirectoryCount">0</strong>
+                </div>
+                <div>
+                    <span>Services represented</span>
+                    <strong id="clientServiceCount">0</strong>
+                </div>
+            </div>
+
+            <div class="enquiry-toolbar">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="search" id="clientSearch" placeholder="Search clients or businesses">
+                </div>
+            </div>
+
+            <div id="clientsList" class="client-directory">
+                <p class="empty-state">Loading clients...</p>
+            </div>
+        </section>
+
+        <!-- INSIGHTS -->
+        <section class="dashboard-section" id="insights">
+            <div class="page-heading">
+                <div>
+                    <span class="section-eyebrow">BUSINESS INTELLIGENCE</span>
+                    <h1>Service Insights</h1>
+                    <p>Understand what prospective clients are asking for.</p>
+                </div>
+            </div>
+
+            <div class="insight-snapshot">
+                <article class="snapshot-card">
+                    <span>Contacted enquiries</span>
+                    <strong id="contactedEnquiries">0</strong>
+                </article>
+                <article class="snapshot-card">
+                    <span>Closed enquiries</span>
+                    <strong id="insightClosed">0</strong>
+                </article>
+                <article class="snapshot-card">
+                    <span>Average enquiries / month</span>
+                    <strong id="averageEnquiries">0</strong>
+                </article>
+                <article class="snapshot-card">
+                    <span>Enquiries this month</span>
+                    <strong id="thisMonthEnquiries">0</strong>
+                </article>
+            </div>
+
+            <div class="dashboard-panel insights-chart-panel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Service Demand</h3>
+                        <p>Number of enquiries for each requested service</p>
+                    </div>
+                </div>
+                <div class="service-chart-container">
+                    <canvas id="serviceChart"></canvas>
+                </div>
+            </div>
+
+            <div class="dashboard-panel insight-table-panel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Service Breakdown</h3>
+                        <p>Actual submissions grouped by requested service</p>
+                    </div>
+                </div>
+                <div id="serviceBreakdown" class="service-breakdown"></div>
+            </div>
+        </section>
+
+        <!-- TASKS -->
+        <section class="dashboard-section" id="tasks">
+            <div class="page-heading">
+                <div>
+                    <span class="section-eyebrow">WORK MANAGEMENT</span>
+                    <h1>Tasks & Follow-ups</h1>
+                    <p>Keep track of client conversations and the work that needs attention.</p>
+                </div>
+                <button class="primary-button" id="newTaskButton">
+                    <i class="fa-solid fa-plus"></i> Create Task
+                </button>
+            </div>
+
+            <div class="task-summary">
+                <div class="snapshot-card"><span>Pending tasks</span><strong id="pendingTaskCount">0</strong></div>
+                <div class="snapshot-card"><span>Completed tasks</span><strong id="completedTaskCount">0</strong></div>
+                <div class="snapshot-card"><span>Overdue tasks</span><strong id="overdueTaskCount">0</strong></div>
+            </div>
+
+            <div class="task-filters">
+                <button class="task-filter active" data-task-filter="Pending">Pending</button>
+                <button class="task-filter" data-task-filter="Completed">Completed</button>
+                <button class="task-filter" data-task-filter="All">All Tasks</button>
+            </div>
+
+            <div id="tasksList" class="tasks-list">
+                <p class="empty-state">Loading tasks...</p>
+            </div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section class="dashboard-section" id="settings">
+            <div class="page-heading">
+                <div>
+                    <span class="section-eyebrow">CONFIGURATION</span>
+                    <h1>Business Settings</h1>
+                    <p>Your company and administrator information.</p>
+                </div>
+            </div>
+
+            <div class="settings-grid">
+                <article class="dashboard-panel settings-card">
+                    <h3><i class="fa-solid fa-building"></i> Business Profile</h3>
+                    <div class="settings-row"><span>Business name</span><strong>ATUSERI'S NEXUS</strong></div>
+                    <div class="settings-row"><span>Business description</span><strong>Business Solutions</strong></div>
+                    <div class="settings-row"><span>Tagline</span><strong>Client &amp; Service Management</strong></div>
+                    <div class="settings-row"><span>Phone</span><strong>08134606572</strong></div>
+                    <div class="settings-row"><span>Website</span><strong>Coming soon</strong></div>
+                    <div class="settings-row"><span>Operating schedule</span><strong>Monday – Friday</strong></div>
+                </article>
+
+                <article class="dashboard-panel settings-card">
+                    <h3><i class="fa-solid fa-user-shield"></i> Administrator</h3>
+                    <div class="settings-row"><span>Account holder</span><strong>Riliwan Atuseri</strong></div>
+                    <div class="settings-row"><span>Role</span><strong>Administrator</strong></div>
+                    <div class="settings-row"><span>Access</span><strong>Authorised account</strong></div>
+                    <p class="settings-note">Your dashboard uses Supabase authentication and row-level security to protect client information.</p>
+                    <button class="secondary-button" id="settingsLogoutButton">Sign Out</button>
+                </article>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<!-- CLIENT DETAILS MODAL -->
+<div class="modal-overlay" id="enquiryModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalClientName">
+        <div class="modal-header">
+            <div>
+                <span class="section-eyebrow">CLIENT RECORD</span>
+                <h2 id="modalClientName">Client Details</h2>
+                <p id="modalBusinessName"></p>
+            </div>
+            <button class="modal-close" id="closeEnquiryModal" aria-label="Close">&times;</button>
+        </div>
+
+        <div class="modal-body">
+            <div class="client-detail-grid">
+                <div class="detail-item"><small>Full name</small><strong id="modalFullName">—</strong></div>
+                <div class="detail-item"><small>Business name</small><strong id="modalBusiness">—</strong></div>
+                <div class="detail-item"><small>Email address</small><strong id="modalEmail">—</strong></div>
+                <div class="detail-item"><small>Phone number</small><strong id="modalPhone">—</strong></div>
+                <div class="detail-item"><small>Service required</small><strong id="modalService">—</strong></div>
+                <div class="detail-item"><small>Date submitted</small><strong id="modalDate">—</strong></div>
+            </div>
+
+            <div class="client-message">
+                <small>Client message</small>
+                <p id="modalMessage"></p>
+            </div>
+
+            <div class="response-timeline">
+                <div class="response-timeline-heading">
+                    <h3><i class="fa-solid fa-clock"></i> Response Timeline</h3>
+                    <span id="responseTimelineBadge" class="response-badge">Loading</span>
+                </div>
+
+                <div class="response-timeline-details">
+                    <div>
+                        <small>Response deadline</small>
+                        <strong id="responseDeadline">—</strong>
+                    </div>
+                    <div>
+                        <small>Response recorded</small>
+                        <strong id="responseRecorded">Not yet responded</strong>
+                    </div>
+                </div>
+
+                <p id="responseTimelineMessage">Response tracking will appear here.</p>
+
+                <button class="primary-button" id="markRespondedButton" type="button">
+                    <i class="fa-solid fa-check"></i> Mark as Responded
+                </button>
+            </div>
+
+            <div class="modal-status-area">
+                <label for="modalStatus">Enquiry status</label>
+                <div class="status-picker" id="statusPicker">
+                    <button class="status-picker-trigger" id="statusPickerTrigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+                        <span class="status-picker-dot"></span>
+                        <span id="statusPickerValue">New</span>
+                        <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                    </button>
+                    <div class="status-picker-menu" id="statusPickerMenu" role="listbox" aria-label="Choose enquiry status" hidden>
+                        <button type="button" role="option" data-status="New"><span class="status-option-dot dot-new"></span><span><strong>New</strong><small>Awaiting first review</small></span><i class="fa-solid fa-check"></i></button>
+                        <button type="button" role="option" data-status="Contacted"><span class="status-option-dot dot-contacted"></span><span><strong>Contacted</strong><small>Client has been reached</small></span><i class="fa-solid fa-check"></i></button>
+                        <button type="button" role="option" data-status="In Discussion"><span class="status-option-dot dot-discussion"></span><span><strong>In Discussion</strong><small>Conversation is ongoing</small></span><i class="fa-solid fa-check"></i></button>
+                        <button type="button" role="option" data-status="Converted"><span class="status-option-dot dot-converted"></span><span><strong>Converted</strong><small>Enquiry accepted</small></span><i class="fa-solid fa-check"></i></button>
+                        <button type="button" role="option" data-status="Closed"><span class="status-option-dot dot-closed"></span><span><strong>Closed</strong><small>No further action required</small></span><i class="fa-solid fa-check"></i></button>
+                    </div>
+                    <select id="modalStatus" class="status-picker-native" aria-hidden="true" tabindex="-1">
+                        <option>New</option><option>Contacted</option><option>In Discussion</option><option>Converted</option><option>Closed</option>
+                    </select>
+                </div>
+                <button class="primary-button" id="saveModalStatus">Save Changes</button>
+                <p id="modalStatusMessage"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- TASK MODAL -->
+<div class="modal-overlay" id="taskModal" hidden>
+    <div class="modal-card task-modal-card" role="dialog" aria-modal="true">
+        <div class="modal-header">
+            <div>
+                <span class="section-eyebrow">WORK MANAGEMENT</span>
+                <h2 id="taskModalTitle">Create a Task</h2>
+                <p>Record a follow-up or business activity.</p>
+            </div>
+            <button class="modal-close" id="closeTaskModal" aria-label="Close">&times;</button>
+        </div>
+
+        <form id="taskForm" class="modal-body">
+            <input type="hidden" id="taskId">
+
+            <label for="taskTitle">Task title</label>
+            <input id="taskTitle" required maxlength="150" placeholder="e.g. Follow up with client">
+
+            <label for="taskDescription">Description</label>
+            <textarea id="taskDescription" rows="3" placeholder="Add task details"></textarea>
+
+            <label for="taskClient">Client name (optional)</label>
+            <input id="taskClient" placeholder="Client or business name">
+
+            <label for="taskEnquiry">Link to enquiry (optional)</label>
+            <select id="taskEnquiry">
+                <option value="">No linked enquiry</option>
+            </select>
+
+            <div class="form-two-columns">
+                <div>
+                    <label for="taskDueDate">Due date</label>
+                    <input id="taskDueDate" type="date">
+                </div>
+                <div>
+                    <label for="taskPriority">Priority</label>
+                    <select id="taskPriority">
+                        <option>Normal</option>
+                        <option>High</option>
+                        <option>Low</option>
+                    </select>
+                </div>
+            </div>
+
+            <p id="taskFormMessage" class="form-message"></p>
+
+            <div class="modal-actions">
+                <button type="button" class="secondary-button" id="cancelTaskButton">Cancel</button>
+                <button type="submit" class="primary-button" id="saveTaskButton">Save Task</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<!-- BRANDED TASK DELETE CONFIRMATION -->
+<div class="delete-confirm-overlay" id="deleteTaskConfirmModal" hidden>
+ <div class="delete-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="deleteTaskConfirmTitle" aria-describedby="deleteTaskConfirmDescription">
+  <button class="delete-confirm-close" id="closeDeleteTaskModal" type="button" aria-label="Close">&times;</button>
+  <div class="delete-confirm-icon"><i class="fa-regular fa-trash-can"></i></div>
+  <span class="delete-confirm-eyebrow">TASK MANAGEMENT</span>
+  <h2 id="deleteTaskConfirmTitle">Delete this task?</h2>
+  <p id="deleteTaskConfirmDescription">This task will be permanently removed from your workspace. This action cannot be undone.</p>
+  <div class="delete-confirm-actions">
+   <button type="button" class="delete-confirm-cancel" id="cancelDeleteTaskButton">Keep Task</button>
+   <button type="button" class="delete-confirm-submit" id="confirmDeleteTaskButton"><i class="fa-regular fa-trash-can"></i> Delete Task</button>
+  </div>
+ </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./js/supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="./js/dashboard.js"></script>
+
+</body>
+</html>

@@ -34,3 +34,62 @@ Training: NGN 150,000 per programme.
 
 IMPORTANT IMPLEMENTATION BOUNDARY
 This is the first front-end and enquiry-workflow rebuild. Checkout currently submits an order request for admin review; it does NOT collect money. Paystack payment verification, admin proposal/order management, client authentication, and automatic account activation require secure server-side functions and confirmed Supabase database policies/schema. Do not describe the current checkout as a live payment checkout until those integrations are implemented and tested.
+
+
+CLIENT ACCOUNTS + PAYSTACK CHECKOUT (29 DECEMBER 2026)
+
+WHAT THIS UPDATE ADDS
+- A real client account page with sign-up, sign-in and password reset.
+- A client workspace showing the customer's own orders.
+- Checkout requires an authenticated client account.
+- Orders are created with server-controlled catalogue prices and sent to Paystack for payment.
+- A callback page verifies payment server-side; a signed Paystack webhook also updates paid status.
+- Admin enquiries are presented as a customer-message inbox; website order records are separated into Orders.
+- The Orders section is loaded on dashboard start and has a redesigned register and order detail view.
+
+REQUIRED SUPABASE SETUP BEFORE TESTING
+1. Back up your database and website first.
+2. Run supabase/migrations/202612290003_client_accounts_payments.sql in Supabase SQL Editor.
+3. Deploy the functions: initialize-payment, verify-payment and paystack-webhook. Keep PAYSTACK_SECRET_KEY only in Supabase Edge Function Secrets.
+4. In Paystack Test Mode, set the webhook URL to https://bhlyldezqdppkvurycal.supabase.co/functions/v1/paystack-webhook.
+5. Add payment-callback.html to your published website root. The initialise-payment function returns to that page on the same website origin.
+6. Publish the updated HTML, CSS and JavaScript files.
+7. In Supabase Auth settings, configure your production site URL and allowed redirect URLs, including client-login.html. Confirm the email signup behaviour you want.
+
+IMPORTANT TESTING BOUNDARY
+- These files have been syntax-checked locally, but the migration and Edge Functions have not been deployed to your Supabase project from this environment.
+- Paystack Test Mode must be enabled and PAYSTACK_SECRET_KEY must be the test secret in Supabase secrets.
+- The webhook must be configured after deployment. Do not switch to live keys until Paystack has enabled live mode and you have completed end-to-end testing.
+- This checkout takes a one-time payment for the displayed basket. It does not silently enrol a customer in automatic recurring deductions.
+
+
+ADMIN CONVERSATIONS + CLIENT DIRECTORY REFINEMENT (29 DECEMBER 2026)
+
+WHAT THIS UPDATE ADDS
+- Adds a saved in-platform message thread to each client enquiry. The administrator can reply inside the enquiry record; clients can read and reply from client-dashboard.html.
+- Keeps Reply by email and WhatsApp client as alternative contact methods.
+- Adds a secure client_enquiry_messages table with row-level security so administrators can manage threads and signed-in clients can access only enquiries submitted using their own account email.
+- Changes the admin Client Directory to load actual client_profiles and show their ordered services, order counts and contact details, rather than treating converted enquiries as the client database.
+- Refines the order register, View Order action, order detail item layout, client cards and service labels.
+
+REQUIRED DATABASE STEP BEFORE USING IN-PLATFORM MESSAGES
+1. Back up your database.
+2. Run supabase/migrations/202612290004_enquiry_conversations.sql in Supabase SQL Editor.
+3. Publish the updated dashboard.html, client-dashboard.html, js/dashboard.js, css/dashboard.css and css/enquiries.css files.
+4. Sign in as the administrator and open an enquiry to test sending a reply. Then sign in with a customer account using the same email address as the enquiry to confirm the customer can read and reply.
+
+IMPORTANT
+- The new conversation feature requires migration 202612290004. Until it is applied, the admin modal will show a clear unavailable message rather than saving messages.
+- This update does not send an email notification when an in-platform message is posted. Email and WhatsApp remain available as separate contact actions.
+- Local syntax checks do not replace end-to-end testing against your Supabase project. The migration has not been applied to the live database from this environment.
+
+
+ADMIN WORKSPACE REFINEMENTS (2026-12-29)
+---------------------------------------
+The latest admin refinements add an administrator-only order deletion action.
+Before using Delete in the Orders register, apply this migration in Supabase SQL Editor:
+  supabase/migrations/202612290005_admin_delete_client_order.sql
+
+The migration creates the admin_delete_client_order RPC. It permanently deletes the selected order, its line items, approval records and payment records. This action cannot be undone.
+
+If an enquiry displays “Conversation history could not be loaded”, it means the browser could not read the client_enquiry_messages table. Usually migration 202612290004_enquiry_conversations.sql has not yet been run, or its RLS policy does not permit the signed-in administrator. Apply that migration in Supabase SQL Editor, confirm it succeeds, then sign out and back in / refresh the admin dashboard. The updated message also displays the underlying Supabase error to help diagnose the issue.
