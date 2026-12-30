@@ -33,7 +33,10 @@ Deno.serve(async (req) => {
     if (email === user.email?.toLowerCase()) return reply(400, { error: "You cannot invite your own administrator email." });
 
     const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+    const siteUrl = Deno.env.get("NEXUS_SITE_URL") || "https://greatdinho-sys.github.io/Atuseri-s-Nexus";
+    const redirectTo = `${siteUrl.replace(/\/$/, "")}/staff-setup.html`;
     const { data: inviteData, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+      redirectTo,
       data: { full_name: email.split("@")[0], nexus_team: true },
     });
     if (inviteError) return reply(400, { error: inviteError.message });

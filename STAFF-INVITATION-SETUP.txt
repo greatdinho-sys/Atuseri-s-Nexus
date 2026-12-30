@@ -1,0 +1,36 @@
+ATUSERI'S NEXUS — STAFF INVITATION ACCEPTANCE SETUP
+
+This update adds a dedicated staff-setup.html page. Staff open the Supabase invitation email, verify their invitation, choose a password, and activate their team account. The page checks the matching active nexus_team_members row and marks accepted_at through a restricted database function.
+
+IMPORTANT: Uploading these files to GitHub Pages and deploying the Edge Function are both required. The new SQL migration must also be run once.
+
+1. RUN THE SQL MIGRATION
+   Supabase Dashboard > SQL Editor. Run the complete file:
+   supabase/migrations/202612300004_staff_invitation_acceptance.sql
+
+2. DEPLOY THE UPDATED INVITATION FUNCTION
+   From the project root in PowerShell:
+   supabase functions deploy invite-team-member --project-ref bhlyldezqdppkvurycal
+
+   The function sends invitations with this redirect:
+   https://greatdinho-sys.github.io/Atuseri-s-Nexus/staff-setup.html
+   It uses NEXUS_SITE_URL if that Edge Function secret is set; otherwise it uses the URL above.
+
+3. PUBLISH THE WEBSITE FILES
+   Commit/push the full project folder to the existing GitHub repository so staff-setup.html and the updated function source/migration are included. GitHub Pages must publish the repository root.
+
+4. CHECK SUPABASE AUTH REDIRECT ALLOW LIST
+   Ensure this exact URL is allowed:
+   https://greatdinho-sys.github.io/Atuseri-s-Nexus/staff-setup.html
+   The existing wildcard entry ending in /** should cover it. Keep the Site URL set to:
+   https://greatdinho-sys.github.io/Atuseri-s-Nexus/
+
+5. TEST WITH A SEPARATE EMAIL ADDRESS
+   Invite an address you can access. Open the newest invitation email, click Accept invitation, set a password of at least 10 characters, and submit. The page should confirm activation and send the user to admin.html. Sign in with that email and password. The dashboard must still enforce the permissions stored in nexus_team_members.
+
+NOTES
+- The Supabase email template can remain the default for now. Custom SMTP is not required for this acceptance flow.
+- This page does not create public client profiles and does not use the client registration flow.
+- The invite-team-member function remains primary-admin-only.
+- Do not manually expose or paste the Supabase service-role key into website files.
+- A static code check is not a live Supabase/email/browser test. Complete the test above before inviting real staff.

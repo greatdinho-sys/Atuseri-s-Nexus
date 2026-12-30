@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17243A">
+  <title>Set Up Your Team Account | ATUSERI'S NEXUS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{--navy:#17243A;--dark:#101B2D;--ivory:#F4F1EA;--platinum:#C5CBD2;--steel:#8B9AAA;--green:#43866A;--ink:#263548}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px;background:var(--ivory);color:var(--ink);font-family:'DM Sans',Arial,sans-serif;display:grid;place-items:center}
+    .layout{width:min(100%,980px);min-height:610px;display:grid;grid-template-columns:.9fr 1.1fr;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 22px 70px #17243a18}
+    .brand{padding:48px;background:var(--navy);color:#fff;display:flex;flex-direction:column;justify-content:space-between}.brandmark{font:800 13px Manrope,sans-serif;letter-spacing:1.2px}.brandmark span{display:block;margin-top:7px;color:#b9c6d2;font:500 10px 'DM Sans',sans-serif;letter-spacing:1px}.eyebrow{font-size:10px;font-weight:700;letter-spacing:2px;color:#9fc1ad}.brand h1{font:800 clamp(30px,4vw,43px)/1.18 Manrope,sans-serif;letter-spacing:-1.4px;margin:18px 0}.brand h1 em{font-style:normal;color:#b9d2c1}.brand p{max-width:330px;color:#c5ced8;font-size:13px;line-height:1.9}.foot{font-size:9px;letter-spacing:1.4px;color:#aeb9c5}
+    .panel{padding:54px 58px;display:flex;flex-direction:column;justify-content:center}.panel .eyebrow{color:var(--green)}h2{font:800 27px Manrope,sans-serif;letter-spacing:-.7px;margin:12px 0 8px;color:var(--navy)}.intro{font-size:12px;line-height:1.8;color:#758190;margin:0 0 24px}.field{margin:15px 0}.field label{display:block;font-size:11px;font-weight:700;margin-bottom:7px;color:#344054}.field input{width:100%;height:46px;border:1px solid #dce2e7;border-radius:8px;padding:0 13px;font:13px 'DM Sans',sans-serif;color:var(--ink);outline:none}.field input:focus{border-color:var(--green);box-shadow:0 0 0 3px #43866a18}.field input[readonly]{background:#f6f7f7;color:#697586}.submit{width:100%;height:48px;margin-top:12px;border:0;border-radius:8px;background:var(--navy);color:#fff;font:700 12px Manrope,sans-serif;cursor:pointer}.submit:hover:not(:disabled){background:#263e5b}.submit:disabled{opacity:.6;cursor:wait}.message{min-height:22px;margin:14px 0 0;font-size:11px;line-height:1.65}.message.error{color:#b54747}.message.success{color:#34775a}.fine{font-size:10px;color:#8994a1;line-height:1.7;margin-top:16px}.hidden{display:none!important}
+    @media(max-width:700px){body{padding:12px;display:block}.layout{grid-template-columns:1fr;min-height:0;margin:10px auto}.brand{padding:25px;min-height:220px}.brand h1{font-size:30px;margin:12px 0}.brand p{margin:0}.foot{display:none}.panel{padding:30px 24px 36px}}
+  </style>
+</head>
+<body>
+  <main class="layout">
+    <section class="brand">
+      <div class="brandmark">ATUSERI'S NEXUS<span>BUSINESS SOLUTIONS · CONNECTED BUSINESS OPERATIONS</span></div>
+      <div><span class="eyebrow">TEAM WORKSPACE</span><h1>A connected team.<br><em>A clearer way to work.</em></h1><p>Complete your account setup to access the workspace and the responsibilities assigned to your role.</p></div>
+      <div class="foot">PROFESSIONAL SERVICES · TEAM ACCESS · CLIENT OPERATIONS</div>
+    </section>
+    <section class="panel">
+      <span class="eyebrow">SECURE ACCOUNT ACTIVATION</span>
+      <h2 id="heading">Set up your account.</h2>
+      <p class="intro" id="intro">Choose a secure password to activate your ATUSERI'S NEXUS team account.</p>
+      <form id="setupForm" class="hidden">
+        <div class="field"><label for="email">Invited email address</label><input id="email" type="email" readonly autocomplete="username"></div>
+        <div class="field"><label for="password">Create password</label><input id="password" type="password" minlength="10" autocomplete="new-password" required placeholder="At least 10 characters"></div>
+        <div class="field"><label for="confirmPassword">Confirm password</label><input id="confirmPassword" type="password" minlength="10" autocomplete="new-password" required placeholder="Enter your password again"></div>
+        <button class="submit" id="submit" type="submit">Activate team account</button>
+      </form>
+      <p class="message" id="message" role="status" aria-live="polite">Checking your invitation link…</p>
+      <p class="fine" id="fine">This invitation is intended for the email address to which it was sent. Do not forward the invitation link.</p>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const form = $('setupForm'), message = $('message'), button = $('submit');
+    const say = (text, kind='') => { message.textContent=text; message.className=`message ${kind}`; };
+    const friendlyAuthError = error => {
+      const raw = error?.message || 'The invitation could not be verified.';
+      if (/expired|invalid|otp_expired/i.test(raw)) return 'This invitation link has expired or has already been used. Ask the administrator to send a new invitation.';
+      if (/already.*registered|already.*exists/i.test(raw)) return 'This email already has an account. Please sign in using the existing account or ask the administrator for help.';
+      return raw;
+    };
+    async function start() {
+      if (!window.supabase || !window.supabase.createClient || !supabaseClient) throw new Error('Authentication is unavailable. Please refresh and try again.');
+      const params = new URLSearchParams(location.search);
+      const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+      const authError = params.get('error_description') || hash.get('error_description');
+      if (authError) throw new Error(decodeURIComponent(authError.replace(/\+/g,' ')));
+      // Supabase JS detects and exchanges the invitation token in the URL when the client initialises.
+      const { data, error } = await supabaseClient.auth.getSession();
+      if (error) throw error;
+      if (!data.session?.user) throw new Error('We could not verify this invitation. Open the most recent invitation email on this device, or ask the administrator to resend it.');
+      const user = data.session.user;
+      const { data: member, error: memberError } = await supabaseClient.from('nexus_team_members').select('id,email,is_active').eq('user_id', user.id).maybeSingle();
+      if (memberError) throw new Error('Your invitation was verified, but your team access could not be checked. Please contact the administrator.');
+      if (!member || !member.is_active || member.email.toLowerCase() !== user.email.toLowerCase()) throw new Error('This account does not have an active ATUSERI\'S NEXUS team invitation. Please contact the administrator.');
+      $('email').value = user.email || member.email;
+      form.classList.remove('hidden');
+      say('Invitation verified. Create a password to activate your account.', 'success');
+    }
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const password = $('password').value, confirmation = $('confirmPassword').value;
+      if (password.length < 10) return say('Use at least 10 characters for your password.', 'error');
+      if (password !== confirmation) return say('The passwords do not match. Please check and try again.', 'error');
+      button.disabled = true; button.textContent = 'Activating account…'; say('Securing your account…');
+      try {
+        const { data: updated, error: updateError } = await supabaseClient.auth.updateUser({ password });
+        if (updateError) throw updateError;
+        if (!updated.user) throw new Error('Your password could not be confirmed. Please try again.');
+        const { error: acceptedError } = await supabaseClient.rpc('nexus_accept_team_invitation');
+        if (acceptedError) throw new Error('Your password was saved, but we could not complete the team activation. Please contact the administrator.');
+        $('heading').textContent = 'Your account is ready.';
+        $('intro').textContent = 'Your team account has been activated. You can now sign in to the ATUSERI\'S NEXUS workspace.';
+        form.classList.add('hidden'); $('fine').classList.add('hidden');
+        say('Account activated successfully. Taking you to the team sign-in page…', 'success');
+        setTimeout(() => { location.href = 'admin.html'; }, 1800);
+      } catch (error) { say(friendlyAuthError(error), 'error'); }
+      finally { button.disabled = false; button.textContent = 'Activate team account'; }
+    });
+    start().catch(error => { say(friendlyAuthError(error), 'error'); $('heading').textContent='Invitation verification needed.'; $('intro').textContent='We could not complete account setup from this link.'; });
+  })();
+  </script>
+</body>
+</html>
