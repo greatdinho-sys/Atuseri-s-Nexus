@@ -2,6 +2,25 @@
 const adminLoginForm = document.getElementById("adminLoginForm");
 const loginMessage = document.getElementById("loginMessage");
 
+// Keep an existing administrator session when the login page is revisited
+// through browser Back/Forward navigation. Do not sign the administrator out.
+(async function redirectExistingAdminSession() {
+    try {
+        const { data, error } = await supabaseClient.auth.getUser();
+        if (!error && data?.user?.id === "989014d1-a958-4915-8652-d1637626e50a") {
+            window.location.replace("dashboard.html");
+            return;
+        }
+    } catch (error) {
+        console.warn("Unable to restore administrator session:", error);
+    }
+
+    if (new URLSearchParams(window.location.search).get("timeout") === "1") {
+        loginMessage.textContent = "You were signed out after 15 minutes of inactivity. Please sign in again.";
+        loginMessage.style.color = "#a23e43";
+    }
+})();
+
 adminLoginForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 

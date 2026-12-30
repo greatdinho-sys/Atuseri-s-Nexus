@@ -1,0 +1,54 @@
+ATUSERI'S NEXUS — AUDIT LOG & TEAM MEMBER SETUP
+
+This update adds:
+- An Audit Log section in the admin dashboard.
+- Automatic audit entries for inserts, updates and deletes on enquiries, orders, tasks, enquiry messages, client profiles, payments and team membership records.
+- Team invitations by email through Supabase Auth.
+- Administrator and Restricted Team Member roles.
+- Restricted permissions for enquiries, clients, orders, tasks and insights.
+- Owner-only access to Audit Log, Team Members and Business Settings.
+
+IMPORTANT: Apply the database migration and deploy the Edge Function before using these sections. The website files alone cannot create secure database access.
+
+STEP 1 — BACK UP
+Keep a copy of your current project folder and Supabase database before applying the migration.
+
+STEP 2 — APPLY THE DATABASE MIGRATION
+1. Open Supabase Dashboard: https://supabase.com/dashboard/project/bhlyldezqdppkvurycal/sql/new
+2. Open supabase/migrations/202612300003_audit_log_and_team_access.sql from this project.
+3. Copy the complete SQL into the Supabase SQL Editor and run it.
+4. Confirm that Supabase reports success.
+
+STEP 3 — DEPLOY THE INVITATION FUNCTION
+From the root of the Atuseri-s-Nexus project folder, run:
+
+supabase functions deploy invite-team-member --project-ref bhlyldezqdppkvurycal
+
+The function uses the existing Supabase Edge Function secrets SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY. Do not put the service-role key in website JavaScript or share it publicly.
+
+STEP 4 — AUTH EMAIL SETTINGS
+In Supabase Authentication > URL Configuration, confirm that the Site URL and allowed redirect URLs include your live website origin, for example:
+https://greatdinho-sys.github.io
+
+The invitation email uses the Supabase project's configured auth email template and Site URL. Test delivery with an email address you control before inviting staff.
+
+STEP 5 — PUBLISH THE WEBSITE
+Publish the updated project files to your existing GitHub repository / GitHub Pages deployment. Do not overwrite your Supabase project or remove existing Edge Functions.
+
+STEP 6 — TEST
+1. Sign in as the primary administrator.
+2. Open Team Members and invite an email address you control as Restricted.
+3. Select one permission, such as Tasks & Follow-ups.
+4. Complete the invitation flow from the email.
+5. Sign in with that invited account in a separate browser profile. Confirm that only the permitted section is visible and that owner-only sections are hidden.
+6. Return as the primary administrator and confirm that the member appears in Team Members.
+7. Make a test change to a task or enquiry and confirm that an audit entry appears in Audit Log.
+8. Test Remove access and confirm that the invited account can no longer access the workspace.
+
+PERMISSION NOTES
+- Administrator: access to Enquiries, Clients, Orders, Tasks, Insights, Audit Log and Business Settings. Team Members and invitation management remain exclusive to the primary administrator.
+- Restricted: only the modules selected at invitation time.
+- Sensitive order-decision and payment-resolution RPCs remain restricted to the primary administrator under the existing database functions. This is intentional protection for payment decisions.
+- Audit log data omits common personal contact/message fields from the before/after snapshots. The audit log itself is readable only by the primary administrator.
+
+No live database migration or Edge Function deployment is performed by preparing this ZIP. Those steps must be run in your Supabase project.

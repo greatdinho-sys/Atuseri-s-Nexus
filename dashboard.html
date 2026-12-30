@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="./css/dashboard.css">
     <link rel="stylesheet" href="./css/enquiries.css">
     <link rel="stylesheet" href="./css/task-cards.css">
+    <link rel="stylesheet" href="./css/nexus-workspace-theme.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
@@ -49,6 +50,8 @@
                 <i class="fa-solid fa-calendar-check"></i><span>Tasks & Follow-ups</span>
                 <span class="sidebar-count" id="sidebarTaskCount">0</span>
             </a>
+            <a href="#audit" class="sidebar-link" data-section="audit"><i class="fa-solid fa-clipboard-list"></i><span>Audit Log</span></a>
+            <a href="#team" class="sidebar-link" data-section="team"><i class="fa-solid fa-user-plus"></i><span>Team Members</span></a>
             <a href="#settings" class="sidebar-link" data-section="settings">
                 <i class="fa-solid fa-gear"></i><span>Business Settings</span>
             </a>
@@ -102,6 +105,11 @@
                     <span class="status-indicator"></span>
                     <span id="connectionText">Checking connection</span>
                 </div>
+
+                <button type="button" class="message-notification-button" id="messageNotificationButton" aria-label="Unread client messages" title="Unread client messages">
+                    <i class="fa-regular fa-bell" aria-hidden="true"></i>
+                    <span class="message-notification-badge" id="messageNotificationBadge" hidden>0</span>
+                </button>
 
                 <div class="topbar-date">
                     <i class="fa-regular fa-calendar"></i>
@@ -426,15 +434,24 @@
                 </div>
             </div>
 
-            <div class="enquiry-toolbar">
-                <div class="search-box">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="search" id="clientSearch" placeholder="Search clients or businesses">
+            <div class="client-directory-layout">
+                <aside class="client-directory-tabs" aria-label="Client directory filters">
+                    <span class="client-tabs-label">DIRECTORY</span>
+                    <button type="button" class="client-directory-tab active" data-client-filter="all"><i class="fa-solid fa-users"></i><span>All clients</span><b id="clientAllTabCount">0</b></button>
+                    <button type="button" class="client-directory-tab" data-client-filter="active"><i class="fa-solid fa-user-check"></i><span>Active</span><b id="clientActiveTabCount">0</b></button>
+                    <button type="button" class="client-directory-tab" data-client-filter="inactive"><i class="fa-solid fa-user-clock"></i><span>Inactive</span><b id="clientInactiveTabCount">0</b></button>
+                </aside>
+                <div class="client-directory-content">
+                    <div class="enquiry-toolbar">
+                        <div class="search-box">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="search" id="clientSearch" placeholder="Search clients or businesses">
+                        </div>
+                    </div>
+                    <div id="clientsList" class="client-directory">
+                        <p class="empty-state">Loading clients...</p>
+                    </div>
                 </div>
-            </div>
-
-            <div id="clientsList" class="client-directory">
-                <p class="empty-state">Loading clients...</p>
             </div>
         </section>
 
@@ -520,6 +537,26 @@
             </div>
         </section>
 
+
+        <!-- AUDIT LOG -->
+        <section class="dashboard-section" id="audit">
+            <div class="page-heading"><div><span class="section-eyebrow">ACCOUNTABILITY</span><h1>Audit Log</h1><p>A chronological record of important activity across your workspace.</p></div><button class="secondary-button" id="refreshAuditLog" type="button"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
+            <div class="dashboard-panel audit-panel">
+                <div class="audit-toolbar"><input id="auditSearch" type="search" placeholder="Search activity, user or record..."><select id="auditEntityFilter"><option value="all">All activity</option><option value="client_enquiries">Enquiries</option><option value="client_orders">Orders</option><option value="client_tasks">Tasks</option><option value="client_enquiry_messages">Messages</option><option value="client_profiles">Client profiles</option><option value="order_payments">Payments</option></select></div>
+                <div class="audit-list" id="auditLogRows"><div class="audit-empty">Audit activity will appear here after the database setup is applied.</div></div>
+                <p id="auditLogFeedback" class="settings-note" role="status">Audit records are visible only to the primary administrator.</p>
+            </div>
+        </section>
+
+        <!-- TEAM MEMBERS -->
+        <section class="dashboard-section" id="team">
+            <div class="page-heading"><div><span class="section-eyebrow">ACCESS CONTROL</span><h1>Team Members</h1><p>Invite people to work in your workspace and control what they can access.</p></div></div>
+            <div class="team-layout">
+                <article class="dashboard-panel team-invite-panel"><h3><i class="fa-solid fa-user-plus"></i> Invite a team member</h3><form id="teamInviteForm"><label for="teamInviteEmail">Email address</label><input id="teamInviteEmail" type="email" placeholder="name@example.com" required><label for="teamInviteRole">Access level</label><select id="teamInviteRole"><option value="restricted">Restricted team member</option><option value="administrator">Administrator</option></select><fieldset id="teamPermissionFields"><legend>Restricted access permissions</legend><label><input type="checkbox" name="teamPermission" value="enquiries" checked> Client Enquiries &amp; Conversations</label><label><input type="checkbox" name="teamPermission" value="clients"> Clients</label><label><input type="checkbox" name="teamPermission" value="orders"> Orders</label><label><input type="checkbox" name="teamPermission" value="tasks"> Tasks &amp; Follow-ups</label><label><input type="checkbox" name="teamPermission" value="insights"> Service Insights</label></fieldset><p class="settings-note">Audit Log, Team Members and Business Settings remain restricted to you as the primary administrator.</p><button class="primary-button" type="submit" id="sendTeamInvite"><i class="fa-solid fa-paper-plane"></i> Send invitation</button><p id="teamInviteFeedback" class="form-message" role="status"></p></form></article>
+                <article class="dashboard-panel team-list-panel"><div class="team-list-heading"><h3>Current team</h3><button class="secondary-button" type="button" id="refreshTeamMembers">Refresh</button></div><div id="teamMembersList"><p class="empty-state">Loading team members...</p></div></article>
+            </div>
+        </section>
+
         <!-- SETTINGS -->
         <section class="dashboard-section" id="settings">
             <div class="page-heading">
@@ -538,7 +575,6 @@
                     <div class="settings-row"><span>Tagline</span><strong>Client &amp; Service Management</strong></div>
                     <div class="settings-row"><span>Phone</span><strong>08134606572</strong></div>
                     <div class="settings-row"><span>Website</span><strong>Coming soon</strong></div>
-                    <div class="settings-row"><span>Operating schedule</span><strong>Monday â€“ Friday</strong></div>
                 </article>
 
                 <article class="dashboard-panel settings-card">
@@ -680,7 +716,9 @@
                 </div>
             </div>
 
-            <div class="order-modal-section">
+            <div class="order-modal-columns">
+              <div class="order-modal-column order-modal-column-primary">
+                <div class="order-modal-section">
                 <h3>Customer Information</h3>
                 <div class="client-detail-grid">
                     <div class="detail-item"><small>Full name</small><strong id="orderModalName">—</strong></div>
@@ -701,6 +739,8 @@
                 </div>
             </div>
 
+              </div>
+              <div class="order-modal-column order-modal-column-secondary">
             <div class="order-modal-section order-pricing-section">
                 <div class="order-section-heading">
                     <div><h3>Pricing decision</h3><p>Confirm the amount to be charged before approving the order.</p></div>
@@ -739,10 +779,27 @@
             <div class="order-payment-notice" id="orderPaymentNotice" hidden>
                 Payment must be verified before this order can be marked as Paid.
             </div>
+            <section class="order-payment-resolution" id="orderPaymentResolutionPanel">
+                <div class="order-section-heading"><div><h3>Payment approval / special access</h3><p>Use this only after confirming the payment outside Paystack, or when granting a scholarship or complimentary service.</p></div><span class="order-section-step">03</span></div>
+                <label for="paymentResolutionType">Admin action</label>
+                <select id="paymentResolutionType"><option value="manual_payment">Confirm manual payment received</option><option value="complimentary">Grant complimentary / scholarship access</option></select>
+                <div id="manualPaymentFields">
+                    <label for="manualPaymentMethod">Payment method</label>
+                    <select id="manualPaymentMethod"><option value="Bank transfer">Bank transfer</option><option value="Cash">Cash</option><option value="POS">POS</option><option value="Other">Other</option></select>
+                    <label for="manualPaymentReference">Transfer / receipt reference (optional)</label>
+                    <input id="manualPaymentReference" type="text" maxlength="120" placeholder="Enter bank or receipt reference">
+                </div>
+                <label for="paymentResolutionReason">Reason / admin note (required)</label>
+                <textarea id="paymentResolutionReason" rows="3" maxlength="1000" placeholder="e.g. Bank transfer confirmed in account; or full scholarship approved by administrator."></textarea>
+                <button type="button" class="primary-button" id="applyPaymentResolution"><i class="fa-solid fa-check-circle"></i> Apply payment decision</button>
+                <p id="paymentResolutionFeedback" role="status" aria-live="polite"></p>
+            </section>
             <div class="order-modal-footer-actions">
                 <button type="button" class="order-delete-button" id="deleteOrderFromModal">
                     <i class="fa-regular fa-trash-can"></i> Delete this order
                 </button>
+            </div>
+              </div>
             </div>
 
         </div>

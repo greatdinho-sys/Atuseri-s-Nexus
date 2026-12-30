@@ -2830,3 +2830,113 @@ button[data-task-filter].active {
     margin-top: 9px !important;
     font-size: 10px !important;
 }
+
+
+/* ADMIN PAYMENT RESOLUTION */
+.order-payment-resolution{margin-top:20px;padding:18px;border:1px solid #dce8df;border-radius:12px;background:#f8fbf8}
+.order-payment-resolution label{display:block;margin:12px 0 6px;color:#344054;font-size:11px;font-weight:700}
+.order-payment-resolution select,.order-payment-resolution input,.order-payment-resolution textarea{display:block;width:100%;min-height:40px;padding:10px 12px;border:1px solid #dce3e8;border-radius:8px;background:#fff;color:#17243a;font:12px 'DM Sans',sans-serif}
+.order-payment-resolution textarea{min-height:76px;resize:vertical}
+.order-payment-resolution .primary-button{margin-top:12px}
+#paymentResolutionFeedback{margin:10px 0 0;color:#315d48;font-size:11px}
+#paymentResolutionFeedback.error{color:#a33b36}
+
+
+/* Unread in-platform message notifications */
+.message-notification-button{position:relative;display:inline-grid;place-items:center;width:38px;height:38px;flex:0 0 auto;border:1px solid var(--border);border-radius:10px;background:var(--white);color:var(--navy);font-size:16px;cursor:pointer}
+.message-notification-button:hover{background:#f5f8f6;border-color:#cddbd2}
+.message-notification-badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;border:2px solid #fff;border-radius:20px;background:#c83f4b;color:#fff;font:800 9px 'DM Sans',sans-serif}
+.message-notification-badge[hidden]{display:none}
+
+
+/* ORDER DETAIL MODAL — compact two-column layout */
+#orderModal .order-modal-card {
+  width: min(960px, calc(100vw - 36px));
+  background: #edf1f5;
+  border-color: #d5dee7;
+}
+#orderModal .modal-header {
+  background: #17243a;
+  border-bottom-color: #2b3b52;
+  color: #f4f1ea;
+}
+#orderModal .modal-header h2 { color: #ffffff; }
+#orderModal .modal-header p { color: #c5cbd2; }
+#orderModal .modal-header .section-eyebrow { color: #8fb9a4; }
+#orderModal .modal-close {
+  border-color: #526176;
+  background: #26364d;
+  color: #ffffff;
+}
+#orderModal .modal-body { background: #edf1f5; }
+#orderModal .order-modal-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, .96fr);
+  align-items: start;
+  gap: 14px;
+  margin-top: 2px;
+}
+#orderModal .order-modal-column { min-width: 0; }
+#orderModal .order-modal-column .order-modal-section {
+  margin-top: 13px;
+  padding: 16px;
+  border: 1px solid #d8e0e8;
+  border-radius: 12px;
+  background: #e3e9f0;
+  box-shadow: 0 2px 8px rgba(23,36,58,.035);
+}
+#orderModal .order-modal-column .order-modal-section h3 { color: #17243a; }
+#orderModal .order-modal-summary {
+  background: #e3e9f0;
+  border-color: #d8e0e8;
+}
+#orderModal .detail-item {
+  background: #f0f3f6;
+  border-color: #dce3ea;
+}
+#orderModal .order-modal-total {
+  background: #d5e0e9;
+  color: #526174;
+}
+#orderModal .order-modal-total strong { color: #17243a; }
+#orderModal .order-pricing-section,
+#orderModal .order-notes-section {
+  background: #e8edf3 !important;
+}
+#orderModal .order-payment-resolution {
+  margin-top: 13px;
+  padding: 16px;
+  border-color: #cbd8e4;
+  background: #dce5ee;
+}
+#orderModal .order-payment-resolution .order-section-heading p,
+#orderModal .order-pricing-section .order-section-heading p,
+#orderModal .order-notes-section .order-section-heading p {
+  color: #68788b;
+}
+#orderModal .order-payment-notice {
+  padding: 11px 13px;
+  border: 1px solid #d0dbe5;
+  border-radius: 9px;
+  background: #dce5ee;
+  color: #34465b;
+  font-size: 10px;
+  line-height: 1.5;
+}
+#orderModal #orderDecisionMessage {
+  padding: 0 2px;
+}
+#orderModal .order-modal-footer-actions {
+  padding-top: 13px;
+  border-top-color: #d3dce5;
+}
+@media (max-width: 720px) {
+  #orderModal .order-modal-card {
+    width: calc(100vw - 18px);
+    max-height: 94vh;
+  }
+  #orderModal .order-modal-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}

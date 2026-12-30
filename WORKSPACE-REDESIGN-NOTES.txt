@@ -1,0 +1,15 @@
+ATUSERI'S NEXUS — Unified Workspace Visual Refresh
+
+Updated:
+- dashboard.html: loads the unified theme and uses the previously accepted compact two-column View Order modal markup.
+- css/dashboard.css: includes the accepted compact View Order styling.
+- client-dashboard.html: loads the unified theme and applies the client workspace theme class.
+- css/nexus-workspace-theme.css: shared slate/navy visual theme for the admin and client workspaces, including compact side-by-side conversation layouts that stack on small screens.
+
+Preserved:
+- All JavaScript files and Supabase configuration.
+- Paystack Edge Function files and payment callback.
+- Database migrations and existing client order rendering/status logic.
+- Paid, Awaiting Payment and Complimentary order statuses are not changed by this visual update.
+
+No SQL migration or Supabase deployment is required for this visual update. Publish the updated static website files to GitHub Pages to view the changes.

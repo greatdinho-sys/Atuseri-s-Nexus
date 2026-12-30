@@ -2750,3 +2750,145 @@ em {
 .site-header .main-nav > .nav-login:hover{background:#e8efea;border-color:#a9c0b1;color:#17243a;transform:translateY(-1px);box-shadow:0 5px 14px rgba(23,36,58,.09)}
 .site-header .main-nav > .nav-login:active{transform:translateY(0)}
 .site-header .main-nav > .nav-login:focus-visible{outline:3px solid rgba(67,134,106,.35);outline-offset:3px}
+
+
+/* Homepage hero readability and alignment refinement */
+.hero {
+  position: relative;
+  isolation: isolate;
+  background: #101B2D;
+}
+
+.hero-overlay {
+  background:
+    linear-gradient(90deg,
+      rgba(13, 25, 43, 1) 0%,
+      rgba(13, 25, 43, .98) 34%,
+      rgba(13, 25, 43, .88) 52%,
+      rgba(13, 25, 43, .34) 78%,
+      rgba(13, 25, 43, .16) 100%),
+    linear-gradient(0deg, rgba(13, 25, 43, .42), transparent 48%);
+}
+
+.hero-inner {
+  min-height: 590px;
+}
+
+.hero-copy {
+  width: min(100%, 650px);
+  max-width: 650px;
+  padding: 76px 0;
+}
+
+.hero-tag {
+  color: #F4F1EA;
+}
+
+.hero h1 {
+  max-width: 610px;
+  color: #F4F1EA;
+  font-size: clamp(45px, 5.1vw, 68px);
+  line-height: 1.09;
+  letter-spacing: -2.6px;
+  font-weight: 800;
+  text-wrap: balance;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, .18);
+}
+
+.hero h1 em {
+  color: #8ED8B5;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.hero-copy > p {
+  max-width: 505px;
+  margin-top: 22px;
+  color: rgba(244, 241, 234, .88);
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.hero-trust {
+  color: rgba(244, 241, 234, .9);
+}
+
+.hero-side-note {
+  color: #F4F1EA;
+}
+
+.hero-side-note strong {
+  color: #8ED8B5;
+}
+
+@media (max-width: 720px) {
+  .hero {
+    min-height: 690px;
+  }
+
+  .hero-image {
+    inset: 0;
+    background-position: center 28%;
+  }
+
+  .hero-overlay {
+    background:
+      linear-gradient(0deg,
+        rgba(13, 25, 43, .99) 0%,
+        rgba(13, 25, 43, .96) 48%,
+        rgba(13, 25, 43, .62) 74%,
+        rgba(13, 25, 43, .28) 100%);
+  }
+
+  .hero-inner {
+    min-height: 690px;
+    align-items: flex-end;
+  }
+
+  .hero-copy {
+    max-width: 100%;
+    padding: 76px 0 48px;
+  }
+
+  .hero h1 {
+    max-width: 570px;
+    font-size: clamp(40px, 9.5vw, 56px);
+    line-height: 1.08;
+    letter-spacing: -1.9px;
+  }
+
+  .hero-copy > p {
+    max-width: 490px;
+    margin-top: 18px;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .hero-trust {
+    margin-top: 25px;
+  }
+}
+
+@media (max-width: 390px) {
+  .hero h1 {
+    font-size: 39px;
+    letter-spacing: -1.5px;
+  }
+
+  .hero-copy {
+    padding-bottom: 40px;
+  }
+}
+
+
+/* HOMEPAGE HERO — client-provided portrait, reduced slightly to balance the headline */
+.hero-image {
+  background-image: url("../assets/images/homepage-consultant.webp");
+  background-size: auto 84%;
+  background-repeat: no-repeat;
+  background-position: right 8% center;
+  background-color: #654b40;
+}
+@media (max-width: 720px) {
+  .hero-image { background-size: auto 70%; background-position: center 20%; }
+}

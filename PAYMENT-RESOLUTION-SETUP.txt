@@ -1,0 +1,33 @@
+ATUSERI'S NEXUS — CLIENT CONVERSATION AND PAYMENT RESOLUTION UPDATE
+
+WHAT CHANGED
+1. Client conversation workspace now uses the same component layout, spacing, message bubbles, heading, reply field and green button treatment as the admin conversation workspace. The client still only loads their own enquiries and messages.
+2. Homepage portrait background is scaled down slightly on desktop and mobile.
+3. Admin order details now include two payment decisions:
+   - Confirm manual payment received (bank transfer, cash, POS or other)
+   - Grant complimentary / scholarship access
+   Each action requires a reason and is recorded in order_payment_admin_actions. Complimentary orders are stored with status 'Complimentary' and approved_total 0; they are not recorded as cash received.
+4. Payment verification now checks whether an administrator has already resolved the order. If a Paystack payment nevertheless succeeds after that decision, the webhook records the late payment for reconciliation and does not overwrite the complimentary/manual order status.
+
+IMPORTANT SETUP — DO NOT SKIP
+A. BACK UP YOUR CURRENT PROJECT FOLDER before replacing files.
+B. In Supabase Dashboard > SQL Editor, run:
+   supabase/migrations/202612300001_admin_payment_resolution.sql
+   This creates the secure administrator RPC and audit table. It does not require a service-role key in the browser.
+C. Replace the website files from this package in your local project, preserving the folder structure.
+D. From the project root in PowerShell, redeploy the two updated Edge Functions:
+   supabase functions deploy verify-payment --project-ref bhlyldezqdppkvurycal
+   supabase functions deploy paystack-webhook --project-ref bhlyldezqdppkvurycal
+E. Publish the static website changes to GitHub Pages.
+
+ADMIN USE
+Open an order in the admin dashboard. In “Payment approval / special access”:
+- Choose “Confirm manual payment received” only after independently confirming the transfer/cash/POS payment. Select the method and add a reason. Receipt reference is optional.
+- Choose “Grant complimentary / scholarship access” for a full waiver. Add the reason (e.g. scholarship approval).
+The system records the administrator identity, timestamp, decision, reason, amount and reference in the audit table.
+
+SAFETY NOTE
+A client may still have an old Paystack checkout page open when an administrator resolves the order. The updated callback blocks further verification after admin resolution; if Paystack later reports a successful charge, it is recorded as a late payment for reconciliation and does not overwrite the admin decision. Review such a case promptly for possible refund/reconciliation.
+
+TESTING STATUS
+Static JavaScript syntax and ZIP integrity are checked. The SQL migration has not been run against your live Supabase database, the Edge Functions have not been deployed from this package, and the live browser appearance has not been verified. Complete those steps before using the new payment controls with real clients.

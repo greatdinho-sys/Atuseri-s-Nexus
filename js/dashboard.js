@@ -9,12 +9,41 @@ let statusChart = null;
 let serviceChart = null;
 let selectedEnquiry = null;
 let activeTaskFilter = "All";
+let activeClientDirectoryFilter = "all";
 let pendingDeleteTaskId = null;
 let responseTimelineInterval = null;
+let currentTeamMember = null;
+let currentPermissions = { enquiries: true, clients: true, orders: true, tasks: true, insights: true };
+const IS_PRIMARY_ADMIN = () => supabaseClient?.auth?.getUser && window.__nexusPrimaryAdmin === true;
 
 // ATUSERI'S NEXUS RESPONSE DEADLINE
 const RESPONSE_DEADLINE_HOURS = 48;
 const RESPONSE_DEADLINE_MS = RESPONSE_DEADLINE_HOURS * 60 * 60 * 1000;
+
+// Sign out only after 15 minutes without user activity.
+const ADMIN_IDLE_TIMEOUT_MS = 15 * 60 * 1000;
+let adminIdleTimer = null;
+
+function resetAdminIdleTimer() {
+    if (adminIdleTimer) window.clearTimeout(adminIdleTimer);
+
+    adminIdleTimer = window.setTimeout(async () => {
+        try {
+            await supabaseClient.auth.signOut();
+        } catch (error) {
+            console.error("Automatic administrator sign-out failed:", error);
+        }
+        window.location.replace("admin.html?timeout=1");
+    }, ADMIN_IDLE_TIMEOUT_MS);
+}
+
+function startAdminIdleTimeout() {
+    const activityEvents = ["pointerdown", "pointermove", "keydown", "scroll", "touchstart", "click"];
+    activityEvents.forEach(eventName => {
+        document.addEventListener(eventName, resetAdminIdleTimer, { passive: true });
+    });
+    resetAdminIdleTimer();
+}
 
 const $ = id => document.getElementById(id);
 
@@ -108,12 +137,30 @@ async function checkAdminAccess() {
         return false;
     }
 
-    if (data.user.id !== ADMIN_USER_ID) {
+    if (data.user.id === ADMIN_USER_ID) {
+        window.__nexusPrimaryAdmin = true;
+        currentTeamMember = { role: "administrator", permissions: { enquiries: true, clients: true, orders: true, tasks: true, insights: true } };
+        return true;
+    }
+
+    const { data: member, error: memberError } = await supabaseClient
+        .from("nexus_team_members")
+        .select("id,user_id,email,role,permissions,is_active")
+        .eq("user_id", data.user.id)
+        .eq("is_active", true)
+        .maybeSingle();
+
+    if (memberError || !member) {
         await supabaseClient.auth.signOut();
         window.location.href = "admin.html";
         return false;
     }
 
+    window.__nexusPrimaryAdmin = false;
+    currentTeamMember = member;
+    currentPermissions = member.role === "administrator"
+        ? { enquiries: true, clients: true, orders: true, tasks: true, insights: true }
+        : (member.permissions || {});
     return true;
 }
 
@@ -212,6 +259,7 @@ function getOrderStatusClass(status) {
         "Awaiting Payment": "status-pending",
         "Payment Pending": "status-pending",
         "Paid": "status-converted",
+        "Complimentary": "status-converted",
         "Cancelled": "status-cancelled"
     };
 
@@ -328,7 +376,7 @@ function renderOrders() {
         const client = order.client || order.legacy || {};
         const items = order.items || [];
         const deadline = getOrderDeadline(order);
-        const responseState = order.status === "Paid" ? "Payment verified" : "Payment not yet verified";
+        const responseState = order.status === "Paid" ? (order.payment_resolution === "manual_payment" ? "Manual payment confirmed" : "Payment verified") : order.status === "Complimentary" ? "Complimentary access approved" : "Payment not yet verified";
 
         const itemSummary = items.map(item =>
             `${escapeHTML(item.item_name)} × ${Number(item.quantity) || 1}`
@@ -360,7 +408,7 @@ function renderOrders() {
                 </div>
 
                 <div class="order-card-side">
-                    <strong>${escapeHTML(formatCurrency(order.original_total))}</strong>
+                    <strong>${escapeHTML(formatCurrency(order.status === "Complimentary" ? 0 : (order.approved_total ?? order.original_total)))}</strong>
                     <div class="order-card-actions">
                         <button type="button" class="secondary-button"
                             data-view-order="${escapeHTML(order.id)}">
@@ -375,6 +423,31 @@ function renderOrders() {
             </article>
         `;
     }).join("");
+}
+
+async function refreshUnreadMessageNotifications() {
+    const badge = $("messageNotificationBadge");
+    if (!badge) return;
+    try {
+        const { count, error } = await supabaseClient
+            .from("client_enquiry_messages")
+            .select("id", { count: "exact", head: true })
+            .eq("sender_role", "client")
+            .is("admin_read_at", null);
+        if (error) throw error;
+        const unread = Number(count || 0);
+        badge.textContent = unread > 99 ? "99+" : String(unread);
+        badge.hidden = unread === 0;
+        badge.setAttribute("aria-label", `${unread} unread client ${unread === 1 ? "message" : "messages"}`);
+    } catch (error) {
+        console.warn("Unable to refresh unread message notifications:", error);
+    }
+}
+
+async function markAdminConversationRead(enquiryId) {
+    const { error } = await supabaseClient.rpc("mark_enquiry_messages_read", { p_enquiry_ids: [enquiryId] });
+    if (error) { console.warn("Unable to mark client messages as read:", error); return; }
+    await refreshUnreadMessageNotifications();
 }
 
 async function loadEnquiries() {
@@ -615,7 +688,17 @@ function renderClients() {
     const container = $("clientsList");
     if (!container) return;
     const search = ($("clientSearch")?.value || "").trim().toLowerCase();
-    const clients = clientProfiles.filter(item => [item.full_name, item.business_name, item.email, item.phone, ...(item.orders || []).flatMap(order => (order.items || []).map(service => service.item_name))].join(" ").toLowerCase().includes(search));
+    const clients = clientProfiles.filter(item => {
+        const matchesSearch = [item.full_name, item.business_name, item.email, item.phone, ...(item.orders || []).flatMap(order => (order.items || []).map(service => service.item_name))].join(" ").toLowerCase().includes(search);
+        const isActive = String(item.status || "active").toLowerCase() === "active";
+        const matchesFilter = activeClientDirectoryFilter === "all" || (activeClientDirectoryFilter === "active" ? isActive : !isActive);
+        return matchesSearch && matchesFilter;
+    });
+    const activeCount = clientProfiles.filter(item => String(item.status || "active").toLowerCase() === "active").length;
+    const inactiveCount = clientProfiles.length - activeCount;
+    if ($("clientAllTabCount")) $("clientAllTabCount").textContent = clientProfiles.length;
+    if ($("clientActiveTabCount")) $("clientActiveTabCount").textContent = activeCount;
+    if ($("clientInactiveTabCount")) $("clientInactiveTabCount").textContent = inactiveCount;
     const serviceNames = new Set(clientProfiles.flatMap(client => (client.orders || []).flatMap(order => (order.items || []).map(item => item.item_name))));
     if ($("clientDirectoryCount")) $("clientDirectoryCount").textContent = clientProfiles.length;
     if ($("clientServiceCount")) $("clientServiceCount").textContent = serviceNames.size;
@@ -965,6 +1048,7 @@ async function sendEnquiryReply(event) {
         feedback.style.color = "#43866A";
         feedback.textContent = "Reply sent and saved to the conversation.";
         await loadEnquiryConversation(selectedEnquiry.id);
+        await refreshUnreadMessageNotifications();
         await supabaseClient.from("client_enquiries").update({ status: "In Discussion" }).eq("id", selectedEnquiry.id).in("status", ["New", "Contacted"]);
         await loadEnquiries();
     } catch (error) {
@@ -999,6 +1083,7 @@ function openEnquiryModal(id) {
     if (replyLink) replyLink.href = `mailto:${encodeURIComponent(item.email || "")}?subject=${encodeURIComponent(`ATUSERI'S NEXUS enquiry follow-up`)}`;
     if (whatsappLink) whatsappLink.href = `https://wa.me/${String(item.phone || "").replace(/[^0-9]/g, "")}`;
 
+    markAdminConversationRead(item.id);
     loadEnquiryConversation(item.id);
     $("enquiryReplyText").value = "";
     $("enquiryReplyFeedback").textContent = "";
@@ -1684,11 +1769,61 @@ function openOrderModal(id) {
     $("orderAdminComments").value = order.admin_notes || "";
     $("orderDecisionActions").hidden = true;
     $("orderPaymentNotice").hidden = false;
-    $("orderPaymentNotice").textContent = order.status === "Paid" ? "Payment verified. This order is ready for service delivery management." : "Payment is not yet verified. Do not mark this order as paid manually.";
+    $("orderPaymentNotice").textContent = order.status === "Paid" ? (order.payment_resolution === "manual_payment" ? `Manual payment confirmed by administrator. ${order.payment_resolution_reason || ""}` : "Payment verified. This order is ready for service delivery management.") : order.status === "Complimentary" ? `Complimentary / scholarship access approved. No payment was collected. ${order.payment_resolution_reason || ""}` : "Payment is not yet verified. Use the payment decision below only for an externally confirmed payment or approved complimentary access.";
+    $("orderPaymentNotice").hidden = false;
+    const resolutionPanel = $("orderPaymentResolutionPanel");
+    if (resolutionPanel) resolutionPanel.hidden = ["Paid", "Complimentary", "Rejected", "Cancelled"].includes(order.status);
+    if ($("paymentResolutionType")) $("paymentResolutionType").value = "manual_payment";
+    if ($("manualPaymentFields")) $("manualPaymentFields").hidden = false;
+    if ($("manualPaymentReference")) $("manualPaymentReference").value = "";
+    if ($("paymentResolutionReason")) $("paymentResolutionReason").value = "";
+    if ($("paymentResolutionFeedback")) { $("paymentResolutionFeedback").textContent = ""; $("paymentResolutionFeedback").classList.remove("error"); }
     $("orderDecisionMessage").textContent = "";
     $("orderModal").hidden = false;
     $("orderModal").classList.add("active");
     document.body.classList.add("modal-open");
+}
+
+async function applyOrderPaymentResolution() {
+    if (!selectedOrder) return;
+    const resolution = $("paymentResolutionType")?.value || "manual_payment";
+    const reason = ($("paymentResolutionReason")?.value || "").trim();
+    const method = $("manualPaymentMethod")?.value || "";
+    const reference = ($("manualPaymentReference")?.value || "").trim();
+    const feedback = $("paymentResolutionFeedback");
+    const button = $("applyPaymentResolution");
+    if (!reason) { feedback.textContent = "Please enter a reason for this decision."; feedback.classList.add("error"); return; }
+    if (resolution === "manual_payment" && !method) { feedback.textContent = "Please select the payment method."; feedback.classList.add("error"); return; }
+    const label = resolution === "complimentary" ? "grant complimentary / scholarship access" : "confirm that the manual payment was received";
+    if (!window.confirm(`Are you sure you want to ${label} for ${selectedOrder.order_number}? This action will be recorded in the admin audit log.`)) return;
+    button.disabled = true;
+    button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Applying…';
+    feedback.textContent = ""; feedback.classList.remove("error");
+    try {
+        const { data, error } = await supabaseClient.rpc("admin_resolve_order_payment", {
+            p_order_id: selectedOrder.id,
+            p_resolution: resolution,
+            p_reason: reason,
+            p_payment_method: resolution === "manual_payment" ? method : null,
+            p_payment_reference: resolution === "manual_payment" ? (reference || null) : null
+        });
+        if (error) throw error;
+        if (!data?.success) throw new Error("The payment decision could not be confirmed.");
+        const orderId = selectedOrder.id;
+        await loadOrders();
+        openOrderModal(orderId);
+        if ($("paymentResolutionFeedback")) {
+            $("paymentResolutionFeedback").textContent = resolution === "complimentary"
+                ? "Complimentary access approved and recorded."
+                : "Manual payment confirmed and recorded.";
+        }
+    } catch (error) {
+        feedback.textContent = error.message || "Unable to apply the payment decision.";
+        feedback.classList.add("error");
+    } finally {
+        button.disabled = false;
+        button.innerHTML = '<i class="fa-solid fa-check-circle"></i> Apply payment decision';
+    }
 }
 
 function closeOrderModal() {
@@ -1976,9 +2111,67 @@ async function confirmDeleteTask() {
     }
 }
 
+// AUDIT LOG AND TEAM MANAGEMENT (primary administrator only)
+function canAccessSection(section) {
+    if (window.__nexusPrimaryAdmin || currentTeamMember?.role === "administrator") return true;
+    return Boolean(currentPermissions[section]);
+}
+
+function applyWorkspacePermissions() {
+    const ownerOnly = ["team"];
+    document.querySelectorAll(".sidebar-link[data-section]").forEach(link => {
+        const section = link.dataset.section;
+        const allowed = ownerOnly.includes(section) ? window.__nexusPrimaryAdmin : canAccessSection(section);
+        link.hidden = !allowed;
+    });
+    const profileRole = document.querySelector(".sidebar-profile small");
+    if (profileRole) profileRole.textContent = window.__nexusPrimaryAdmin ? "Primary Administrator" : (currentTeamMember?.role === "administrator" ? "Administrator" : "Restricted Team Member");
+}
+
+function auditSafeText(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c])); }
+async function loadAuditLog() {
+    const rows = $("auditLogRows"); if (!rows) return;
+    rows.innerHTML = '<div class="audit-empty">Loading audit activity…</div>';
+    let query = supabaseClient.from("nexus_audit_log").select("id,actor_email,action,entity_table,record_id,record_label,old_data,new_data,created_at").order("created_at", { ascending: false }).limit(200);
+    const filter = $("auditEntityFilter")?.value || "all"; if (filter !== "all") query = query.eq("entity_table", filter);
+    const { data, error } = await query;
+    if (error) { rows.innerHTML = `<div class="audit-empty">${auditSafeText(error.message)}. Apply migration 202612300003 first.</div>`; return; }
+    const term = ($("auditSearch")?.value || "").toLowerCase();
+    const filtered = (data || []).filter(item => `${item.action} ${item.entity_table} ${item.record_label || ""} ${item.record_id || ""} ${item.actor_email || ""}`.toLowerCase().includes(term));
+    rows.innerHTML = filtered.length ? filtered.map(item => `<article class="audit-entry"><div class="audit-entry-main"><span class="audit-entry-type">${auditSafeText(item.entity_table.replaceAll("_", " "))}</span><strong>${auditSafeText(item.action)}</strong><p>${auditSafeText(item.record_label || item.record_id || "Record")}</p></div><div class="audit-entry-meta"><span><i class="fa-regular fa-user"></i> ${auditSafeText(item.actor_email || "System / automated process")}</span><time><i class="fa-regular fa-clock"></i> ${auditSafeText(formatDateTime(item.created_at))}</time></div></article>`).join("") : '<div class="audit-empty">No matching audit activity yet.</div>';
+}
+
+async function loadTeamMembers() {
+    const target = $("teamMembersList"); if (!target) return;
+    target.innerHTML = '<p class="empty-state">Loading team members…</p>';
+    const { data, error } = await supabaseClient.from("nexus_team_members").select("id,email,role,permissions,is_active,invited_at,accepted_at").order("invited_at", { ascending: false });
+    if (error) { target.innerHTML = `<p class="empty-state">${auditSafeText(error.message)}. Apply migration 202612300003 first.</p>`; return; }
+    target.innerHTML = data?.length ? data.map(member => `<div class="team-member-row"><div class="team-member-avatar">${auditSafeText(member.email.slice(0,1).toUpperCase())}</div><div class="team-member-details"><strong>${auditSafeText(member.email)}</strong><small>${member.role === "administrator" ? "Administrator" : `Restricted · ${Object.entries(member.permissions || {}).filter(([,v])=>v).map(([k])=>k).join(", ") || "No sections"}`}</small><small>${member.accepted_at ? "Invitation accepted" : "Invitation pending"}</small></div><span class="team-member-status ${member.is_active ? "is-active" : "is-disabled"}">${member.is_active ? "Active" : "Disabled"}</span><button type="button" class="secondary-button team-toggle-button" data-team-id="${member.id}" data-active="${member.is_active}">${member.is_active ? "Remove access" : "Restore"}</button></div>`).join("") : '<p class="empty-state">No team members have been invited yet.</p>';
+    target.querySelectorAll("[data-team-id]").forEach(button => button.addEventListener("click", async () => {
+      const active = button.dataset.active === "true"; if (!confirm(`${active ? "Remove access for" : "Restore access for"} this team member?`)) return;
+      const { error: updateError } = await supabaseClient.from("nexus_team_members").update({ is_active: !active, updated_at: new Date().toISOString() }).eq("id", button.dataset.teamId);
+      if (updateError) alert(updateError.message); else await loadTeamMembers();
+    }));
+}
+
+async function inviteTeamMember(event) {
+    event.preventDefault(); const feedback = $("teamInviteFeedback"); const submit = $("sendTeamInvite");
+    const email = $("teamInviteEmail").value.trim(); const role = $("teamInviteRole").value;
+    const permissions = [...document.querySelectorAll('input[name="teamPermission"]:checked')].map(input => input.value);
+    if (role === "restricted" && !permissions.length) { feedback.textContent = "Select at least one permission for a restricted member."; return; }
+    submit.disabled = true; feedback.textContent = "Sending invitation…";
+    const { data, error } = await supabaseClient.functions.invoke("invite-team-member", { body: { email, role, permissions } });
+    submit.disabled = false;
+    if (error || data?.error) { feedback.textContent = data?.error || error.message || "Invitation failed."; return; }
+    feedback.textContent = data.message || "Invitation sent."; $("teamInviteForm").reset(); $("teamInviteRole").value = "restricted"; $("teamPermissionFields").hidden = false; await loadTeamMembers();
+}
+
 // NAVIGATION
 
 function openSection(sectionId) {
+    if (sectionId === "team" && !window.__nexusPrimaryAdmin) sectionId = "overview";
+    if (["audit", "settings"].includes(sectionId) && !canAccessSection("audit")) sectionId = "overview";
+    if (["enquiries", "clients", "orders", "tasks", "insights"].includes(sectionId) && !canAccessSection(sectionId)) sectionId = "overview";
     document.querySelectorAll(".dashboard-section").forEach(section => {
         section.classList.toggle(
             "active-section",
@@ -2006,6 +2199,8 @@ function openSection(sectionId) {
             serviceChart?.resize();
         });
     }
+    if (sectionId === "audit") loadAuditLog();
+    if (sectionId === "team" && window.__nexusPrimaryAdmin) loadTeamMembers();
 }
 
 // PROFILE DROPDOWN
@@ -2108,6 +2303,10 @@ function attachEventListeners() {
         }
     });
     $("closeOrderModal")?.addEventListener("click", closeOrderModal);
+    $("paymentResolutionType")?.addEventListener("change", () => {
+        if ($("manualPaymentFields")) $("manualPaymentFields").hidden = $("paymentResolutionType").value !== "manual_payment";
+    });
+    $("applyPaymentResolution")?.addEventListener("click", applyOrderPaymentResolution);
     $("cancelDeleteOrderButton")?.addEventListener("click", closeOrderDeleteModal);
     $("closeOrderDeleteModal")?.addEventListener("click", closeOrderDeleteModal);
     $("confirmDeleteOrderButton")?.addEventListener("click", confirmDeleteOrder);
@@ -2131,6 +2330,11 @@ function attachEventListeners() {
     $("statusFilter").addEventListener("change", renderEnquiries);
 
     $("clientSearch").addEventListener("input", renderClients);
+    document.querySelectorAll("[data-client-filter]").forEach(button => button.addEventListener("click", () => {
+        activeClientDirectoryFilter = button.dataset.clientFilter || "all";
+        document.querySelectorAll("[data-client-filter]").forEach(tab => tab.classList.toggle("active", tab === button));
+        renderClients();
+    }));
 
     // Enquiry viewing
 
@@ -2318,6 +2522,14 @@ function attachEventListeners() {
         closeProfileDropdown();
     });
 
+    // Audit log and team management
+    $("refreshAuditLog")?.addEventListener("click", loadAuditLog);
+    $("auditEntityFilter")?.addEventListener("change", loadAuditLog);
+    $("auditSearch")?.addEventListener("input", loadAuditLog);
+    $("refreshTeamMembers")?.addEventListener("click", loadTeamMembers);
+    $("teamInviteForm")?.addEventListener("submit", inviteTeamMember);
+    $("teamInviteRole")?.addEventListener("change", () => { $("teamPermissionFields").hidden = $("teamInviteRole").value === "administrator"; });
+
     // Logout
 
     $("logoutButton").addEventListener("click", signOutAdmin);
@@ -2362,8 +2574,11 @@ async function startDashboard() {
 
     if (!authorised) return;
 
+    startAdminIdleTimeout();
     attachEventListeners();
+    $("messageNotificationButton")?.addEventListener("click", () => openSection("enquiries"));
     await loadAdministratorProfile();
+    applyWorkspacePermissions();
 
     const requestedSection = window.location.hash.replace("#", "");
 
@@ -2374,6 +2589,8 @@ async function startDashboard() {
         "clients",
         "insights",
         "tasks",
+        "audit",
+        "team",
         "settings"
     ];
 
@@ -2383,7 +2600,15 @@ async function startDashboard() {
             : "overview"
     );
 
-    await Promise.all([loadEnquiries(), loadOrders(), loadTasks(), loadClients()]);
+    const startupTasks = [refreshUnreadMessageNotifications()];
+    if (canAccessSection("enquiries")) startupTasks.push(loadEnquiries());
+    if (canAccessSection("orders")) startupTasks.push(loadOrders());
+    if (canAccessSection("tasks")) startupTasks.push(loadTasks());
+    if (canAccessSection("clients")) startupTasks.push(loadClients());
+    if (window.__nexusPrimaryAdmin) startupTasks.push(loadTeamMembers());
+    if (canAccessSection("audit") && requestedSection === "audit") startupTasks.push(loadAuditLog());
+    await Promise.all(startupTasks);
+    window.setInterval(refreshUnreadMessageNotifications, 30000);
 }
 
 startDashboard();
