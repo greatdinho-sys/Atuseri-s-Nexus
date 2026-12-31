@@ -2,7 +2,7 @@ ATUSERI'S NEXUS — ENQUIRY DELETION & EMAIL ALERTS
 
 WHAT THIS UPDATE ADDS
 1. Administrator-only delete control on each enquiry card.
-2. Administrator-only Delete all enquiries action with a typed DELETE ALL confirmation.
+2. Administrator-only Delete all enquiries action with a clear confirmation modal (no typing required).
 3. Secure Supabase Edge Function for public contact-form enquiries.
 4. Email alerts after successful contact enquiries and website orders.
 5. Client accounts are not deleted when an enquiry/order is deleted.

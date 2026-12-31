@@ -692,23 +692,50 @@ async function deleteEnquiry(enquiryId) {
     }
 }
 
-async function deleteAllEnquiries() {
-    if (!enquiries.length) { alert("There are no enquiries to delete."); return; }
-    const typed = window.prompt(`This will permanently delete ALL ${enquiries.length} enquiries, their conversation histories and linked orders. Client accounts will remain. Type DELETE ALL to confirm.`);
-    if (typed !== "DELETE ALL") return;
-    const button = $("deleteAllEnquiriesButton");
+function deleteAllEnquiries() {
+    if (!enquiries.length) {
+        showOrderToast("No enquiries to delete", "There are currently no enquiries in your inbox.", "error");
+        return;
+    }
+    const count = enquiries.length;
+    const countLabel = $("deleteAllEnquiriesCount");
+    if (countLabel) countLabel.textContent = `${count} ${count === 1 ? "enquiry" : "enquiries"}`;
+    const modal = $("deleteAllEnquiriesConfirmModal");
+    if (!modal) return;
+    modal.hidden = false;
+    modal.classList.add("active");
+    document.body.classList.add("modal-open");
+    $("confirmDeleteAllEnquiriesButton")?.focus();
+}
+
+function closeDeleteAllEnquiriesModal() {
+    const modal = $("deleteAllEnquiriesConfirmModal");
+    if (!modal) return;
+    modal.classList.remove("active");
+    modal.hidden = true;
+    if ($("orderModal")?.hidden && $("orderDeleteConfirmModal")?.hidden) document.body.classList.remove("modal-open");
+}
+
+async function confirmDeleteAllEnquiries() {
+    const button = $("confirmDeleteAllEnquiriesButton");
+    const trigger = $("deleteAllEnquiriesButton");
+    if (button?.disabled) return;
     if (button) { button.disabled = true; button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Deleting…'; }
+    if (trigger) trigger.disabled = true;
     try {
         const { error } = await supabaseClient.rpc("admin_delete_all_client_enquiries");
         if (error) throw error;
         selectedEnquiry = null;
+        closeDeleteAllEnquiriesModal();
         await loadEnquiries();
-        showOrderToast("Enquiries deleted", "All enquiries and linked records were permanently deleted. Client accounts remain.", "success");
+        showOrderToast("Enquiries deleted", "All enquiries, conversation histories and linked orders were permanently deleted. Client accounts remain.", "success");
     } catch (error) {
         console.error("Unable to delete all enquiries:", error);
-        alert(error.message || "Enquiries could not be deleted.");
+        closeDeleteAllEnquiriesModal();
+        showOrderToast("Unable to delete enquiries", error.message || "Enquiries could not be deleted. Please try again.", "error");
     } finally {
-        if (button) { button.disabled = false; button.innerHTML = '<i class="fa-regular fa-trash-can"></i> Delete all enquiries'; }
+        if (button) { button.disabled = false; button.innerHTML = '<i class="fa-regular fa-trash-can"></i> Yes, delete all'; }
+        if (trigger) trigger.disabled = false;
     }
 }
 
@@ -2685,7 +2712,8 @@ function attachEventListeners() {
         if (selectedOrder) deleteOrder(selectedOrder.id);
     });
     document.addEventListener("keydown", event => {
-        if (event.key === "Escape" && $("orderDeleteConfirmModal") && !$("orderDeleteConfirmModal").hidden) closeOrderDeleteModal();
+        if (event.key === "Escape" && $("deleteAllEnquiriesConfirmModal") && !$("deleteAllEnquiriesConfirmModal").hidden) closeDeleteAllEnquiriesModal();
+        else if (event.key === "Escape" && $("orderDeleteConfirmModal") && !$("orderDeleteConfirmModal").hidden) closeOrderDeleteModal();
         else if (event.key === "Escape" && $("orderModal") && !$("orderModal").hidden) closeOrderModal();
     });
     $("orderModal")?.addEventListener("click", event => {
@@ -2722,6 +2750,10 @@ function attachEventListeners() {
         if (button) openEnquiryModal(button.dataset.viewEnquiry);
     });
     $("deleteAllEnquiriesButton")?.addEventListener("click", deleteAllEnquiries);
+    $("cancelDeleteAllEnquiriesButton")?.addEventListener("click", closeDeleteAllEnquiriesModal);
+    $("closeDeleteAllEnquiriesModal")?.addEventListener("click", closeDeleteAllEnquiriesModal);
+    $("confirmDeleteAllEnquiriesButton")?.addEventListener("click", confirmDeleteAllEnquiries);
+    $("deleteAllEnquiriesConfirmModal")?.addEventListener("click", event => { if (event.target === $("deleteAllEnquiriesConfirmModal")) closeDeleteAllEnquiriesModal(); });
 
     $("clientsList").addEventListener("click", event => {
         const profileToggle = event.target.closest(".client-profile-toggle");

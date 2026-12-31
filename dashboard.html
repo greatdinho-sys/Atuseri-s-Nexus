@@ -881,6 +881,21 @@
 </div>
 <div class="order-toast" id="orderToast" role="status" aria-live="polite" hidden></div>
 
+<!-- DELETE ALL ENQUIRIES CONFIRMATION -->
+<div class="modal-overlay order-delete-confirm-modal" id="deleteAllEnquiriesConfirmModal" hidden>
+  <section class="order-confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="deleteAllEnquiriesTitle" aria-describedby="deleteAllEnquiriesDescription">
+    <button type="button" class="order-confirm-close" id="closeDeleteAllEnquiriesModal" aria-label="Close">&times;</button>
+    <div class="order-confirm-icon"><i class="fa-regular fa-trash-can"></i></div>
+    <span class="section-eyebrow">CLIENT ENQUIRY MANAGEMENT</span>
+    <h2 id="deleteAllEnquiriesTitle">Delete all enquiries?</h2>
+    <p id="deleteAllEnquiriesDescription">You are about to permanently delete <strong id="deleteAllEnquiriesCount">all enquiries</strong>, including their conversation histories and linked orders. Client portal accounts will remain active. This action cannot be undone.</p>
+    <div class="order-confirm-actions">
+      <button type="button" class="order-confirm-cancel" id="cancelDeleteAllEnquiriesButton">Cancel</button>
+      <button type="button" class="order-confirm-delete" id="confirmDeleteAllEnquiriesButton"><i class="fa-regular fa-trash-can"></i> Yes, delete all</button>
+    </div>
+  </section>
+</div>
+
 <!-- TASK MODAL -->
 <div class="modal-overlay" id="taskModal" hidden>
     <div class="modal-card task-modal-card" role="dialog" aria-modal="true">

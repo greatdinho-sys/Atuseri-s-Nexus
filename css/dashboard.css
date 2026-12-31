@@ -2958,3 +2958,11 @@ button[data-task-filter].active {
 @media(max-width:650px){#clients .client-directory-card{grid-template-columns:38px minmax(0,1fr);row-gap:9px}#clients .client-directory-card>.client-profile-toggle{grid-column:1/-1;grid-row:auto;justify-self:start}}
 
 .audit-pagination{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 2px;color:#748091;font-size:11px}.audit-pagination>div{display:flex;align-items:center;gap:10px}.audit-pagination button{padding:7px 11px;border:1px solid #dce3e8;border-radius:7px;background:#fff;color:#344054;font:700 10px 'DM Sans',sans-serif;cursor:pointer}.audit-pagination button:disabled{opacity:.4;cursor:not-allowed}.audit-pagination strong{color:#17243a;font-size:10px}.audit-change-summary{display:block;margin-top:6px;color:#788594;font-size:10px;line-height:1.55}.learning-modal-open{overflow:hidden}.business-hours-card{margin-top:14px}.team-member-row{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;align-items:center;gap:12px}.team-member-details strong{display:block;color:#17243a;font:800 13px Manrope}.team-member-details small{display:block;margin-top:3px;color:#778292;font-size:10px;overflow-wrap:anywhere}.team-member-status{white-space:nowrap}@media(max-width:700px){.team-member-row{grid-template-columns:36px minmax(0,1fr);align-items:start}.team-member-status,.team-member-actions{grid-column:2;justify-self:start}.audit-pagination{align-items:flex-start;flex-direction:column}}
+
+
+/* DELETE ALL ENQUIRIES — clear, standard confirmation modal */
+#deleteAllEnquiriesConfirmModal.active { display:flex; z-index:2150; }
+#deleteAllEnquiriesConfirmModal[hidden] { display:none !important; }
+#deleteAllEnquiriesConfirmModal .order-confirm-card { width:min(100%,460px); }
+#deleteAllEnquiriesConfirmModal .order-confirm-delete { min-width:145px; justify-content:center; }
+@media(max-width:700px){#deleteAllEnquiriesConfirmModal .order-confirm-card{width:calc(100vw - 30px);padding:23px 20px}#deleteAllEnquiriesConfirmModal .order-confirm-actions{justify-content:stretch}#deleteAllEnquiriesConfirmModal .order-confirm-actions button{flex:1}}
