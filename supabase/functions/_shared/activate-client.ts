@@ -13,7 +13,7 @@ export async function activateClientForPaidOrder(db: any, orderId: string) {
   const email = String(enquiry.email || profile?.email || "").trim().toLowerCase();
   if (!email) throw new Error("The paid order does not contain a customer email address.");
   if (!profile) {
-    const { data, error } = await db.from("client_profiles").select("id,user_id,full_name,business_name,email,phone").eq("email", email).limit(1).maybeSingle();
+    const { data, error } = await db.from("client_profiles").select("id,user_id,full_name,business_name,email,phone").ilike("email", email).limit(1).maybeSingle();
     if (error) throw new Error(`Client profile lookup failed: ${error.message}`);
     profile = data;
   }
@@ -55,7 +55,7 @@ export async function activateClientForPaidOrder(db: any, orderId: string) {
   for (const item of order.items || []) {
     const key = String(item.catalogue_key || "");
     if (!key.startsWith("training-")) continue;
-    const { error: enrolmentError } = await db.from("training_enrolments").insert({ user_id: userId, learner_email: email, client_profile_id: profileId, order_id: orderId, programme_key: key, enrolment_type: "individual", delivery_modes: ["live_zoom", "recorded"], status: "Awaiting Onboarding" });
+    const { error: enrolmentError } = await db.from("training_enrolments").insert({ user_id: userId, learner_email: email, client_profile_id: profileId, order_id: orderId, programme_key: key, delivery_modes: ["live_zoom", "recorded"], status: "Awaiting Onboarding" });
     if (enrolmentError && !String(enrolmentError.message || "").toLowerCase().includes("duplicate")) {
       console.error("Training enrolment could not be created:", enrolmentError.message);
     }

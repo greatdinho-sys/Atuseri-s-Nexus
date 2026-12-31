@@ -1,5 +1,6 @@
--- ATUSERI'S NEXUS: scholarship review and training workspace foundation.
--- Apply after the existing 20261229/20261230 migrations.
+-- ATUSERI'S NEXUS: scholarship review and individual training workspace.
+-- Individual learners only: no cohorts, group enrolments or cohort assignments.
+-- Apply after the existing client/order/audit foundation migrations.
 begin;
 
 create table if not exists public.scholarship_codes (
@@ -63,9 +64,7 @@ create table if not exists public.training_enrolments (
   client_profile_id uuid references public.client_profiles(id) on delete set null,
   order_id uuid references public.client_orders(id) on delete set null,
   programme_key text not null references public.training_programmes(programme_key),
-  enrolment_type text not null default 'individual' check (enrolment_type in ('individual','group')),
   delivery_modes text[] not null default array['live_zoom','recorded'],
-  cohort_name text,
   status text not null default 'Awaiting Onboarding' check (status in ('Awaiting Onboarding','Scheduled','Active','On Hold','Completed','Cancelled')),
   starts_at timestamptz,
   completed_at timestamptz,
@@ -77,23 +76,9 @@ create table if not exists public.training_enrolments (
 create index if not exists training_enrolments_user_idx on public.training_enrolments(user_id, created_at desc);
 create index if not exists training_enrolments_email_idx on public.training_enrolments(lower(learner_email), created_at desc);
 
-create table if not exists public.training_cohorts (
-  id uuid primary key default gen_random_uuid(),
-  programme_key text not null references public.training_programmes(programme_key) on delete cascade,
-  cohort_name text not null,
-  starts_at timestamptz,
-  ends_at timestamptz,
-  capacity integer check (capacity is null or capacity > 0),
-  status text not null default 'Planned' check (status in ('Planned','Open','In Progress','Completed','Cancelled')),
-  created_at timestamptz not null default now()
-);
-
-alter table public.training_enrolments add column if not exists cohort_id uuid references public.training_cohorts(id) on delete set null;
-
 create table if not exists public.training_sessions (
   id uuid primary key default gen_random_uuid(),
   programme_key text not null references public.training_programmes(programme_key) on delete cascade,
-  cohort_id uuid references public.training_cohorts(id) on delete cascade,
   enrolment_id uuid references public.training_enrolments(id) on delete cascade,
   session_title text not null,
   delivery_mode text not null check (delivery_mode in ('live_zoom','recorded')),
@@ -119,9 +104,20 @@ alter table public.scholarship_codes enable row level security;
 alter table public.scholarship_requests enable row level security;
 alter table public.training_programmes enable row level security;
 alter table public.training_enrolments enable row level security;
-alter table public.training_cohorts enable row level security;
 alter table public.training_sessions enable row level security;
 alter table public.training_lessons enable row level security;
+
+
+-- Explicit API privileges; row-level policies below restrict authenticated access.
+grant select, insert, update, delete on public.scholarship_codes to authenticated;
+grant select on public.scholarship_requests to authenticated;
+grant select on public.training_programmes to anon, authenticated;
+grant insert, update, delete on public.training_programmes to authenticated;
+grant select, update on public.training_enrolments to authenticated;
+grant select, insert, update, delete on public.training_sessions to authenticated;
+grant select, insert, update, delete on public.training_lessons to authenticated;
+grant all on public.scholarship_codes, public.scholarship_requests, public.training_programmes,
+  public.training_enrolments, public.training_sessions, public.training_lessons to service_role;
 
 drop policy if exists "Nexus admin manages scholarship codes" on public.scholarship_codes;
 create policy "Nexus admin manages scholarship codes" on public.scholarship_codes for all to authenticated
@@ -149,12 +145,8 @@ drop policy if exists "Learners read published lessons" on public.training_lesso
 create policy "Learners read published lessons" on public.training_lessons for select to authenticated using (is_published = true and exists(select 1 from public.training_enrolments e where (e.user_id = auth.uid() or lower(e.learner_email) = lower(coalesce(auth.jwt() ->> 'email',''))) and e.programme_key = training_lessons.programme_key));
 drop policy if exists "Nexus admin manages training lessons" on public.training_lessons;
 create policy "Nexus admin manages training lessons" on public.training_lessons for all to authenticated using (auth.uid() = '989014d1-a958-4915-8652-d1637626e50a'::uuid) with check (auth.uid() = '989014d1-a958-4915-8652-d1637626e50a'::uuid);
-drop policy if exists "Learners read own training cohorts" on public.training_cohorts;
-create policy "Learners read own training cohorts" on public.training_cohorts for select to authenticated using (exists(select 1 from public.training_enrolments e where (e.user_id = auth.uid() or lower(e.learner_email) = lower(coalesce(auth.jwt() ->> 'email',''))) and e.cohort_id = training_cohorts.id));
-drop policy if exists "Nexus admin manages training cohorts" on public.training_cohorts;
-create policy "Nexus admin manages training cohorts" on public.training_cohorts for all to authenticated using (auth.uid() = '989014d1-a958-4915-8652-d1637626e50a'::uuid) with check (auth.uid() = '989014d1-a958-4915-8652-d1637626e50a'::uuid);
 drop policy if exists "Learners read own training sessions" on public.training_sessions;
-create policy "Learners read own training sessions" on public.training_sessions for select to authenticated using (exists(select 1 from public.training_enrolments e where (e.user_id = auth.uid() or lower(e.learner_email) = lower(coalesce(auth.jwt() ->> 'email',''))) and e.programme_key = training_sessions.programme_key and (training_sessions.enrolment_id is null or training_sessions.enrolment_id = e.id) and (training_sessions.cohort_id is null or training_sessions.cohort_id = e.cohort_id)));
+create policy "Learners read own training sessions" on public.training_sessions for select to authenticated using (exists(select 1 from public.training_enrolments e where (e.user_id = auth.uid() or lower(e.learner_email) = lower(coalesce(auth.jwt() ->> 'email',''))) and e.programme_key = training_sessions.programme_key and (training_sessions.enrolment_id is null or training_sessions.enrolment_id = e.id)));
 drop policy if exists "Nexus admin manages training sessions" on public.training_sessions;
 create policy "Nexus admin manages training sessions" on public.training_sessions for all to authenticated using (auth.uid() = '989014d1-a958-4915-8652-d1637626e50a'::uuid) with check (auth.uid() = '989014d1-a958-4915-8652-d1637626e50a'::uuid);
 
@@ -201,7 +193,7 @@ begin
   values(v_order_id,p_programme_key,v_programme.title,'Professional Training',1,v_programme.price,v_programme.price);
   insert into public.scholarship_requests(order_id,code_id,learner_email,learner_name,learner_phone,learner_business_name,programme_key)
   values(v_order_id,v_code.id,v_email,trim(p_full_name),trim(p_phone),nullif(trim(p_business_name),''),p_programme_key) returning id into v_request_id;
-  update public.scholarship_codes set used_at=now(),redeemed_email=v_email where id=v_code.id;
+  update public.scholarship_codes set used_at=now(), used_by=(select id from auth.users where lower(email)=v_email order by created_at limit 1), redeemed_email=v_email where id=v_code.id;
   return jsonb_build_object('success',true,'request_id',v_request_id,'order_id',v_order_id,'order_number',v_order_number,'status','Pending Scholarship Review');
 end;
 $$;
@@ -221,8 +213,8 @@ begin
  update public.scholarship_requests set status=p_decision,decision_notes=nullif(trim(p_notes),''),reviewed_by=p_admin_id,reviewed_at=now() where id=p_request_id;
  if p_decision='Approved' then
    update public.client_orders set status='Complimentary',approved_total=0,approved_at=now(),admin_notes=coalesce(nullif(trim(p_notes),''),admin_notes),updated_at=now() where id=v_req.order_id;
-   insert into public.training_enrolments(user_id,learner_email,client_profile_id,order_id,programme_key,enrolment_type,delivery_modes,status)
-   values(v_req.learner_user_id,v_req.learner_email,null,v_req.order_id,v_req.programme_key,'individual',array['live_zoom','recorded'],'Awaiting Onboarding')
+   insert into public.training_enrolments(user_id,learner_email,client_profile_id,order_id,programme_key,delivery_modes,status)
+   values(v_req.learner_user_id,v_req.learner_email,null,v_req.order_id,v_req.programme_key,array['live_zoom','recorded'],'Awaiting Onboarding')
    on conflict(learner_email,order_id,programme_key) do nothing;
  else
    update public.client_orders set status='Scholarship Rejected',admin_notes=coalesce(nullif(trim(p_notes),''),admin_notes),updated_at=now() where id=v_req.order_id;
@@ -262,3 +254,6 @@ drop trigger if exists scholarship_code_audit_trigger on public.scholarship_code
 create trigger scholarship_code_audit_trigger after insert or update on public.scholarship_codes
 for each row execute function public.audit_scholarship_code_change();
 commit;
+
+-- Refresh the PostgREST schema cache so the new tables are visible to the dashboard.
+notify pgrst, 'reload schema';

@@ -118,9 +118,9 @@ ADMIN SCHOLARSHIP MANAGEMENT
 
 TRAINING WORKSPACE FOUNDATION
 - Training programmes are stored centrally.
-- Enrolments support individual or group delivery and can be assigned to a named cohort.
+- Enrolments are individual learner records; group and cohort delivery are not supported.
 - Delivery modes support live Zoom sessions and recorded lessons.
-- The admin workspace can create cohorts, publish Zoom/recorded resources and assign existing learners to individual or group delivery.
+- The admin workspace publishes Zoom/recorded resources against a specific individual learner enrolment.
 - Training sessions and published lessons are stored separately from service-delivery tasks.
 - The client dashboard now includes My Training and displays approved enrolments, progress, published lessons and Zoom/recording links when configured.
 - Certificates are not automatically issued by this update; certificate records and earned-status workflow still require a later implementation.
@@ -128,7 +128,7 @@ TRAINING WORKSPACE FOUNDATION
 REQUIRED SUPABASE SETUP
 1. Back up your database before applying changes.
 2. Run: supabase/migrations/202612310001_scholarships_and_training.sql
-3. Deploy the new Edge Functions: submit-scholarship-request and review-scholarship-request.
+3. Deploy/redeploy the Edge Functions: submit-scholarship-request, review-scholarship-request, verify-payment and paystack-webhook. The last two share the updated individual-training activation helper.
 4. Confirm SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are available to Edge Functions. Keep the service-role key private in Supabase secrets only.
 5. Publish the updated checkout.html, dashboard.html, client-dashboard.html, js/catalogue.js, js/dashboard.js, and css/scholarships-training.css.
 6. Test with a dedicated test learner and a newly generated code before issuing real codes.

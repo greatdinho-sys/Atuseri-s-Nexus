@@ -15,4 +15,4 @@ Preserved:
 No SQL migration or Supabase deployment is required for this visual update. Publish the updated static website files to GitHub Pages to view the changes.
 
 31 DECEMBER 2026 UPDATE
-The client workspace now includes a My Training panel for approved training enrolments, progress, recorded lesson links and live Zoom links. The admin workspace adds Scholarships & Training for code issuance/review, training programme pricing/duration, cohorts, resources and learner delivery/progress management. This is the first training workspace implementation; see IMPLEMENTATION-UPDATE-20261231.txt for remaining dashboard work.
+The client workspace now includes a My Training panel for approved training enrolments, progress, recorded lesson links and live Zoom links. The admin workspace adds Scholarships & Training for code issuance/review, training programme pricing/duration, individual learner resources and learner delivery/progress management. This is the first training workspace implementation; see IMPLEMENTATION-UPDATE-20261231.txt for remaining dashboard work.

@@ -39,10 +39,16 @@ Deno.serve(async(req)=>{
     learnerUser=(listData?.users||[]).find((u:any)=>String(u.email||'').toLowerCase()===request.learner_email.toLowerCase())||null;
     if(!learnerUser)return json(200,{...decisionResult,account_activation:'pending',warning:'Scholarship approved, but the learner account could not be created. '+inviteError.message});
   }
-  let {data:profile,error:profileError}=await db.from('client_profiles').select('id').eq('user_id',learnerUser.id).limit(1).maybeSingle();
+  let {data:profile,error:profileError}=await db.from('client_profiles').select('id,user_id').eq('user_id',learnerUser.id).limit(1).maybeSingle();
   if(profileError)return json(200,{...decisionResult,account_activation:'pending',warning:'Scholarship approved and invitation sent, but the client profile could not be checked: '+profileError.message});
+  // Reuse an existing client profile for this email instead of creating a duplicate.
+  if(!profile?.id){
+   const {data:emailProfile,error:emailProfileError}=await db.from('client_profiles').select('id,user_id').ilike('email',request.learner_email).limit(1).maybeSingle();
+   if(emailProfileError)return json(200,{...decisionResult,account_activation:'pending',warning:'Scholarship approved and invitation sent, but the existing client profile could not be checked: '+emailProfileError.message});
+   profile=emailProfile;
+  }
   if(profile?.id){
-    const {error:updateProfileError}=await db.from('client_profiles').update({full_name:request.learner_name,email:request.learner_email,business_name:request.learner_business_name||null,phone:request.learner_phone,status:'Active'}).eq('id',profile.id);
+    const {error:updateProfileError}=await db.from('client_profiles').update({user_id:learnerUser.id,full_name:request.learner_name,email:request.learner_email,business_name:request.learner_business_name||null,phone:request.learner_phone,status:'Active'}).eq('id',profile.id);
     if(updateProfileError)return json(200,{...decisionResult,account_activation:'pending',warning:'Scholarship approved and invitation sent, but the client profile could not be updated: '+updateProfileError.message});
   }else{
     const {data:newProfile,error:insertProfileError}=await db.from('client_profiles').insert({user_id:learnerUser.id,full_name:request.learner_name,email:request.learner_email,business_name:request.learner_business_name||null,phone:request.learner_phone,status:'Active'}).select('id').single();
