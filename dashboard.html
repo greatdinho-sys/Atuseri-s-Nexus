@@ -679,10 +679,21 @@
                     <div class="conversation-composer-footer"><small>The client can read and reply from their client workspace.</small><button type="submit" class="primary-button" id="sendEnquiryReply"><i class="fa-solid fa-paper-plane"></i> Send reply</button></div>
                     <p id="enquiryReplyFeedback" role="status" aria-live="polite"></p>
                 </form>
+                <!-- Public enquiries use this same communication area for email correspondence. -->
+            <section class="enquiry-email-composer" id="enquiryEmailComposer" hidden aria-label="Email reply composer">
+                <div class="enquiry-email-heading"><div><span class="section-eyebrow">EMAIL CORRESPONDENCE</span><h3>Send an email reply</h3></div><button type="button" class="enquiry-email-close" id="closeEnquiryEmailComposer" aria-label="Close email composer">&times;</button></div>
+                <form id="enquiryEmailForm">
+                    <label for="enquiryEmailTo">To</label><input id="enquiryEmailTo" type="email" readonly>
+                    <label for="enquiryEmailSubject">Subject</label><input id="enquiryEmailSubject" type="text" value="Enquiry" readonly>
+                    <label for="enquiryEmailMessage">Message</label><textarea id="enquiryEmailMessage" rows="4" maxlength="5000" placeholder="Write your response to the enquiry…" required></textarea>
+                    <div class="enquiry-email-footer"><span id="enquiryEmailFeedback" role="status" aria-live="polite"></span><button type="submit" class="primary-button" id="sendEnquiryEmail"><i class="fa-solid fa-paper-plane"></i> Send email</button></div>
+                </form>
+                <div class="enquiry-email-history"><div class="enquiry-email-history-heading">Sent email history</div><div id="enquiryEmailHistory"><p>No email replies recorded yet.</p></div></div>
+            </section>
             </section>
 
             <div class="enquiry-reply-actions">
-                <a class="secondary-button" id="replyToEnquiry" href="#" target="_blank" rel="noopener noreferrer"><i class="fa-regular fa-envelope"></i> Reply by email</a>
+                <button class="secondary-button" id="replyToEnquiry" type="button" aria-expanded="false" aria-controls="enquiryEmailComposer"><i class="fa-regular fa-envelope"></i> Reply by email</button>
                 <a class="secondary-button" id="messageOnWhatsApp" href="#" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i> WhatsApp client</a>
             </div>
 

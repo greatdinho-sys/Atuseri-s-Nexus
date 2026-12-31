@@ -1,0 +1,10 @@
+ATUSERI'S NEXUS — COMMUNICATION WORKSPACE UPDATE
+
+- Public enquiries without an active client profile now display the email composer and sent-email history directly inside the communication workspace when opened.
+- The in-platform chat elements are hidden for public enquiries; no blank chat area is left behind.
+- Enquiries matching an active client profile continue to display the existing in-platform conversation. The email reply action remains available for those enquiries.
+- The email subject remains exactly: Enquiry.
+- The layout remains compact and responsive across desktop and mobile widths.
+- Existing enquiry records, client profiles, orders, conversations and other stored data are not modified by this front-end update.
+
+Supabase prerequisites for sending email remain unchanged: run supabase/migrations/202701010001_enquiry_email_replies.sql, configure RESEND_API_KEY and NOTIFICATION_FROM_EMAIL, and deploy send-enquiry-email.

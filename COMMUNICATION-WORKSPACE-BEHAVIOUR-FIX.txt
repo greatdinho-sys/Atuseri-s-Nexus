@@ -1,0 +1,13 @@
+ATUSERI'S NEXUS — COMMUNICATION WORKSPACE BEHAVIOUR FIX
+
+Corrected behaviour:
+- Opening an enquiry for a person without an active client profile does NOT automatically open the email composer.
+- The existing communication workspace remains in its normal position and stays empty for public enquiries until the administrator clicks Reply by Email.
+- Reply by Email opens the email composer INSIDE that same communication workspace, in the existing side column on desktop. It does not add a new panel underneath, navigate away, or open an external email application.
+- On mobile, the same workspace and composer use the single-column responsive layout.
+- Closing the composer returns the communication workspace to its empty state.
+- Reply by Email and WhatsApp actions remain visible for public enquiries.
+- Active clients retain their existing in-platform conversation. Email replies can also be opened in the same communication workspace.
+- Email subject remains exactly: Enquiry.
+
+No SQL or Edge Function redeployment is needed for this front-end layout/interaction correction. The already-deployed send-enquiry-email function and pending database/Resend setup remain as previously discussed.

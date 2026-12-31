@@ -1,0 +1,37 @@
+ATUSERI'S NEXUS — IN-PLATFORM ENQUIRY EMAIL REPLIES
+
+WHAT CHANGED
+- Reply by email now opens a compact composer inside the Client Enquiries modal.
+- The recipient is taken from the selected enquiry and cannot be edited in the composer.
+- The subject is exactly: Enquiry
+- Emails are sent server-side through Resend; the Resend API key is never exposed in the browser.
+- Sent email replies are recorded and displayed in the enquiry's email history.
+- Only the primary administrator can use the sending endpoint.
+- For enquiries without an active client profile, the email composer and sent-email history appear directly inside the communication workspace when the enquiry is opened; the in-platform chat is not shown.
+- For active clients, the existing in-platform conversation remains available, with email reply available as an additional action.
+- WhatsApp remains available for both enquiry types.
+
+REQUIRED SUPABASE SETUP
+1. Open Supabase Dashboard → SQL Editor.
+2. Open and run this file:
+   supabase/migrations/202701010001_enquiry_email_replies.sql
+3. Ensure the Edge Function secrets RESEND_API_KEY and NOTIFICATION_FROM_EMAIL are configured.
+   SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase Edge Functions.
+   NOTIFICATION_FROM_EMAIL must be a sender/domain verified in Resend. The existing onboarding@resend.dev fallback is for testing only and may not be suitable for production recipients.
+4. From the project root, deploy the new function:
+   supabase functions deploy send-enquiry-email
+
+PUBLISH WEBSITE
+- Replace the website files with this project version and republish the site.
+- No existing enquiry, order, client or conversation records are changed by this update.
+
+TEST
+1. Open Admin → Client Enquiries and open a non-closed enquiry.
+2. For an enquiry without an active client profile, confirm the email composer appears directly in the communication workspace. For an active client, click Reply by email to open the composer.
+3. Confirm the recipient is correct and the subject reads Enquiry.
+4. Send a short test message to an email address you control.
+5. Confirm the message arrives and appears under Sent email history.
+6. Test on both desktop and a mobile-sized screen.
+
+IMPORTANT
+The UI and Edge Function are included in this archive, but the database migration and Edge Function deployment must be completed in Supabase before sending works. The email provider's successful acceptance is not a guarantee that the recipient's mailbox has delivered it; delivery events depend on Resend configuration/webhooks.

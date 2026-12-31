@@ -642,8 +642,10 @@ function renderEnquiries() {
       <article class="enquiry-card inbox-card ${isClosed ? "is-closed-enquiry" : "is-open-enquiry"}">
         <span class="enquiry-card-number" aria-label="Enquiry ${index + 1}">${String(index + 1).padStart(2, "0")}</span>
         <div class="enquiry-card-identity">
-          <h3>${escapeHTML(item.full_name || "Unnamed client")}</h3>
-          ${item.business_name ? `<p>${escapeHTML(item.business_name)}</p>` : ""}
+          <h3>${escapeHTML(item.full_name || "Name not provided")}</h3>
+          ${item.business_name ? `<p class="enquiry-card-business">${escapeHTML(item.business_name)}</p>` : ""}
+          <span class="enquiry-card-contact"><i class="fa-regular fa-envelope" aria-hidden="true"></i> ${escapeHTML(item.email || "No email provided")}</span>
+          <span class="enquiry-card-contact"><i class="fa-solid fa-phone" aria-hidden="true"></i> ${escapeHTML(item.phone || "No phone provided")}</span>
         </div>
         <div class="enquiry-card-actions">
           ${statusBadge(item.status)}
@@ -768,6 +770,7 @@ async function confirmDeleteAllEnquiries() {
 
 function applyClosedConversationState(item) {
     const closed = item?.status === "Closed";
+    if (closed) toggleEnquiryEmailComposer(false);
     const composer = $("enquiryReplyForm");
     const externalActions = document.querySelector(".enquiry-reply-actions");
     const statusTrigger = $("statusPickerTrigger");
@@ -1168,6 +1171,11 @@ async function loadEnquiryConversation(enquiryId) {
 async function sendEnquiryReply(event) {
     event.preventDefault();
     if (!selectedEnquiry) return;
+    if (!(await enquiryHasActiveClientProfile(selectedEnquiry))) {
+        const feedback = $("enquiryReplyFeedback");
+        if (feedback) feedback.textContent = "This enquiry does not belong to an active client profile. Please reply by email or WhatsApp.";
+        return;
+    }
     if (selectedEnquiry.status === "Closed") {
         const closedFeedback = $("enquiryReplyFeedback");
         if (closedFeedback) closedFeedback.textContent = "This conversation is closed. It is available for viewing only.";
@@ -1207,7 +1215,90 @@ async function sendEnquiryReply(event) {
     }
 }
 
-function openEnquiryModal(id) {
+async function enquiryHasActiveClientProfile(item) {
+    const email = String(item?.email || "").trim().toLowerCase();
+    if (!email) return false;
+    const cached = clientProfiles.find(profile =>
+        String(profile.email || "").trim().toLowerCase() === email &&
+        String(profile.status || "active").trim().toLowerCase() === "active"
+    );
+    if (cached) return true;
+    try {
+        const { data, error } = await supabaseClient
+            .from("client_profiles")
+            .select("id,status")
+            .ilike("email", email)
+            .limit(1)
+            .maybeSingle();
+        if (error) throw error;
+        return Boolean(data && String(data.status || "active").trim().toLowerCase() === "active");
+    } catch (error) {
+        console.warn("Unable to verify client profile for enquiry messaging:", error);
+        return false;
+    }
+}
+
+async function loadEnquiryEmailHistory(enquiryId) {
+    const container = $("enquiryEmailHistory");
+    if (!container) return;
+    container.innerHTML = '<p>Loading email history…</p>';
+    try {
+        const { data, error } = await supabaseClient.from("client_enquiry_email_replies")
+            .select("id,subject,message,send_status,created_at")
+            .eq("enquiry_id", enquiryId).order("created_at", { ascending: false }).limit(8);
+        if (error) throw error;
+        if (!data?.length) { container.innerHTML = '<p>No email replies recorded yet.</p>'; return; }
+        container.innerHTML = data.map(row => `<article class="enquiry-email-history-item"><div><strong>${escapeHTML(row.subject || "Enquiry")}</strong><span class="email-send-status ${row.send_status === "sent" ? "is-sent" : "is-failed"}">${row.send_status === "sent" ? "Accepted for sending" : "Send failed"}</span></div><time>${escapeHTML(formatDateTime(row.created_at))}</time><p>${escapeHTML(row.message || "").replace(/\n/g, "<br>")}</p></article>`).join("");
+    } catch (error) {
+        console.warn("Unable to load email reply history:", error);
+        container.innerHTML = '<p>Email history is temporarily unavailable. The email reply feature can still be used.</p>';
+    }
+}
+
+function toggleEnquiryEmailComposer(forceOpen) {
+    const panel = $("enquiryEmailComposer");
+    const trigger = $("replyToEnquiry");
+    const workspace = document.querySelector("#enquiryModal .conversation-workspace");
+    if (!panel || !trigger || !workspace) return;
+    const open = typeof forceOpen === "boolean" ? forceOpen : panel.hidden;
+    panel.hidden = !open;
+    workspace.classList.toggle("email-mode", open);
+    trigger.setAttribute("aria-expanded", String(open));
+    if (open) $("enquiryEmailMessage")?.focus();
+}
+
+async function sendEnquiryEmail(event) {
+    event.preventDefault();
+    if (!selectedEnquiry) return;
+    const messageInput = $("enquiryEmailMessage");
+    const button = $("sendEnquiryEmail");
+    const feedback = $("enquiryEmailFeedback");
+    const message = messageInput.value.trim();
+    if (!message) return;
+    button.disabled = true;
+    button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sending…';
+    feedback.textContent = "";
+    try {
+        const { data, error } = await supabaseClient.functions.invoke("send-enquiry-email", {
+            body: { enquiry_id: selectedEnquiry.id, message }
+        });
+        if (error) throw error;
+        if (!data?.success) throw new Error(data?.error || "The email could not be sent.");
+        messageInput.value = "";
+        feedback.style.color = "#43866A";
+        feedback.textContent = "Email accepted for sending.";
+        await loadEnquiryEmailHistory(selectedEnquiry.id);
+    } catch (error) {
+        console.error("Unable to send enquiry email:", error);
+        feedback.style.color = "#B54747";
+        feedback.textContent = error.message || "Unable to send the email. Please try again.";
+    } finally {
+        button.disabled = false;
+        button.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Send email';
+    }
+}
+
+async function openEnquiryModal(id) {
     const item = enquiries.find(enquiry =>
         String(enquiry.id) === String(id)
     );
@@ -1240,13 +1331,40 @@ function openEnquiryModal(id) {
     }
     const replyLink = $("replyToEnquiry");
     const whatsappLink = $("messageOnWhatsApp");
-    if (replyLink) replyLink.href = `mailto:${encodeURIComponent(item.email || "")}?subject=${encodeURIComponent(`ATUSERI'S NEXUS enquiry follow-up`)}`;
+    if (replyLink) {
+        replyLink.setAttribute("aria-expanded", "false");
+        const composer = $("enquiryEmailComposer");
+        if (composer) composer.hidden = true;
+        $("enquiryEmailTo").value = item.email || "";
+        $("enquiryEmailSubject").value = "Enquiry";
+        $("enquiryEmailMessage").value = "";
+        $("enquiryEmailFeedback").textContent = "";
+        loadEnquiryEmailHistory(item.id);
+    }
     if (whatsappLink) whatsappLink.href = `https://wa.me/${String(item.phone || "").replace(/[^0-9]/g, "")}`;
 
-    markAdminConversationRead(item.id);
-    loadEnquiryConversation(item.id);
     $("enquiryReplyText").value = "";
     $("enquiryReplyFeedback").textContent = "";
+
+    const hasActiveProfile = await enquiryHasActiveClientProfile(item);
+    // Public enquiries remain email/WhatsApp only. Never show an in-platform
+    // conversation unless the enquiry email belongs to an active client profile.
+    const conversationWorkspace = document.querySelector(".conversation-workspace");
+    if (conversationWorkspace) {
+        // Both communication methods use this same workspace. Public enquiries
+        // start with an empty communication area; email opens only on user action.
+        conversationWorkspace.hidden = false;
+        conversationWorkspace.classList.remove("email-mode");
+        conversationWorkspace.classList.toggle("public-enquiry", !hasActiveProfile);
+        conversationWorkspace.setAttribute("aria-label", hasActiveProfile ? "In-platform client conversation" : "Email communication area");
+    }
+    const emailComposer = $("enquiryEmailComposer");
+    if (emailComposer) emailComposer.hidden = true;
+    if (replyLink) replyLink.hidden = false;
+    if (hasActiveProfile) {
+        markAdminConversationRead(item.id);
+        await loadEnquiryConversation(item.id);
+    }
 
     setStatusPicker(item.status);
     applyClosedConversationState(item);
@@ -2798,6 +2916,9 @@ function attachEventListeners() {
 
     // Enquiry modal and in-platform replies
     $("enquiryReplyForm")?.addEventListener("submit", sendEnquiryReply);
+    $("replyToEnquiry")?.addEventListener("click", () => toggleEnquiryEmailComposer());
+    $("closeEnquiryEmailComposer")?.addEventListener("click", () => toggleEnquiryEmailComposer(false));
+    $("enquiryEmailForm")?.addEventListener("submit", sendEnquiryEmail);
 
     $("closeEnquiryModal").addEventListener(
         "click",

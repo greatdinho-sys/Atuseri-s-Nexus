@@ -638,3 +638,68 @@
 #enquiries .enquiry-delete-all-button:disabled,#enquiries .enquiry-delete-button:disabled{opacity:.55;cursor:wait}
 #enquiries .enquiry-card-actions{flex-wrap:wrap}
 @media(max-width:600px){#enquiries .enquiry-list-actions{width:100%;justify-content:space-between}}
+
+/* Public enquiries must never display the in-platform conversation workspace.
+   The main workspace rule above uses !important, so explicitly honour the
+   hidden attribute set after the active client-profile lookup. */
+#enquiryModal .conversation-workspace[hidden] {
+    display: none !important;
+}
+
+/* Compact, responsive email reply composer in the enquiry detail modal. */
+#enquiryModal .enquiry-email-composer{grid-column:1/-1;min-width:0;padding:13px 15px;border:1px solid #cbd8e4;border-radius:12px;background:#f8fafb;box-shadow:0 3px 12px rgba(23,36,58,.035)}
+#enquiryModal .enquiry-email-composer[hidden]{display:none!important}
+#enquiryModal .enquiry-email-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+#enquiryModal .enquiry-email-heading h3{margin:3px 0 0;color:#17243a;font:700 13px Manrope,sans-serif}
+#enquiryModal .enquiry-email-close{width:28px;height:28px;border:1px solid #d9e1e7;border-radius:7px;background:#fff;color:#657386;font-size:19px;line-height:1;cursor:pointer}
+#enquiryModal #enquiryEmailForm{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
+#enquiryModal #enquiryEmailForm label{margin-top:3px;color:#637184;font:700 9px 'DM Sans',sans-serif;letter-spacing:.04em}
+#enquiryModal #enquiryEmailForm input,#enquiryModal #enquiryEmailForm textarea{width:100%;min-width:0;padding:9px 11px;border:1px solid #d9e1e7;border-radius:8px;background:#fff;color:#263548;font:500 11px 'DM Sans',sans-serif;outline:none}
+#enquiryModal #enquiryEmailTo,#enquiryModal #enquiryEmailSubject{grid-column:1/-1;min-height:35px}
+#enquiryModal #enquiryEmailForm input[readonly]{background:#f0f3f6;color:#586779}
+#enquiryModal #enquiryEmailMessage{grid-column:1/-1;min-height:88px;max-height:180px;resize:vertical;line-height:1.55}
+#enquiryModal #enquiryEmailForm input:focus,#enquiryModal #enquiryEmailForm textarea:focus{border-color:#91a99a;box-shadow:0 0 0 3px rgba(67,134,106,.09)}
+#enquiryModal .enquiry-email-footer{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:3px}
+#enquiryModal #enquiryEmailFeedback{min-width:0;color:#657386;font-size:10px;line-height:1.4}
+#enquiryModal #sendEnquiryEmail{min-height:36px;padding:0 13px;border-radius:8px;font-size:10px;white-space:nowrap}
+#enquiryModal .enquiry-email-history{margin-top:12px;padding-top:10px;border-top:1px solid #e2e8ed}
+#enquiryModal .enquiry-email-history-heading{margin-bottom:7px;color:#536174;font:700 9px 'DM Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase}
+#enquiryModal #enquiryEmailHistory>p{margin:0;color:#85919e;font-size:10px}
+#enquiryModal .enquiry-email-history-item{padding:8px 9px;border:1px solid #e4e9ed;border-radius:8px;background:#fff}
+#enquiryModal .enquiry-email-history-item+.enquiry-email-history-item{margin-top:6px}
+#enquiryModal .enquiry-email-history-item>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#enquiryModal .enquiry-email-history-item strong{color:#263548;font-size:10px}
+#enquiryModal .enquiry-email-history-item time{display:block;margin-top:3px;color:#8994a0;font-size:8px}
+#enquiryModal .enquiry-email-history-item p{margin:6px 0 0;color:#536174;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+#enquiryModal .email-send-status{font-size:8px;font-weight:700}
+#enquiryModal .email-send-status.is-sent{color:#43866a}#enquiryModal .email-send-status.is-failed{color:#b54747}
+@media(max-width:600px){#enquiryModal .enquiry-email-composer{padding:11px;border-radius:10px}#enquiryModal #enquiryEmailForm{grid-template-columns:1fr;gap:5px}#enquiryModal .enquiry-email-footer{align-items:stretch;flex-direction:column}#enquiryModal #sendEnquiryEmail{width:100%;min-height:40px}#enquiryModal #enquiryEmailMessage{min-height:100px}#enquiryModal .enquiry-email-history-item>div{align-items:flex-start;flex-direction:column;gap:3px}}
+
+
+/* Public enquiries use the communication panel for email instead of an empty portal chat. */
+#enquiryModal .conversation-workspace.email-mode{display:flex!important;flex-direction:column!important;gap:12px!important;grid-column:1/-1!important;grid-row:auto!important;min-width:0!important;padding:13px 14px!important;background:#f7f9fb!important;border:1px solid #d7e0e8!important;border-radius:12px!important}
+#enquiryModal .conversation-workspace.email-mode>.conversation-heading,
+#enquiryModal .conversation-workspace.email-mode>#closedConversationNotice,
+#enquiryModal .conversation-workspace.email-mode>#enquiryConversationMessages,
+#enquiryModal .conversation-workspace.email-mode>#enquiryReplyForm{display:none!important}
+#enquiryModal .conversation-workspace.email-mode #enquiryEmailComposer{display:block!important;width:100%!important;box-sizing:border-box!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+#enquiryModal .conversation-workspace.email-mode .enquiry-email-heading{margin-bottom:9px}
+#enquiryModal .conversation-workspace.email-mode .enquiry-email-close{display:none!important}
+#enquiryModal .conversation-workspace.email-mode #enquiryEmailForm{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+#enquiryModal .conversation-workspace.email-mode #enquiryEmailMessage{min-height:92px!important;max-height:180px!important}
+#enquiryModal .conversation-workspace.email-mode~.enquiry-reply-actions #replyToEnquiry[hidden]{display:none!important}
+@media(max-width:600px){#enquiryModal .conversation-workspace.email-mode{padding:11px!important;gap:9px!important}#enquiryModal .conversation-workspace.email-mode #enquiryEmailForm{grid-template-columns:minmax(0,1fr)!important}#enquiryModal .conversation-workspace.email-mode #enquiryEmailMessage{min-height:104px!important}}
+
+/* Public enquiries: keep the shared communication workspace empty until the
+   administrator explicitly chooses Reply by Email. The composer then occupies
+   this exact workspace, not a second panel or a separate page. */
+#enquiryModal .conversation-workspace.public-enquiry>.conversation-heading,
+#enquiryModal .conversation-workspace.public-enquiry>#closedConversationNotice,
+#enquiryModal .conversation-workspace.public-enquiry>#enquiryConversationMessages,
+#enquiryModal .conversation-workspace.public-enquiry>#enquiryReplyForm{display:none!important}
+#enquiryModal .conversation-workspace.public-enquiry{display:flex!important;min-height:104px!important;grid-column:2!important;grid-row:1 / span 2!important}
+#enquiryModal .conversation-workspace.public-enquiry.email-mode{grid-column:2!important;grid-row:1 / span 2!important;min-height:0!important}
+#enquiryModal .conversation-workspace.email-mode #enquiryEmailComposer[hidden]{display:none!important}
+#enquiryModal .conversation-workspace.email-mode #enquiryEmailComposer:not([hidden]){display:block!important}
+#enquiryModal .conversation-workspace.email-mode .enquiry-email-close{display:inline-flex!important;align-items:center;justify-content:center}
+@media(max-width:760px){#enquiryModal .conversation-workspace.public-enquiry{grid-column:1!important;grid-row:auto!important;min-height:88px!important}#enquiryModal .conversation-workspace.public-enquiry.email-mode{grid-column:1!important;grid-row:auto!important}}
