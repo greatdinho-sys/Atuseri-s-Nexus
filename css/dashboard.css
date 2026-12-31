@@ -2966,3 +2966,9 @@ button[data-task-filter].active {
 #deleteAllEnquiriesConfirmModal .order-confirm-card { width:min(100%,460px); }
 #deleteAllEnquiriesConfirmModal .order-confirm-delete { min-width:145px; justify-content:center; }
 @media(max-width:700px){#deleteAllEnquiriesConfirmModal .order-confirm-card{width:calc(100vw - 30px);padding:23px 20px}#deleteAllEnquiriesConfirmModal .order-confirm-actions{justify-content:stretch}#deleteAllEnquiriesConfirmModal .order-confirm-actions button{flex:1}}
+
+/* Individual enquiry confirmation uses the same polished in-page dialog as bulk deletion. */
+#deleteEnquiryConfirmModal.active{display:flex;z-index:2200}
+#deleteEnquiryConfirmModal[hidden]{display:none!important}
+#deleteEnquiryConfirmModal .order-confirm-card{width:min(100%,440px);max-height:min(88dvh,620px);overflow:auto}
+@media(max-width:600px){#deleteEnquiryConfirmModal{padding:16px!important}#deleteEnquiryConfirmModal .order-confirm-card{width:100%;padding:23px 19px!important;border-radius:15px}#deleteEnquiryConfirmModal .order-confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}#deleteEnquiryConfirmModal .order-confirm-actions button{min-width:0;padding-inline:9px;font-size:10px}}

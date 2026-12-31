@@ -11,6 +11,7 @@ let selectedEnquiry = null;
 let activeTaskFilter = "All";
 let activeClientDirectoryFilter = "all";
 let pendingDeleteTaskId = null;
+let pendingDeleteEnquiryId = null;
 let responseTimelineInterval = null;
 let currentTeamMember = null;
 let currentPermissions = { enquiries: true, clients: true, orders: true, tasks: true, insights: true };
@@ -672,23 +673,49 @@ function renderEnquiries() {
     container.innerHTML = renderGroup(openItems, false) + renderGroup(closedItems, true);
 }
 
-async function deleteEnquiry(enquiryId) {
+function deleteEnquiry(enquiryId) {
     const item = enquiries.find(row => String(row.id) === String(enquiryId));
     if (!item) return;
-    const label = item.service_required || item.full_name || "this enquiry";
-    if (!window.confirm(`Permanently delete ${label} from ${item.full_name || "this client"}? Related order and conversation records will also be deleted. The client's account will remain.`)) return;
-    const button = document.querySelector(`[data-delete-enquiry="${CSS.escape(String(enquiryId))}"]`);
-    if (button) button.disabled = true;
+    pendingDeleteEnquiryId = String(enquiryId);
+    const name = $("deleteEnquiryClientName");
+    if (name) name.textContent = item.full_name || "this client";
+    const modal = $("deleteEnquiryConfirmModal");
+    if (!modal) return;
+    modal.hidden = false;
+    modal.classList.add("active");
+    document.body.classList.add("modal-open");
+    $("confirmDeleteEnquiryButton")?.focus();
+}
+
+function closeDeleteEnquiryModal() {
+    const modal = $("deleteEnquiryConfirmModal");
+    if (!modal) return;
+    modal.classList.remove("active");
+    modal.hidden = true;
+    pendingDeleteEnquiryId = null;
+    if ($("orderModal")?.hidden && $("orderDeleteConfirmModal")?.hidden && $("deleteAllEnquiriesConfirmModal")?.hidden) document.body.classList.remove("modal-open");
+}
+
+async function confirmDeleteEnquiry() {
+    const enquiryId = pendingDeleteEnquiryId;
+    const button = $("confirmDeleteEnquiryButton");
+    if (!enquiryId || button?.disabled) return;
+    const trigger = document.querySelector(`[data-delete-enquiry="${CSS.escape(String(enquiryId))}"]`);
+    if (button) { button.disabled = true; button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Deleting…'; }
+    if (trigger) trigger.disabled = true;
     try {
         const { error } = await supabaseClient.rpc("admin_delete_client_enquiry", { p_enquiry_id: enquiryId });
         if (error) throw error;
         if (selectedEnquiry && String(selectedEnquiry.id) === String(enquiryId)) closeEnquiryModal();
+        closeDeleteEnquiryModal();
         await loadEnquiries();
-        showOrderToast("Enquiry deleted", "The enquiry and its linked records were permanently deleted.", "success");
+        showOrderToast("Enquiry deleted", "The enquiry and its linked records were permanently deleted. The client account remains.", "success");
     } catch (error) {
         console.error("Unable to delete enquiry:", error);
-        alert(error.message || "The enquiry could not be deleted.");
-        if (button) button.disabled = false;
+        showOrderToast("Unable to delete enquiry", error.message || "The enquiry could not be deleted. Please try again.", "error");
+        if (trigger) trigger.disabled = false;
+    } finally {
+        if (button) { button.disabled = false; button.innerHTML = '<i class="fa-regular fa-trash-can"></i> Delete enquiry'; }
     }
 }
 
@@ -2749,6 +2776,10 @@ function attachEventListeners() {
         const button = event.target.closest("[data-view-enquiry]");
         if (button) openEnquiryModal(button.dataset.viewEnquiry);
     });
+    $("cancelDeleteEnquiryButton")?.addEventListener("click", closeDeleteEnquiryModal);
+    $("closeDeleteEnquiryModal")?.addEventListener("click", closeDeleteEnquiryModal);
+    $("confirmDeleteEnquiryButton")?.addEventListener("click", confirmDeleteEnquiry);
+    $("deleteEnquiryConfirmModal")?.addEventListener("click", event => { if (event.target === $("deleteEnquiryConfirmModal")) closeDeleteEnquiryModal(); });
     $("deleteAllEnquiriesButton")?.addEventListener("click", deleteAllEnquiries);
     $("cancelDeleteAllEnquiriesButton")?.addEventListener("click", closeDeleteAllEnquiriesModal);
     $("closeDeleteAllEnquiriesModal")?.addEventListener("click", closeDeleteAllEnquiriesModal);

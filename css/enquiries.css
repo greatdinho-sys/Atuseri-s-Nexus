@@ -367,3 +367,25 @@
   #enquiries .inbox-card .enquiry-card-details { grid-column: 1 / 3; min-height: 0; }
   #enquiries .inbox-card .enquiry-card-actions { grid-column: 1 / 3; grid-row: auto; min-height: 0; }
 }
+
+/* RESPONSIVE ENQUIRY INBOX RESTORE — refined desktop and iPhone layout */
+#enquiries{width:100%;max-width:1500px;margin-inline:auto;padding:clamp(18px,2.4vw,30px) clamp(14px,2.2vw,28px) 38px!important;box-sizing:border-box}
+#enquiries .enquiry-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;width:100%;box-sizing:border-box}
+#enquiries .enquiry-toolbar .search-box{flex:1 1 260px;min-width:0}
+#enquiries .enquiry-toolbar #statusFilter{flex:0 0 190px;min-width:0;max-width:100%}
+#enquiries .list-heading{align-items:center;flex-wrap:wrap}
+#enquiries .enquiry-list-actions{min-width:0}
+#enquiries .enquiries-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;align-items:start!important;width:100%;min-width:0}
+#enquiries .enquiries-list>.conversation-group{width:100%;min-width:0;min-height:0!important;padding:15px!important;border-radius:12px!important;box-sizing:border-box}
+#enquiries .conversation-group-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:11px;margin-bottom:11px}
+#enquiries .conversation-group-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:9px!important;min-width:0}
+#enquiries .conversation-group-grid>.enquiry-card{display:grid!important;grid-template-columns:34px minmax(0,1fr) auto!important;grid-template-areas:"number identity actions" "details details details"!important;align-items:center!important;gap:9px 11px!important;width:100%;min-width:0;padding:12px!important;box-sizing:border-box}
+#enquiries .conversation-group-grid .enquiry-card-number{grid-area:number;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:10px}
+#enquiries .conversation-group-grid .enquiry-card-identity{grid-area:identity;min-width:0}
+#enquiries .conversation-group-grid .enquiry-card-actions{grid-area:actions;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-end!important;gap:7px!important;min-width:0}
+#enquiries .conversation-group-grid .enquiry-card-details{grid-area:details;min-width:0;padding-top:10px!important}
+#enquiries .conversation-group-grid .enquiry-card-details>*{min-width:0;overflow-wrap:anywhere}
+#enquiries .conversation-group-grid .enquiry-card-actions .view-details-button{min-height:31px}
+#enquiries .enquiry-delete-button{width:31px;height:31px;flex:0 0 31px}
+@media(max-width:1050px){#enquiries .enquiries-list{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}#enquiries .enquiries-list>.conversation-group{min-height:0!important}}
+@media(max-width:600px){#enquiries{padding:17px 12px 28px!important}#enquiries .page-heading h1{font-size:25px!important;line-height:1.2}#enquiries .page-heading p{max-width:100%;font-size:11px;line-height:1.55}#enquiries .enquiry-toolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:10px!important;margin-bottom:15px!important}#enquiries .enquiry-toolbar .search-box,#enquiries .enquiry-toolbar #statusFilter{width:100%;min-width:0;max-width:none;min-height:42px;height:42px;box-sizing:border-box}#enquiries .enquiry-toolbar #statusFilter{flex:auto;padding-left:12px;font-size:12px}#enquiries .list-heading{align-items:flex-start;gap:10px}#enquiries .enquiry-list-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}#enquiries .enquiry-list-actions>span{font-size:9px}#enquiries .enquiry-delete-all-button{padding:8px 9px;font-size:9px;white-space:nowrap}#enquiries .enquiries-list{grid-template-columns:minmax(0,1fr)!important;gap:11px!important}#enquiries .enquiries-list>.conversation-group{padding:12px!important}#enquiries .conversation-group-heading h3{font-size:13px!important}#enquiries .conversation-group-heading p{font-size:9px!important;line-height:1.4}#enquiries .conversation-group-grid>.enquiry-card{grid-template-columns:30px minmax(0,1fr)!important;grid-template-areas:"number identity" "actions actions" "details details"!important;gap:8px!important;padding:11px!important}#enquiries .conversation-group-grid .enquiry-card-actions{grid-area:actions;justify-content:flex-start!important;flex-wrap:wrap!important;padding-top:8px;border-top:1px solid #edf0f2}#enquiries .conversation-group-grid .enquiry-card-details{grid-area:details;padding-top:8px!important}#enquiries .conversation-group-grid .enquiry-card-identity h3{font-size:12px!important;overflow-wrap:anywhere}#enquiries .conversation-group-grid .enquiry-card-identity p{font-size:10px!important;overflow-wrap:anywhere}#enquiries .conversation-group-grid .view-details-button{font-size:9px!important}}
