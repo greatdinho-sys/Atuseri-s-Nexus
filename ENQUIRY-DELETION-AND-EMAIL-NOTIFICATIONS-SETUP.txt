@@ -1,0 +1,45 @@
+ATUSERI'S NEXUS — ENQUIRY DELETION & EMAIL ALERTS
+
+WHAT THIS UPDATE ADDS
+1. Administrator-only delete control on each enquiry card.
+2. Administrator-only Delete all enquiries action with a typed DELETE ALL confirmation.
+3. Secure Supabase Edge Function for public contact-form enquiries.
+4. Email alerts after successful contact enquiries and website orders.
+5. Client accounts are not deleted when an enquiry/order is deleted.
+
+IMPORTANT: DATABASE MIGRATION REQUIRED
+Apply this migration in Supabase SQL Editor:
+  supabase/migrations/202612310009_admin_delete_enquiries.sql
+
+The migration adds:
+  public.admin_delete_client_enquiry(uuid)
+  public.admin_delete_all_client_enquiries()
+Both functions authorize only the configured primary administrator UUID.
+
+EMAIL PROVIDER SETUP (RESEND)
+Email sending uses Resend from a server-side Edge Function. No API key is placed in browser code.
+
+1. Create/verify a sender domain in Resend: https://resend.com/domains
+2. Create a Resend API key.
+3. In the Supabase project, open Edge Functions > Secrets (or use Supabase CLI) and set:
+     RESEND_API_KEY = your Resend API key
+     NOTIFICATION_FROM_EMAIL = ATUSERI'S NEXUS <notifications@your-verified-domain>
+4. The destination email is resolved securely from the primary administrator's Supabase Auth account (the configured administrator UUID in the migration and existing admin functions).
+5. Deploy/redeploy these Edge Functions:
+     submit-enquiry
+     submit-order
+   The shared helper is:
+     supabase/functions/_shared/send-admin-notification.ts
+
+CLI deployment examples:
+  supabase functions deploy submit-enquiry
+  supabase functions deploy submit-order
+
+The Supabase project must already have SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY available to Edge Functions (normally provided by Supabase).
+
+BEHAVIOUR
+- Contact-page enquiry: saved first, then an email alert is attempted.
+- Website order: order and enquiry are saved first, then an email alert is attempted.
+- If the email provider is not configured or temporarily unavailable, the enquiry/order is still accepted; the function logs the email failure and returns notification_sent=false. Configure and test Resend before launch.
+- Scholarship request submission has not been changed by this update.
+- No database migration has been applied and no Edge Function has been deployed by this package.

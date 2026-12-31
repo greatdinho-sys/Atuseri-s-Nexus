@@ -1,286 +1,120 @@
-
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-
-const response = (status: number, body: Record<string, unknown>) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...cors, "Content-Type": "application/json" },
-  });
-
-const catalogue: Record<string, {
-  name: string;
-  category: string;
-  period: string;
-  price: number;
-}> = {
-  cx: { name: "Customer Experience Management", category: "Professional Service", period: "Monthly", price: 200000 },
-  email: { name: "Email Management & Marketing", category: "Professional Service", period: "Monthly", price: 200000 },
-  calendar: { name: "Calendar & Appointment Management", category: "Professional Service", period: "Monthly", price: 150000 },
-  admin: { name: "Virtual Administrative Support", category: "Professional Service", period: "Monthly", price: 200000 },
-  operations: { name: "Business Data & Operations", category: "Professional Service", period: "Monthly", price: 250000 },
-  project: { name: "One-off & Project-Based Support", category: "Professional Service", period: "Per project", price: 125000 },
-  "training-cx": { name: "Training: Customer Experience Management", category: "Professional Training", period: "Per programme", price: 150000 },
-  "training-email": { name: "Training: Email Management & Marketing", category: "Professional Training", period: "Per programme", price: 150000 },
-  "training-calendar": { name: "Training: Calendar & Appointment Management", category: "Professional Training", period: "Per programme", price: 150000 },
-  "training-admin": { name: "Training: Virtual Administrative Support", category: "Professional Training", period: "Per programme", price: 150000 },
-  "training-operations": { name: "Training: Business Data & Operations", category: "Professional Training", period: "Per programme", price: 150000 },
-  "training-professional": { name: "Training: Professional Administrative Skills", category: "Professional Training", period: "Per programme", price: 150000 },
-};
+const json = (status: number, body: Record<string, unknown>) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: cors });
-  }
-
-  if (req.method !== "POST") {
-    return response(405, { error: "Method not allowed." });
-  }
-
-  let stage = "starting";
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json(405, { error: "Method not allowed." });
 
   try {
-    stage = "checking environment";
-
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const paystackSecret = Deno.env.get("PAYSTACK_SECRET_KEY");
-
-    if (!supabaseUrl || !anonKey || !serviceKey) {
-      throw new Error("Supabase environment configuration is incomplete.");
+    if (!supabaseUrl || !serviceRoleKey || !paystackSecret) {
+      return json(500, { error: "Secure checkout is not configured. Please contact support." });
     }
-
-    if (!paystackSecret) {
-      throw new Error("PAYSTACK_SECRET_KEY is missing from Edge Function secrets.");
-    }
-
-    stage = "authenticating client";
-
-    const authorization = req.headers.get("Authorization");
-    if (!authorization) {
-      return response(401, { error: "Please sign in before checkout." });
-    }
-
-    const userClient = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authorization } },
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-
-    const { data: { user }, error: authError } =
-      await userClient.auth.getUser();
-
-    if (authError || !user) {
-      return response(401, { error: "Your session has expired. Please sign in again." });
-    }
-
-    if (user.id === "989014d1-a958-4915-8652-d1637626e50a") {
-      return response(403, {
-        error: "Please use a client account to place an order.",
-      });
-    }
-
-    stage = "validating order";
 
     const body = await req.json();
-    const phone = String(body.phone || "").trim();
-    const business = String(body.business_name || "").trim();
-    const notes = String(body.client_notes || "").trim();
+    const fullName = String(body.full_name ?? "").trim();
+    const businessName = String(body.business_name ?? "").trim();
+    const email = String(body.email ?? "").trim().toLowerCase();
+    const phone = String(body.phone ?? "").trim();
+    const country = String(body.country ?? "").trim();
+    const website = String(body.business_website ?? "").trim();
+    const notes = [String(body.client_notes ?? "").trim(), `Country: ${country}`, website ? `Business website: ${website}` : ""].filter(Boolean).join("\n");
+    const items = body.items;
 
-    if (!phone) {
-      return response(400, { error: "A phone number is required." });
+    if (!fullName || !email || !phone || !country || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return json(400, { error: "Please provide your name, valid email, phone number and country." });
     }
-
-    if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 12) {
-      return response(400, { error: "Your basket must contain between 1 and 12 items." });
+    if (website) {
+      try { const parsed = new URL(website); if (parsed.protocol !== "https:") throw new Error(); }
+      catch { return json(400, { error: "Business website must be a valid HTTPS URL or left blank." }); }
     }
-
-    const items = body.items.map((item: Record<string, unknown>) => ({
-      key: String(item.catalogue_key || ""),
+    if (!Array.isArray(items) || items.length < 1 || items.length > 12) {
+      return json(400, { error: "Please select between 1 and 12 catalogue items." });
+    }
+    const cleanItems = items.map((item: Record<string, unknown>) => ({
+      catalogue_key: String(item.catalogue_key ?? ""),
       quantity: Number(item.quantity),
     }));
-
-    if (items.some((item) =>
-      !catalogue[item.key] ||
-      !Number.isInteger(item.quantity) ||
-      item.quantity < 1 ||
-      item.quantity > 10
-    )) {
-      return response(400, { error: "Your basket contains an invalid item or quantity." });
+    if (cleanItems.some((item: { catalogue_key: string; quantity: number }) => !item.catalogue_key || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 10)) {
+      return json(400, { error: "One or more selected items are invalid." });
     }
 
-    const total = items.reduce(
-      (sum, item) => sum + catalogue[item.key].price * item.quantity,
-      0,
-    );
-
-    stage = "connecting to database";
-
-    const db = createClient(supabaseUrl, serviceKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
+    const db = createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const { data: order, error: orderError } = await db.rpc("submit_public_client_order", {
+      p_full_name: fullName,
+      p_business_name: businessName,
+      p_email: email,
+      p_phone: phone,
+      p_client_notes: notes,
+      p_items: cleanItems,
     });
-
-    stage = "loading client profile";
-
-    let { data: profile, error: profileError } = await db
-      .from("client_profiles")
-      .select("*")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    if (profileError) throw new Error(`Client profile: ${profileError.message}`);
-
-    if (!profile) {
-      const metadata = user.user_metadata || {};
-
-      const { data, error } = await db
-        .from("client_profiles")
-        .insert({
-          user_id: user.id,
-          full_name: metadata.full_name || user.email,
-          email: user.email,
-          business_name: business || metadata.business_name || null,
-          phone,
-          status: "Active",
-        })
-        .select("*")
-        .single();
-
-      if (error) throw new Error(`Creating client profile: ${error.message}`);
-      profile = data;
-    } else {
-      const { error } = await db
-        .from("client_profiles")
-        .update({
-          phone,
-          business_name: business || profile.business_name || null,
-        })
-        .eq("id", profile.id);
-
-      if (error) throw new Error(`Updating client profile: ${error.message}`);
+    if (orderError || !order?.order_id) {
+      console.error("Secure order creation failed:", orderError?.message);
+      return json(400, { error: "We could not create your order. Please review your details and try again." });
     }
 
-    stage = "creating order";
+    const amount = Number(order.original_total);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return json(400, { error: "This selection needs a quotation before payment. Please contact ATUSERI'S NEXUS." });
+    }
 
-    const orderNumber =
-      `ANX-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${crypto.randomUUID().replaceAll("-", "").slice(0, 8).toUpperCase()}`;
+    const reference = `ANX-${crypto.randomUUID().replaceAll("-", "").toUpperCase()}`;
+    const { data: payment, error: paymentError } = await db.from("order_payments").insert({
+      order_id: order.order_id,
+      payment_provider: "Paystack",
+      payment_reference: reference,
+      amount,
+      currency: "NGN",
+      status: "Pending",
+    }).select("id").single();
+    if (paymentError) throw paymentError;
 
-    const { data: order, error: orderError } = await db
-      .from("client_orders")
-      .insert({
-        client_profile_id: profile.id,
-        order_number: orderNumber,
-        status: "Awaiting Payment",
-        original_total: total,
-        client_notes: notes || null,
-      })
-      .select("id, order_number")
-      .single();
-
-    if (orderError) throw new Error(`Creating order: ${orderError.message}`);
-
-    stage = "saving order items";
-
-    const itemRows = items.map((item) => ({
-      order_id: order.id,
-      catalogue_key: item.key,
-      item_name: `${catalogue[item.key].name} (${catalogue[item.key].period})`,
-      category: catalogue[item.key].category,
-      quantity: item.quantity,
-      unit_price: catalogue[item.key].price,
-      line_total: catalogue[item.key].price * item.quantity,
-    }));
-
-    const { error: itemError } = await db
-      .from("client_order_items")
-      .insert(itemRows);
-
-    if (itemError) throw new Error(`Saving order items: ${itemError.message}`);
-
-    stage = "creating payment record";
-
-    const reference = `ANX-${crypto.randomUUID().replaceAll("-", "")}`;
-
-    const { error: paymentError } = await db
-      .from("order_payments")
-      .insert({
-        order_id: order.id,
-        payment_provider: "Paystack",
-        payment_reference: reference,
-        amount: total,
+    const response = await fetch("https://api.paystack.co/transaction/initialize", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${paystackSecret}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email,
+        amount: Math.round(amount * 100),
         currency: "NGN",
-        status: "Pending",
-      });
-
-    if (paymentError) {
-      throw new Error(`Creating payment record: ${paymentError.message}`);
+        reference,
+        callback_url: "https://greatdinho-sys.github.io/Atuseri-s-Nexus/payment-callback.html",
+        metadata: { order_id: order.order_id, order_number: order.order_number, custom_fields: [{ display_name: "Customer name", variable_name: "customer_name", value: fullName }] },
+      }),
+    });
+    const result = await response.json();
+    if (!response.ok || !result.status || !result.data?.authorization_url) {
+      await db.from("order_payments").update({ status: "Failed" }).eq("id", payment.id);
+      throw new Error(result.message || "Paystack could not start your payment. Please try again.");
     }
 
-    stage = "connecting to Paystack";
+    const now = new Date().toISOString();
+    const { error: paymentUpdateError } = await db.from("order_payments").update({
+      authorization_url: result.data.authorization_url,
+      link_created_at: now,
+    }).eq("id", payment.id);
+    if (paymentUpdateError) throw paymentUpdateError;
 
-    const paystackResponse = await fetch(
-      "https://api.paystack.co/transaction/initialize",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${paystackSecret}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: user.email,
-          amount: Math.round(total * 100),
-          currency: "NGN",
-          reference,
-          callback_url:
-            "https://greatdinho-sys.github.io/Atuseri-s-Nexus/payment-callback.html",
-          metadata: {
-            order_id: order.id,
-            order_number: orderNumber,
-            client_profile_id: profile.id,
-          },
-        }),
-      },
-    );
+    const { error: orderUpdateError } = await db.from("client_orders").update({ status: "Awaiting Payment", updated_at: now }).eq("id", order.order_id);
+    if (orderUpdateError) throw orderUpdateError;
 
-    const paystackData = await paystackResponse.json();
-
-    if (!paystackResponse.ok || !paystackData.status) {
-      throw new Error(
-        `Paystack: ${paystackData.message || "Transaction initialisation failed."}`,
-      );
-    }
-
-    if (!paystackData.data?.authorization_url) {
-      throw new Error("Paystack did not return a payment URL.");
-    }
-
-    console.log("Payment initialised successfully:", orderNumber);
-
-    return response(200, {
+    return json(200, {
       success: true,
-      order_number: orderNumber,
-      authorization_url: paystackData.data.authorization_url,
+      authorization_url: result.data.authorization_url,
       reference,
+      order_number: order.order_number,
+      amount,
     });
-
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-
-    console.error("INITIALIZE PAYMENT FAILURE", {
-      stage,
-      message,
-    });
-
-    return response(500, {
-      success: false,
-      stage,
-      error: message,
-    });
+    console.error("initialize-payment:", error);
+    return json(400, { error: error instanceof Error ? error.message : "Unable to start checkout." });
   }
 });

@@ -1,0 +1,180 @@
+ATUSERI'S NEXUS — IMPLEMENTATION UPDATE
+31 DECEMBER 2026
+
+SOURCE
+This update is based on the Atuseri-s-Nexus(1).zip source archive supplied in this conversation. Existing project structure, logo assets, service catalogue and Supabase configuration have been retained.
+
+IMPLEMENTED IN THIS PACKAGE
+
+1. Approval-first regular checkout
+- Checkout collects full name, email, phone, country, optional business name and optional HTTPS business website, then submits an order request.
+- Server-side catalogue prices are retained through submit-order and submit_public_client_order.
+- A regular order is saved as Pending Approval and does not redirect to Paystack immediately.
+- Administrator order decisions are now wired to admin_decide_client_order.
+- After approval, the administrator can generate and copy a Paystack payment link from the order detail modal.
+- The old direct initialize-payment endpoint has been disabled to prevent bypassing administrator approval.
+- Payment callback and webhook verify payments server-side.
+- After verified payment, the server creates or links the client identity/profile, activates portal access, sends an invitation and creates training enrolments for training items.
+
+2. Scholarship checkout
+- The checkout has a Scholarship Code field.
+- A scholarship request is available without requiring a portal account first.
+- Scholarship codes are unique, assigned to one learner email and one training programme, optionally expire and can be redeemed once.
+- Codes are validated on the server; the browser cannot approve a scholarship.
+- A valid code creates a Pending Scholarship Review request and does not redirect to Paystack.
+- The primary administrator can issue codes, review requests, approve or reject, and retry portal activation if an invitation step needs recovery.
+- Approval records the training order as Complimentary, creates the enrolment and activates/invites the learner. Rejection requires a reason and is retained in the request history.
+
+3. Training foundation
+- Six existing programme keys are seeded into a central training_programmes table.
+- Admin can edit programme price and duration.
+- Admin can publish live Zoom sessions and recorded lessons.
+- Admin can create group cohorts and assign approved learners to individual or group delivery.
+- Admin can update enrolment status and progress.
+- Client dashboard includes My Training with programme status, progress, lesson links and Zoom/recording links.
+- Delivery supports both individual and group enrolments, and live Zoom plus recorded materials.
+
+4. Portal access control
+- New client identities receive Pending Approval profile status.
+- Client login and the client dashboard require an Active profile.
+- Regular client profiles are activated by the server after verified payment.
+- Scholarship learner profiles are activated after administrator scholarship approval.
+- Existing Active profiles are not automatically deactivated by this update.
+
+REQUIRED DATABASE MIGRATIONS
+Run in this order after the existing project migrations:
+1. supabase/migrations/202612310001_scholarships_and_training.sql
+2. supabase/migrations/202612310002_approved_payment_activation.sql
+
+EDGE FUNCTIONS
+Deploy/redeploy the functions listed in README-INSTALL.txt. The new public submission functions use the service-role key only inside Supabase Edge Functions. Never expose service-role or Paystack secret keys in frontend files.
+
+TEST BEFORE LIVE USE
+- Submit a normal order and confirm it appears as Pending Approval.
+- Confirm it does not redirect to Paystack before approval.
+- Approve the order in Admin > Orders and generate a payment link.
+- Complete a Paystack test transaction and confirm the webhook/callback marks it Paid and sends the client invitation.
+- Issue a code for a test learner email and one programme.
+- Submit a scholarship request using that email and programme; confirm no Paystack redirect occurs.
+- Try a wrong email, wrong programme, expired code and reused code; each should be rejected.
+- Approve the scholarship request and confirm the invitation and My Training enrolment.
+- Reject a scholarship request with a reason and confirm it remains recorded.
+- Create a group cohort, assign a learner, publish a Zoom session and a recorded lesson, and confirm the learner sees only the resources allowed by their enrolment/cohort.
+
+NOT YET COMPLETE
+This package is a functional implementation update, not completion of every item in the broader 49-point plan. The following still require separate implementation and live testing:
+- The full eight-section client workspace (Overview, My Services, My Orders, Tasks & Progress, Messages, Invoices & Payments, My Training, My Account). The current client dashboard retains its existing orders, conversations and account areas and adds My Training; service delivery, invoice and client task views still need building.
+- Dedicated service-delivery records and lifecycle management beyond the existing order/task functions.
+- Invoice creation, downloadable invoices/receipts and financial reporting.
+- Automated branded email notifications for every workflow event. Paystack/customer invitation emails are handled by Supabase Auth; approval/payment links currently need to be copied and shared by the administrator.
+- Certificate issuance and certificate verification.
+- Full assessment/assignment workflow and learner progress automation.
+- Complete overview KPI/chart expansion, notifications centre, expenses and recurring billing.
+- Full cross-device manual QA and live Supabase/Paystack end-to-end verification.
+
+No live Supabase database migration or deployment was performed from this environment. Existing database records were not modified by creating this ZIP.
+
+
+ADDITIONAL USER-REQUESTED UPDATE — 31 DECEMBER 2026
+
+1. Direct checkout and scholarship alternative
+- The normal My Selection action now calls the initialize-payment Edge Function.
+- The Edge Function creates the order using the server-controlled catalogue pricing RPC, initializes Paystack, records the payment reference and authorization URL, and moves the order to Awaiting Payment.
+- The browser redirects to Paystack only after the server returns a successful authorization URL.
+- The scholarship-code option is collapsed by default. Opening it changes the action to Submit order for review. Scholarship requests continue through submit-scholarship-request and are reviewed manually; they do not redirect to Paystack.
+- initialize-payment is configured for public/guest checkout (verify_jwt=false). It still uses server-side Supabase service credentials and the Paystack secret; do not expose those secrets in browser code.
+
+2. Projects service
+- Added a Projects service card for MBA, MPA and Master's in Information academic project support; MIT projects are expressly excluded.
+- It is quote/consultation based, not a fixed-price Paystack catalogue item. The service description limits the offer to ethical guidance, research planning, methodology coaching, data-analysis guidance, editing and formatting. Learners remain responsible for their own submitted academic work.
+
+3. Client workspace
+- Expanded navigation to Overview, My Services, My Orders, Tasks & Progress, Messages, Invoices & Payments, My Training and My Account.
+- Added client-only Supabase RPCs to read the signed-in client's service items, tasks and payment records, and to update permitted profile fields.
+- Added profile update and password update forms. Internal team notes are not returned by the task RPC.
+- Apply supabase/migrations/202612310003_client_workspace_access.sql before deploying the updated client dashboard.
+
+4. Team access controls
+- Team Members now has a Manage access editor for each member.
+- The primary administrator can change a member between restricted access and administrator access, select restricted dashboard permissions, save changes, and disable/restore access.
+
+DEPLOYMENT NOTES
+- Apply migration 202612310003_client_workspace_access.sql in Supabase SQL Editor.
+- Deploy the updated initialize-payment Edge Function: supabase functions deploy initialize-payment
+- Ensure PAYSTACK_SECRET_KEY, SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are configured in Supabase Function secrets.
+- The existing payment callback and verify-payment function remain responsible for server-side Paystack verification and client activation.
+- No live Supabase deployment was performed by this ZIP update. Test with Paystack test credentials before production use.
+
+
+## Client/admin refinement update
+- Scholarship code entry on My Selection is now a modal popup. Normal checkout remains the default Paystack path; the modal submits scholarship requests for administrator review.
+- Projects is priced at ₦150,000 after a 25% discount from ₦200,000 and appears as a selectable catalogue item. Programme wording describes topic approval, Chapters 1–3 support and questionnaire preparation, and excludes MIT programmes.
+- Client account profile cards are compacted to align with the workspace header. Client directory is alphabetical, single-column, and uses an expandable View client information action.
+- Scholarship and Training management are presented as two launcher cards with focused modal workspaces. Audit activity is paginated at 10 entries per page.
+- Added a migration for readable audit actor names and team member display names. Apply `supabase/migrations/202612310004_audit_team_display_names.sql` before using those fields.
+- Business availability is displayed as Monday–Friday, virtual/remote.
+
+- Added `supabase/migrations/202612310005_client_portal_order_message_access.sql` to restore per-client RLS access to their own orders, order items, payment records and enquiry conversations/messages. The migration does not expose other clients' data.
+
+- Team invitation activation now asks the invited person for their full name. Supabase Auth metadata then synchronises the name into the team directory through migration 202612310004.
+- Training sessions can be assigned to one learner and published with a selected date/time and 60-, 90- or 120-minute duration. The learner sees the published Zoom session in My Training.
+
+- Added a server-side catalogue migration for the new `academic-projects` item at ₦150,000. The public checkout RPC validates this price on the server; the browser cart price is not trusted.
+
+FINAL UI REFINEMENTS — 31 DECEMBER 2026
+- Reduced the Scholarship Management and Training Management modal footprint and tightened their internal spacing.
+- Removed group-cohort creation and cohort selection from the training administrator interface. Training resources now require an individual learner and are attached to that learner's enrolment. Existing cohort database structures are left dormant for safe compatibility; the interface no longer offers cohort workflows.
+- Replaced expanding client-directory details with a compact client information modal. Client cards now use a single-row layout and retain alphabetical sorting.
+- Moved Monday–Friday virtual/remote business availability into the Business Profile card.
+- Reduced the public scholarship-code dialog size.
+- Removed Tasks & Progress from the client portal and removed the client task fetch from its startup flow. Admin/team task management remains in the administrator workspace.
+- Rebuilt Recent Order Activity as a compact order list with distinct date, status and amount alignment.
+- Added migration 202612310007_private_internal_tasks.sql to revoke client execution of the former client-task RPC. Apply this migration in Supabase SQL Editor.
+- No live deployment or database migration was performed as part of this ZIP update.
+
+
+FINAL PRE-SUPABASE CORRECTIONS (2026-12-31)
+- Client enquiry cards are balanced and arranged under separate Open Conversations and Closed Conversations groups.
+- Closed enquiries are read-only in the admin interface; reply, external contact shortcuts, response marking and status editing are disabled.
+- Training programme dropdowns now display the configured programme list as soon as the database is available, and a clear preview list is shown if the training migration has not yet been applied.
+- Scholarship selection popup dimensions have been reduced.
+- Apply supabase/migrations/202612310008_lock_closed_enquiry_conversations.sql during the next Supabase setup step to enforce closed-conversation locking at database level for both client and admin message inserts and prevent reopening closed enquiries.
+
+FINAL VISUAL CORRECTIONS — ADMIN ENQUIRIES, ORDER REGISTER, CLIENT MESSAGES
+- Admin enquiries now use two side-by-side status columns on desktop: Open Conversations and Closed Conversations. Each column contains a single vertical, sequential list of compact enquiry cards; numbering restarts within each column.
+- Open conversations use a brighter green treatment. Closed conversations use a distinctly darker navy treatment. Both retain the same compact card dimensions and open into their enquiry detail view.
+- Admin order register cards are now compact summaries showing the order number, customer name, order item summary, order status, payment status and a View Order action. Full customer/order details remain in the existing order detail modal.
+- The scholarship-code popup on the selection/checkout page has been reduced to a 300px maximum width with tighter spacing.
+- Client message workspace now uses side-by-side Open and Closed columns on desktop, with equal-height compact cards and distinct green versus dark navy treatments. Closed conversation history can be opened and read, but the reply composer is not displayed.
+- Responsive layouts stack the two columns on narrow screens.
+- Validation performed: all JavaScript files passed `node --check`; inline scripts in top-level HTML pages passed `node --check`. This is a source-code validation only, not live browser or Supabase testing.
+
+FOLLOW-UP PRESENTATION AND SCHOLARSHIP VALIDATION CORRECTIONS (2026-12-31)
+- Reworked the administrator enquiry register into two desktop columns: Open Conversations and Closed Conversations. Each column now uses one clean vertical list, with sequential numbering, a brighter green open treatment and a dark navy closed treatment. Text, customer identity, service, email, preview, status and action are given separate visual hierarchy; closed-card hover remains dark and readable.
+- Restored the client conversation detail window to its previous message-history layout. The client message register now has two balanced status columns with equal-height summary cards; closed history opens read-only without a reply composer.
+- Kept the administrator order register compact: order number, customer, item summary, order status, payment status and View Order action. Full order details remain in the existing detail modal.
+- Reduced the My Selection scholarship-code dialog to a 290px maximum width.
+- Strengthened the scholarship submission database function so a code is accepted only when it is active, unused, unexpired, assigned to the submitted learner email and selected training programme, and its issuer is the primary ATUSERI'S NEXUS administrator account. Invalid codes are rejected by the server-side function and do not fall through to Paystack checkout.
+- This migration file change is in source only. If the scholarship migration has already been applied in Supabase, the updated function definition must be applied as a new SQL update before the issuer check takes effect.
+- Validation performed: JavaScript syntax and inline HTML scripts passed checks; CSS brace balance checked; ZIP integrity checked. No live browser deployment or Supabase database update was performed.
+
+--- Final presentation and client billing correction ---
+- Replaced the accumulated, conflicting admin enquiry CSS overrides with one consistent two-column Open/Closed inbox. Each column has its own numbered vertical list, readable customer identity, service request, message preview, received date, status and action. Closed conversations use a distinct slate treatment with readable hover states.
+- Reworked the client conversation detail modal into a clear vertical flow: original enquiry summary, message timeline and reply composer/read-only notice.
+- Connected the client Invoices & Payments section to the signed-in client's own orders and item records under the existing row-level security policies. For verified payments, the client can generate a printable invoice and payment receipt. Invoice documents are generated from existing order/payment data; no separate persistent invoice table has been introduced.
+- Improved the pre-login client access page with a concise explanation of the private workspace features and links to public services, training and contact pages. Private account information and messages remain hidden until authentication.
+- These are frontend/source changes only. No Supabase migration was applied and no live database records were changed.
+
+FINAL CONVERSATION COLOUR AND MODAL REFINEMENTS — 31 DECEMBER 2026
+- Updated the admin Closed Conversations panel and cards to a light slate palette with consistently dark, readable text. Hover no longer changes the card to a white surface or reduces text contrast.
+- Improved the admin enquiry modal close control with a lighter, clearly visible background, border, and dark close glyph.
+- Matched the client Messages open/closed group treatment to the admin enquiry inbox. Closed history now uses the same light slate treatment rather than a dark panel, with explicit hover colours and readable text/actions.
+- Reduced the client conversation/history modal to a moderate maximum width and height, tightened internal spacing, and made the close control clearly visible. The original enquiry, message timeline, and reply/read-only state remain intact.
+- Scope: CSS presentation only. No SQL migrations, database records, authentication, payment, or live deployment changes were made.
+- Validation: CSS parsed without errors; all project HTML files parsed; dashboard JavaScript passed node --check. Browser screenshot QA was not completed.
+
+FINAL CLIENT ENQUIRY PRESENTATION CORRECTIONS
+- Admin Client Enquiries: removed card hover colour transitions so the cards do not shift colour when the pointer moves over them. Reworked the Closed Conversations group from the dark slate treatment to a white panel with dark, readable text and restrained Nexus green accents. Closed cards and their controls remain visible.
+- Client Messages: updated the client conversation list to use the same open/closed visual language as the admin enquiry inbox. Website order cards now surface selected product names and client comments in a larger readable preview.
+- Client conversation detail: added client identity/contact details, submitted date, selected website order items, and client comments alongside the private message thread. Closed conversations clearly explain that the history is read-only. Increased message and enquiry text size and arranged the content in a balanced, moderate two-column modal on desktop, stacking on smaller screens.
+- Existing messaging, read notifications, replies, and closed-conversation restrictions are preserved. No database schema, SQL migrations, or live records were changed.

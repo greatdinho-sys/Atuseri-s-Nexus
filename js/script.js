@@ -96,11 +96,9 @@ document.addEventListener("DOMContentLoaded", () => {
     submitButton.textContent = "Submitting...";
 
     try {
-      const { error } = await supabaseClient
-        .from("client_enquiries")
-        .insert([enquiry]);
-
+      const { data, error } = await supabaseClient.functions.invoke("submit-enquiry", { body: enquiry });
       if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || "Your enquiry could not be submitted.");
 
       messageBox.textContent = "Thank you! Your enquiry has been received. We'll be in touch.";
       messageBox.classList.add("success");

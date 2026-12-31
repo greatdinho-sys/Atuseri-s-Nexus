@@ -43,6 +43,23 @@
     .account-gate .selection-login-link{color:#43866a;font-size:10px;font-weight:700;text-decoration:none}
     .account-gate .selection-login-link:hover{text-decoration:underline}
     .selection-disclaimer{margin:9px 0 0;color:#778292;font-size:10px;line-height:1.55}
+    .scholarship-box{margin:14px 0;padding:13px;border:1px solid #d5dee7;border-radius:9px;background:#f8faf9}
+    .scholarship-box label{display:block;color:#17243a;font-size:11px;font-weight:700;margin-bottom:6px}
+    .scholarship-box p{margin:0 0 9px;color:#778292;font-size:10px;line-height:1.5}
+    .scholarship-box input{width:100%;min-height:38px;padding:9px 10px;border:1px solid #d9dfe5;border-radius:6px;background:#fff;color:#17243a;font:12px 'DM Sans',sans-serif;text-transform:uppercase}
+    .scholarship-box[hidden]{display:none}.scholarship-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0;border:0;background:transparent;text-align:left;color:#17243a;cursor:pointer}.scholarship-toggle strong{display:block;font-size:11px}.scholarship-toggle small{display:block;margin-top:4px;color:#778292;font-size:10px;font-weight:400}.scholarship-chevron{font-size:20px;transition:transform .2s}.scholarship-toggle[aria-expanded="true"] .scholarship-chevron{transform:rotate(180deg)}#scholarshipFields{margin-top:12px}#scholarshipFields[hidden]{display:none}
+    .scholarship-launcher{padding:12px 14px;background:#f8faf9}
+    .scholarship-modal-backdrop{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:rgba(12,23,39,.62);backdrop-filter:blur(5px)}
+    .scholarship-modal-backdrop[hidden]{display:none}
+    .scholarship-modal{position:relative;width:min(100%,290px)!important;max-height:70vh;overflow:auto;padding:15px!important;border:1px solid #dfe6e2;border-radius:13px;background:#fff;box-shadow:0 24px 80px rgba(9,20,35,.24)}
+    .scholarship-modal h2{margin:7px 0;color:#17243a;font:800 14px Manrope,sans-serif}
+    .scholarship-modal p{margin:6px 0 9px;color:#718091;font-size:9px;line-height:1.5}
+    .scholarship-modal label{display:block;margin:9px 0 5px;color:#344054;font-size:10px;font-weight:800}
+    .scholarship-modal input{width:100%;min-height:33px;padding:7px 8px;border:1px solid #d7e0e4;border-radius:8px;background:#fbfcfc;font:700 12px 'DM Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase}
+    .scholarship-modal .selection-submit{min-height:34px;margin:8px 0;width:100%;padding:0 10px;font-size:9px}
+    .scholarship-modal>small{display:block;color:#8994a0;font-size:9px;line-height:1.45}
+    .scholarship-modal-close{position:absolute;right:15px;top:12px;width:34px;height:34px;border:0;border-radius:50%;background:#f0f3f5;color:#526071;font-size:24px;cursor:pointer}
+    body.scholarship-modal-open{overflow:hidden}
     .selection-hero{padding-top:36px!important;padding-bottom:36px!important}
     .selection-hero h1{font-size:clamp(28px,4vw,40px)!important;margin:7px 0!important}
     .selection-hero p{max-width:560px;font-size:12px!important;line-height:1.6}
@@ -64,7 +81,7 @@
     </nav>
 </div></header>
 <main>
-  <section class="page-hero selection-hero"><div class="container"><span class="eyebrow eyebrow-light">YOUR ORDER</span><h1>My <em>selection.</em></h1><p>Review your selection and complete your payment securely to place your order.</p></div></section>
+  <section class="page-hero selection-hero"><div class="container"><span class="eyebrow eyebrow-light">YOUR ORDER</span><h1>My <em>selection.</em></h1><p>Review your selections, confirm your details and proceed securely to payment. If ATUSERI'S NEXUS issued you a scholarship code, open the scholarship option to submit a request for review instead.</p></div></section>
   <section class="section-pad selection-page"><div class="container selection-wrap">
     <section class="selection-panel">
       <h2>Selected items</h2><p class="selection-subtitle">Your chosen services and training programmes.</p>
@@ -75,16 +92,32 @@
     </section>
     <section class="selection-panel">
       <h2>Client account</h2><p class="selection-subtitle" id="accountSummary">Checking your secure client session...</p>
-      <div class="account-gate" id="checkoutSignedOut" hidden><span class="account-gate-mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.6 3.1-5.5 7-5.5s6.4 1.9 7 5.5"/></svg></span><h3>One more step before checkout</h3><p>Sign in to your client account or create one to securely complete your order and access your workspace.</p><a class="btn btn-dark selection-submit" href="client-login.html">Sign in or create account <span aria-hidden="true">→</span></a><a class="selection-login-link" href="client-login.html">Already have an account? Sign in</a></div>
+      <div class="account-gate" id="checkoutSignedOut" hidden><span class="account-gate-mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.6 3.1-5.5 7-5.5s6.4 1.9 7 5.5"/></svg></span><h3>Client account access</h3><p>Regular orders use your client account. If ATUSERI'S NEXUS issued you a scholarship code, you can submit a training scholarship request below without creating a portal account first.</p><a class="btn btn-dark selection-submit" href="client-login.html">Sign in or create account <span aria-hidden="true">→</span></a><a class="selection-login-link" href="client-login.html">Already have an account? Sign in</a></div>
       <form id="orderForm" hidden>
-        <div class="selection-field"><label for="orderName">Full name</label><input id="orderName" readonly></div>
-        <div class="selection-field"><label for="orderEmail">Email address</label><input id="orderEmail" type="email" readonly></div>
+        <div class="selection-field"><label for="orderName">Full name</label><input id="orderName" required autocomplete="name"></div>
+        <div class="selection-field"><label for="orderEmail">Email address</label><input id="orderEmail" type="email" required autocomplete="email"></div>
         <div class="selection-field"><label for="orderBusiness">Business name (optional)</label><input id="orderBusiness" autocomplete="organization"></div>
         <div class="selection-field"><label for="orderPhone">Phone number *</label><input id="orderPhone" type="tel" required autocomplete="tel"></div>
+        <div class="selection-field"><label for="orderCountry">Country *</label><input id="orderCountry" type="text" required maxlength="100" autocomplete="country-name" placeholder="Enter your country"></div>
+        <div class="selection-field"><label for="businessWebsite">Business website (optional)</label><input id="businessWebsite" type="url" maxlength="300" placeholder="https://yourwebsite.com"></div>
         <div class="selection-field"><label for="orderNotes">Order notes (optional)</label><textarea id="orderNotes" rows="3" placeholder="Share any important requirements..."></textarea></div>
-        <button class="btn btn-dark selection-submit" id="orderSubmit" type="submit">Continue to secure payment →</button>
+        <div class="scholarship-box scholarship-launcher">
+          <button class="scholarship-toggle" id="scholarshipToggle" type="button" aria-expanded="false" aria-controls="scholarshipModal"><span><strong>Have a Scholarship Code?</strong><small>Click to enter a code issued by ATUSERI'S NEXUS.</small></span><span class="scholarship-chevron" aria-hidden="true">↗</span></button>
+        </div>
+        <div class="scholarship-modal-backdrop" id="scholarshipModal" hidden>
+          <section class="scholarship-modal" role="dialog" aria-modal="true" aria-labelledby="scholarshipModalTitle">
+            <button class="scholarship-modal-close" id="closeScholarshipModal" type="button" aria-label="Close scholarship window">×</button>
+            <span class="eyebrow">SCHOLARSHIP ACCESS</span><h2 id="scholarshipModalTitle">Have a scholarship code?</h2>
+            <p>Enter the unique code issued to you. Your request will be sent to ATUSERI'S NEXUS for review. Submitting a code does not mean the scholarship has already been approved.</p>
+            <label for="scholarshipCode">Scholarship code</label>
+            <input id="scholarshipCode" type="text" maxlength="80" autocomplete="off" placeholder="Enter your scholarship code">
+            <button class="btn btn-dark selection-submit" id="scholarshipModalSubmit" type="button">Submit order for review →</button>
+            <small>After submission, you will receive a confirmation that your request is awaiting review. You will not be redirected to Paystack.</small>
+          </section>
+        </div>
+        <button class="btn btn-dark selection-submit" id="orderSubmit" type="submit">Proceed to checkout →</button>
         <p id="orderMessage" class="form-message" role="status" aria-live="polite"></p>
-        <p class="selection-disclaimer">You will be redirected to Paystack to complete payment. Your order will only be marked as paid after payment is verified by our server.</p>
+        <p class="selection-disclaimer" id="checkoutPaymentDisclaimer">Regular orders proceed directly to secure Paystack payment. Scholarship-code requests are submitted separately for administrator review and will not redirect to Paystack.</p>
       </form>
     </section>
   </div></section>

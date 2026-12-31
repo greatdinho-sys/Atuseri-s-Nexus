@@ -1,3 +1,4 @@
+import { sendAdminNotification } from "../_shared/send-admin-notification.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -29,15 +30,19 @@ Deno.serve(async (req: Request) => {
     const businessName = String(body.business_name ?? "").trim();
     const email = String(body.email ?? "").trim().toLowerCase();
     const phone = String(body.phone ?? "").trim();
-    const clientNotes = String(body.client_notes ?? "").trim();
+    const country = String(body.country ?? "").trim();
+    const businessWebsite = String(body.business_website ?? "").trim();
+    const rawNotes = String(body.client_notes ?? "").trim();
+    const clientNotes = [rawNotes, `Country: ${country}`, businessWebsite ? `Business website: ${businessWebsite}` : ""].filter(Boolean).join("\n");
     const items = body.items;
 
-    if (!fullName || !email || !phone || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return json(400, { error: "Please provide your name, a valid email address and phone number" });
+    if (!fullName || !email || !phone || !country || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return json(400, { error: "Please provide your name, a valid email address, phone number and country" });
     }
-    if (fullName.length > 150 || businessName.length > 180 || email.length > 254 || phone.length > 40 || clientNotes.length > 3000) {
+    if (fullName.length > 150 || businessName.length > 180 || email.length > 254 || phone.length > 40 || country.length > 100 || businessWebsite.length > 300 || clientNotes.length > 3200) {
       return json(400, { error: "One or more fields exceed the allowed length" });
     }
+    if (businessWebsite) { try { const site = new URL(businessWebsite); if (site.protocol !== "https:") throw new Error(); } catch { return json(400, { error: "Business website must be a valid HTTPS URL." }); } }
     if (!Array.isArray(items) || items.length < 1 || items.length > 12) {
       return json(400, { error: "Please select between 1 and 12 catalogue items" });
     }
@@ -68,7 +73,12 @@ Deno.serve(async (req: Request) => {
       return json(400, { error: "We could not submit this order. Please review your details and try again." });
     }
 
-    return json(201, { success: true, order: data });
+    const notificationSent = await sendAdminNotification("New website order received", [
+      ["Client", fullName], ["Business", businessName || "Not provided"], ["Email", email], ["Phone", phone],
+      ["Order number", data?.order_number || "Pending"], ["Selected services", cleanItems.map((item) => `${item.catalogue_key} × ${item.quantity}`).join(", ")],
+      ["Client comments", clientNotes || "None"], ["Submitted", new Date().toISOString()],
+    ]);
+    return json(201, { success: true, order: data, notification_sent: notificationSent });
   } catch (error) {
     console.error("Unexpected submit-order error:", error);
     return json(400, { error: "The order request could not be processed" });

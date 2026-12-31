@@ -338,90 +338,40 @@ function updateOrderStatistics() {
 
 function renderOrders() {
     const list = $("ordersList");
-
     if (!list) return;
-
     const searchTerm = ($("orderSearch")?.value || "").trim().toLowerCase();
     const selectedStatus = $("orderStatusFilter")?.value || "All";
-
     const filteredOrders = orders.filter(order => {
         const client = order.client || order.legacy || {};
-
-        const searchable = [
-            order.order_number,
-            client.full_name,
-            client.business_name,
-            client.email,
-            order.status,
-            ...(order.items || []).map(item => item.item_name)
-        ].join(" ").toLowerCase().replace(/\s+/g, " ");
-
-        const matchesSearch = searchable.includes(searchTerm);
-        const matchesStatus =
-            selectedStatus === "All" || order.status === selectedStatus;
-
-        return matchesSearch && matchesStatus;
+        const searchable = [order.order_number, client.full_name, client.business_name, client.email, order.status, ...(order.items || []).map(item => item.item_name)].join(" ").toLowerCase().replace(/\s+/g, " ");
+        return searchable.includes(searchTerm) && (selectedStatus === "All" || order.status === selectedStatus);
     });
-
-    $("orderResultCount").textContent =
-        `${filteredOrders.length} ${filteredOrders.length === 1 ? "order" : "orders"}`;
-
+    $("orderResultCount").textContent = `${filteredOrders.length} ${filteredOrders.length === 1 ? "order" : "orders"}`;
     if (!filteredOrders.length) {
-        list.innerHTML =
-            '<p class="empty-state">No orders match your search or filter.</p>';
+        list.innerHTML = '<p class="empty-state">No orders match your search or filter.</p>';
         return;
     }
-
     list.innerHTML = filteredOrders.map(order => {
         const client = order.client || order.legacy || {};
         const items = order.items || [];
-        const deadline = getOrderDeadline(order);
-        const responseState = order.status === "Paid" ? (order.payment_resolution === "manual_payment" ? "Manual payment confirmed" : "Payment verified") : order.status === "Complimentary" ? "Complimentary access approved" : "Payment not yet verified";
-
-        const itemSummary = items.map(item =>
-            `${escapeHTML(item.item_name)} × ${Number(item.quantity) || 1}`
-        ).join(", ");
-
+        const itemSummary = items.map(item => `${escapeHTML(item.item_name)} × ${Number(item.quantity) || 1}`).join(", ");
+        const paymentLabel = order.status === "Paid" ? (order.payment_resolution === "manual_payment" ? "Payment confirmed" : "Payment verified") : order.status === "Complimentary" ? "Scholarship / complimentary" : "Not yet paid";
         return `
-            <article class="order-card" data-order-id="${escapeHTML(order.id)}">
+            <article class="order-card order-card-compact" data-order-id="${escapeHTML(order.id)}">
                 <div class="order-card-main">
                     <div class="order-card-heading">
                         <strong>${escapeHTML(order.order_number || "Order")}</strong>
-                        <span class="status-badge ${getOrderStatusClass(order.status)}">
-                            ${escapeHTML(order.status)}
-                        </span>
+                        <span class="status-badge ${getOrderStatusClass(order.status)}">${escapeHTML(order.status || "Pending")}</span>
                     </div>
-
                     <h3>${escapeHTML(client.full_name || "Customer")}</h3>
-
-                    <p>${escapeHTML(client.business_name || "Individual customer")}</p>
-
-                    <p class="order-card-items">
-                        ${itemSummary || "No item details available"}
-                    </p>
-                    <span class="order-card-payment">${order.status === "Paid" ? "Payment verified" : "Payment status: " + escapeHTML(order.status || "Pending")}</span>
-
-                    <div class="order-card-meta">
-                        <span>${escapeHTML(formatDate(order.created_at))}</span>
-                        <span>${escapeHTML(responseState)}</span>
-                    </div>
+                    <p class="order-card-items">${itemSummary || "Order details available when opened"}</p>
+                    <span class="order-card-payment">${escapeHTML(paymentLabel)}</span>
                 </div>
-
                 <div class="order-card-side">
-                    <strong>${escapeHTML(formatCurrency(order.status === "Complimentary" ? 0 : (order.approved_total ?? order.original_total)))}</strong>
-                    <div class="order-card-actions">
-                        <button type="button" class="secondary-button"
-                            data-view-order="${escapeHTML(order.id)}">
-                            <i class="fa-regular fa-eye"></i> View Order
-                        </button>
-                        <button type="button" class="order-delete-button"
-                            data-delete-order="${escapeHTML(order.id)}" aria-label="Delete order ${escapeHTML(order.order_number || '')}">
-                            <i class="fa-regular fa-trash-can"></i> Delete
-                        </button>
-                    </div>
+                    <button type="button" class="secondary-button" data-view-order="${escapeHTML(order.id)}"><i class="fa-regular fa-eye"></i> View order</button>
+                    <button type="button" class="order-delete-button" data-delete-order="${escapeHTML(order.id)}" aria-label="Delete order ${escapeHTML(order.order_number || '')}"><i class="fa-regular fa-trash-can"></i></button>
                 </div>
-            </article>
-        `;
+            </article>`;
     }).join("");
 }
 
@@ -441,6 +391,40 @@ async function refreshUnreadMessageNotifications() {
         badge.setAttribute("aria-label", `${unread} unread client ${unread === 1 ? "message" : "messages"}`);
     } catch (error) {
         console.warn("Unable to refresh unread message notifications:", error);
+    }
+}
+
+async function loadAdminNotificationDropdown() {
+    const list = $("messageNotificationList");
+    if (!list) return;
+    list.innerHTML = '<p class="notification-empty">Loading messages…</p>';
+    try {
+        const { data: unread, error } = await supabaseClient
+            .from("client_enquiry_messages")
+            .select("id,enquiry_id,message,created_at")
+            .eq("sender_role", "client")
+            .is("admin_read_at", null)
+            .order("created_at", { ascending: false })
+            .limit(8);
+        if (error) throw error;
+        if (!unread?.length) { list.innerHTML = '<p class="notification-empty">You are all caught up. No unread messages.</p>'; return; }
+        const ids = [...new Set(unread.map(row => row.enquiry_id))];
+        const { data: threads, error: threadError } = await supabaseClient
+            .from("client_enquiries")
+            .select("id,full_name,business_name,service_required")
+            .in("id", ids);
+        if (threadError) throw threadError;
+        const threadMap = new Map((threads || []).map(thread => [String(thread.id), thread]));
+        list.innerHTML = unread.map(row => {
+            const thread = threadMap.get(String(row.enquiry_id));
+            return `<button type="button" class="notification-item" data-admin-notification="${escapeHTML(row.enquiry_id)}">
+                <span class="notification-item-top"><strong>${escapeHTML(thread?.service_required || "Client enquiry")}</strong><time>${escapeHTML(formatDateTime(row.created_at))}</time></span>
+                <span>${escapeHTML(String(row.message || "").replace(/\s+/g, " ").slice(0, 150))}</span>
+                <small>${escapeHTML(thread?.full_name || "Client")}${thread?.business_name ? ` · ${escapeHTML(thread.business_name)}` : ""} · Open conversation →</small>
+            </button>`;
+        }).join("");
+    } catch (error) {
+        list.innerHTML = `<p class="notification-empty">Notifications could not be loaded. ${escapeHTML(error.message || "Please try again.")}</p>`;
     }
 }
 
@@ -465,7 +449,9 @@ async function loadEnquiries() {
 
         if (error) throw error;
 
-        enquiries = (data || []).filter(item => item.service_required !== "Website order request");
+        // Include website checkout orders in the same admin enquiry inbox as public service enquiries.
+        // Clients see these records in Messages, so administrators must see them here too.
+        enquiries = data || [];
 
         // Keep the open enquiry modal in sync with the latest database record.
         if (selectedEnquiry) {
@@ -621,43 +607,132 @@ function renderRecentEnquiries() {
 
 function renderEnquiries() {
     const container = $("enquiriesList");
-    const search = $("enquirySearch").value.trim().toLowerCase();
-    const status = $("statusFilter").value;
-
+    if (!container) return;
+    const search = ($("enquirySearch")?.value || "").trim().toLowerCase();
+    const status = $("statusFilter")?.value || "All";
     const filtered = enquiries.filter(item => {
-        const text = [
-            item.full_name, item.business_name, item.email,
-            item.phone, item.service_required, item.message
-        ].join(" ").toLowerCase();
+        const text = [item.full_name, item.business_name, item.email, item.phone, item.service_required, item.message].join(" ").toLowerCase();
         return text.includes(search) && (status === "All" || item.status === status);
     });
+    const isCompletedConversation = item => ["closed", "converted"].includes(String(item.status || "").trim().toLowerCase());
+    const openItems = filtered.filter(item => !isCompletedConversation(item));
+    const closedItems = filtered.filter(item => isCompletedConversation(item));
+    const count = $("resultCount");
+    if (count) count.textContent = `${filtered.length} ${filtered.length === 1 ? "enquiry" : "enquiries"}`;
 
-    $("resultCount").textContent = `${filtered.length} ${filtered.length === 1 ? "enquiry" : "enquiries"}`;
+    const renderCard = (item, index, isClosed) => {
+      const raw = String(item.message || "");
+      const orderMarker = "ORDER ITEMS:";
+      const commentsMarker = "CLIENT COMMENTS:";
+      const orderStart = raw.indexOf(orderMarker);
+      const commentsStart = raw.indexOf(commentsMarker);
+      const orderItems = orderStart >= 0 ? raw.slice(orderStart + orderMarker.length, commentsStart >= 0 ? commentsStart : undefined).trim() : "";
+      const clientComment = commentsStart >= 0 ? raw.slice(commentsStart + commentsMarker.length).trim() : (orderStart >= 0 ? "" : raw);
+      let subject = String(item.service_required || "General enquiry").trim();
+      if (/^calendar management$/i.test(subject)) subject = "Calendar and appointment management";
+      const parsedOrderLines = orderItems.split(/\r?\n/).map(line => {
+        const match = line.trim().match(/^[-•]\s*(.*?)\s+\((.*?)\)\s+x\s*(\d+)\s*:\s*NGN\s*([\d,]+)/i);
+        return match ? { name: match[1].trim(), period: match[2].trim(), quantity: match[3], amount: match[4] } : null;
+      }).filter(Boolean);
+      const requestTitle = orderItems ? "Website order request" : subject;
+      const orderLinesHtml = parsedOrderLines.length ? `<div class="admin-enquiry-order-lines">${parsedOrderLines.map(line => `<div class="admin-enquiry-order-line"><span><strong>${escapeHTML(line.name)}</strong><small>${escapeHTML(line.period)}${Number(line.quantity) > 1 ? ` · Qty ${escapeHTML(line.quantity)}` : ""}</small></span><b>₦${escapeHTML(line.amount)}</b></div>`).join("")}</div>` : (orderItems ? `<span class="inbox-preview">${escapeHTML(orderItems)}</span>` : "");
+      const preview = clientComment || "No additional comment provided.";
+      return `
+      <article class="enquiry-card inbox-card ${isClosed ? "is-closed-enquiry" : "is-open-enquiry"}">
+        <span class="enquiry-card-number" aria-label="Enquiry ${index + 1}">${String(index + 1).padStart(2, "0")}</span>
+        <div class="enquiry-card-identity">
+          <h3>${escapeHTML(item.full_name || "Unnamed client")}</h3>
+          ${item.business_name ? `<p>${escapeHTML(item.business_name)}</p>` : ""}
+        </div>
+        <div class="enquiry-card-actions">
+          ${statusBadge(item.status)}
+          <button class="enquiry-delete-button" type="button" data-delete-enquiry="${escapeHTML(item.id)}" aria-label="Delete enquiry"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>
+          <button class="view-details-button" data-view-enquiry="${escapeHTML(item.id)}" type="button">${isClosed ? "View history" : "Open conversation"} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+        </div>
+        <div class="enquiry-card-details">
+          <strong>${escapeHTML(requestTitle)}</strong>
+          ${orderLinesHtml}
+          <span class="inbox-preview">${escapeHTML(preview)}</span>
+          <span class="enquiry-card-email"><i class="fa-regular fa-clock" aria-hidden="true"></i> ${escapeHTML(formatDateTime(item.created_at))}</span>
+        </div>
+      </article>`;
+    };
 
-    if (!filtered.length) {
-        container.innerHTML = '<p class="empty-state">No enquiries match your search. New website submissions will appear here.</p>';
-        return;
+    const renderGroup = (items, isClosed) => {
+      const label = isClosed ? "Closed conversations" : "Open conversations";
+      const description = isClosed ? "Completed enquiries · read-only history" : "Active enquiries · replies and follow-ups available";
+      const cards = items.length
+        ? items.map((item, index) => renderCard(item, index, isClosed)).join("")
+        : `<p class="empty-state">No ${isClosed ? "closed" : "open"} conversations yet.</p>`;
+      return `<section class="conversation-group ${isClosed ? "conversation-group-closed" : "conversation-group-open"}" aria-label="${label}">
+        <header class="conversation-group-heading"><div><h3>${label}</h3><p>${description}</p></div><span>${items.length}</span></header>
+        <div class="conversation-group-grid">${cards}</div>
+      </section>`;
+    };
+    container.innerHTML = renderGroup(openItems, false) + renderGroup(closedItems, true);
+}
+
+async function deleteEnquiry(enquiryId) {
+    const item = enquiries.find(row => String(row.id) === String(enquiryId));
+    if (!item) return;
+    const label = item.service_required || item.full_name || "this enquiry";
+    if (!window.confirm(`Permanently delete ${label} from ${item.full_name || "this client"}? Related order and conversation records will also be deleted. The client's account will remain.`)) return;
+    const button = document.querySelector(`[data-delete-enquiry="${CSS.escape(String(enquiryId))}"]`);
+    if (button) button.disabled = true;
+    try {
+        const { error } = await supabaseClient.rpc("admin_delete_client_enquiry", { p_enquiry_id: enquiryId });
+        if (error) throw error;
+        if (selectedEnquiry && String(selectedEnquiry.id) === String(enquiryId)) closeEnquiryModal();
+        await loadEnquiries();
+        showOrderToast("Enquiry deleted", "The enquiry and its linked records were permanently deleted.", "success");
+    } catch (error) {
+        console.error("Unable to delete enquiry:", error);
+        alert(error.message || "The enquiry could not be deleted.");
+        if (button) button.disabled = false;
     }
+}
 
-    container.innerHTML = filtered.map(item => `
-        <article class="enquiry-card inbox-card">
-            <div class="enquiry-card-avatar">${escapeHTML((item.full_name || "?").charAt(0).toUpperCase())}</div>
-            <div class="enquiry-card-identity">
-                <h3>${escapeHTML(item.full_name || "Unnamed client")}</h3>
-                <p>${escapeHTML(item.business_name || "Individual customer")}</p>
-                <small>${escapeHTML(formatDateTime(item.created_at))}</small>
-            </div>
-            <div class="enquiry-card-details">
-                <strong>${escapeHTML(item.service_required || "General enquiry")}</strong>
-                <span class="inbox-preview">${escapeHTML(item.message || "No message supplied.")}</span>
-                <span><i class="fa-regular fa-envelope"></i> ${escapeHTML(item.email || "No email provided")}</span>
-            </div>
-            <div class="enquiry-card-actions">
-                ${statusBadge(item.status)}
-                <button class="view-details-button" data-view-enquiry="${escapeHTML(item.id)}" type="button">Open conversation <i class="fa-solid fa-arrow-right"></i></button>
-            </div>
-        </article>
-    `).join("");
+async function deleteAllEnquiries() {
+    if (!enquiries.length) { alert("There are no enquiries to delete."); return; }
+    const typed = window.prompt(`This will permanently delete ALL ${enquiries.length} enquiries, their conversation histories and linked orders. Client accounts will remain. Type DELETE ALL to confirm.`);
+    if (typed !== "DELETE ALL") return;
+    const button = $("deleteAllEnquiriesButton");
+    if (button) { button.disabled = true; button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Deleting…'; }
+    try {
+        const { error } = await supabaseClient.rpc("admin_delete_all_client_enquiries");
+        if (error) throw error;
+        selectedEnquiry = null;
+        await loadEnquiries();
+        showOrderToast("Enquiries deleted", "All enquiries and linked records were permanently deleted. Client accounts remain.", "success");
+    } catch (error) {
+        console.error("Unable to delete all enquiries:", error);
+        alert(error.message || "Enquiries could not be deleted.");
+    } finally {
+        if (button) { button.disabled = false; button.innerHTML = '<i class="fa-regular fa-trash-can"></i> Delete all enquiries'; }
+    }
+}
+
+function applyClosedConversationState(item) {
+    const closed = item?.status === "Closed";
+    const composer = $("enquiryReplyForm");
+    const externalActions = document.querySelector(".enquiry-reply-actions");
+    const statusTrigger = $("statusPickerTrigger");
+    const saveStatus = $("saveModalStatus");
+    const markResponded = $("markRespondedButton");
+    const statusArea = document.querySelector(".modal-status-area");
+    const notice = $("closedConversationNotice");
+    if (composer) {
+        composer.hidden = closed;
+        composer.querySelectorAll("input,textarea,button").forEach(control => control.disabled = closed);
+    }
+    if (externalActions) externalActions.hidden = closed;
+    if (statusTrigger) { statusTrigger.disabled = closed; statusTrigger.setAttribute("aria-disabled", String(closed)); }
+    if (saveStatus) saveStatus.disabled = closed;
+    if (markResponded) markResponded.disabled = closed;
+    const nativeStatus = $("modalStatus");
+    if (nativeStatus) nativeStatus.disabled = closed;
+    if (statusArea) statusArea.classList.toggle("is-locked", closed);
+    if (notice) notice.hidden = !closed;
 }
 
 async function loadClients() {
@@ -684,6 +759,23 @@ async function loadClients() {
     }
 }
 
+function openClientProfileModal(clientId) {
+    const client = clientProfiles.find(item => String(item.id) === String(clientId));
+    if (!client) return;
+    let modal = $("clientProfileModal");
+    if (!modal) {
+        modal = document.createElement("div"); modal.id = "clientProfileModal"; modal.className = "client-profile-modal";
+        modal.innerHTML = '<section role="dialog" aria-modal="true" aria-labelledby="clientProfileModalTitle"><header><div><span class="section-eyebrow">CLIENT RECORD</span><h2 id="clientProfileModalTitle">Client information</h2></div><button type="button" data-close-client-profile aria-label="Close">×</button></header><div class="client-profile-modal-content" id="clientProfileModalContent"></div></section>';
+        document.body.appendChild(modal);
+        modal.addEventListener("click", e => { if (e.target === modal || e.target.closest("[data-close-client-profile]")) modal.hidden = true; });
+        document.addEventListener("keydown", e => { if (e.key === "Escape" && !modal.hidden) modal.hidden = true; });
+    }
+    const items = (client.orders || []).flatMap(order => order.items || []), services = [...new Set(items.map(x => x.item_name).filter(Boolean))];
+    const paid = (client.orders || []).filter(o => o.status === "Paid").length;
+    $("clientProfileModalContent").innerHTML = `<div class="client-profile-modal-grid"><div><small>Full name</small><strong>${escapeHTML(client.full_name || "Unnamed client")}</strong></div><div><small>Business</small><strong>${escapeHTML(client.business_name || "Individual customer")}</strong></div><div><small>Email</small><strong>${escapeHTML(client.email || "Not provided")}</strong></div><div><small>Phone</small><strong>${escapeHTML(client.phone || "Not provided")}</strong></div><div><small>Account status</small><strong>${escapeHTML(client.status || "Active")}</strong></div><div><small>Date joined</small><strong>${formatDate(client.created_at)}</strong></div><div><small>Orders</small><strong>${(client.orders || []).length} total · ${paid} paid</strong></div><div class="wide"><small>Services purchased</small><strong>${services.length ? services.map(escapeHTML).join(", ") : "No services ordered yet"}</strong></div></div>`;
+    modal.hidden = false;
+}
+
 function renderClients() {
     const container = $("clientsList");
     if (!container) return;
@@ -693,7 +785,7 @@ function renderClients() {
         const isActive = String(item.status || "active").toLowerCase() === "active";
         const matchesFilter = activeClientDirectoryFilter === "all" || (activeClientDirectoryFilter === "active" ? isActive : !isActive);
         return matchesSearch && matchesFilter;
-    });
+    }).sort((a,b)=>(a.full_name||a.email||"").localeCompare(b.full_name||b.email||"",undefined,{sensitivity:"base"}));
     const activeCount = clientProfiles.filter(item => String(item.status || "active").toLowerCase() === "active").length;
     const inactiveCount = clientProfiles.length - activeCount;
     if ($("clientAllTabCount")) $("clientAllTabCount").textContent = clientProfiles.length;
@@ -718,13 +810,7 @@ function renderClients() {
                 </div>
                 <h3>${escapeHTML(item.full_name || "Unnamed client")}</h3>
                 <p class="client-business-name">${escapeHTML(item.business_name || "Individual customer")}</p>
-                <div class="client-card-details">
-                    <span><i class="fa-regular fa-envelope"></i> ${escapeHTML(item.email || "No email")}</span>
-                    <span><i class="fa-solid fa-phone"></i> ${escapeHTML(item.phone || "No phone")}</span>
-                    <span><i class="fa-solid fa-bag-shopping"></i> ${(item.orders || []).length} ${(item.orders || []).length === 1 ? "order" : "orders"} · ${paidOrders} paid</span>
-                    <div class="client-service-list"><strong>Services purchased</strong><div>${services.length ? services.map(service => `<span class="client-service-chip">${escapeHTML(service)}</span>`).join("") : '<span class="client-no-service">No services ordered yet</span>'}</div></div>
-                    <span><i class="fa-regular fa-calendar"></i> Joined ${formatDate(item.created_at)}</span>
-                </div>
+                <button type="button" class="view-details-button client-profile-toggle" data-client-profile="${escapeHTML(item.id)}">View client information <i class="fa-solid fa-chevron-down"></i></button>
             </article>`;
     }).join("");
 }
@@ -1012,7 +1098,9 @@ async function loadEnquiryConversation(enquiryId) {
         return;
     }
     if (!data?.length) {
-        container.innerHTML = '<p class="conversation-empty">No replies yet. Send the first message to start this conversation.</p>';
+        container.innerHTML = selectedEnquiry?.status === "Closed"
+            ? '<p class="conversation-empty">No messages were recorded before this conversation was closed.</p>'
+            : '<p class="conversation-empty">No replies yet. Send the first message to start this conversation.</p>';
         return;
     }
     container.innerHTML = data.map(row => `
@@ -1026,6 +1114,11 @@ async function loadEnquiryConversation(enquiryId) {
 async function sendEnquiryReply(event) {
     event.preventDefault();
     if (!selectedEnquiry) return;
+    if (selectedEnquiry.status === "Closed") {
+        const closedFeedback = $("enquiryReplyFeedback");
+        if (closedFeedback) closedFeedback.textContent = "This conversation is closed. It is available for viewing only.";
+        return;
+    }
     const input = $("enquiryReplyText");
     const button = $("sendEnquiryReply");
     const feedback = $("enquiryReplyFeedback");
@@ -1075,9 +1168,22 @@ function openEnquiryModal(id) {
     $("modalBusiness").textContent = item.business_name || "â€”";
     $("modalEmail").textContent = item.email || "â€”";
     $("modalPhone").textContent = item.phone || "â€”";
-    $("modalService").textContent = item.service_required || "â€”";
+    const serviceLabel = /^calendar management$/i.test(String(item.service_required || "").trim())
+        ? "Calendar and appointment management" : (item.service_required || "â€”");
+    $("modalService").textContent = serviceLabel;
     $("modalDate").textContent = formatDateTime(item.created_at);
-    $("modalMessage").textContent = item.message || "No message supplied.";
+    const originalRequest = String(item.message || "");
+    const orderMarker = "ORDER ITEMS:";
+    const commentsMarker = "CLIENT COMMENTS:";
+    const orderStart = originalRequest.indexOf(orderMarker);
+    const commentsStart = originalRequest.indexOf(commentsMarker);
+    if (orderStart >= 0) {
+        const selectedItems = originalRequest.slice(orderStart + orderMarker.length, commentsStart >= 0 ? commentsStart : undefined).trim();
+        const clientComment = commentsStart >= 0 ? originalRequest.slice(commentsStart + commentsMarker.length).trim() : "No additional comments provided.";
+        $("modalMessage").textContent = `Selected products / services:\n${selectedItems || "Order details unavailable."}\n\nClient comments:\n${clientComment || "No additional comments provided."}`;
+    } else {
+        $("modalMessage").textContent = originalRequest || "No message supplied.";
+    }
     const replyLink = $("replyToEnquiry");
     const whatsappLink = $("messageOnWhatsApp");
     if (replyLink) replyLink.href = `mailto:${encodeURIComponent(item.email || "")}?subject=${encodeURIComponent(`ATUSERI'S NEXUS enquiry follow-up`)}`;
@@ -1089,6 +1195,7 @@ function openEnquiryModal(id) {
     $("enquiryReplyFeedback").textContent = "";
 
     setStatusPicker(item.status);
+    applyClosedConversationState(item);
     $("modalStatusMessage").textContent = "";
 
     // Show the 48-hour response deadline and saved response timestamp.
@@ -1209,7 +1316,7 @@ function initialiseStatusPicker() {
 }
 
 async function saveEnquiryStatus() {
-    if (!selectedEnquiry) return;
+    if (!selectedEnquiry || selectedEnquiry.status === "Closed") return;
 
     const id = selectedEnquiry.id;
     const newStatus = $("modalStatus").value;
@@ -1237,6 +1344,7 @@ async function saveEnquiryStatus() {
 
         if (selectedEnquiry) {
             setStatusPicker(selectedEnquiry.status);
+            applyClosedConversationState(selectedEnquiry);
             renderResponseTimeline(selectedEnquiry);
         }
 
@@ -1763,16 +1871,23 @@ function openOrderModal(id) {
     $("orderModalBusiness").textContent = client.business_name || "Individual customer";
     $("orderModalEmail").textContent = client.email || "—";
     $("orderModalPhone").textContent = client.phone || "—";
+    if ($("orderModalClientNotes")) $("orderModalClientNotes").textContent = order.client_notes || client.message || "No additional requirements were provided.";
     $("orderModalItems").innerHTML = items.length ? items.map(item => `<div class="order-modal-line"><div><strong>${escapeHTML(item.item_name)}</strong><small>Quantity: ${Number(item.quantity)||1} · Unit price: ${escapeHTML(formatCurrency(item.unit_price))}</small></div><strong>${escapeHTML(formatCurrency(item.line_total))}</strong></div>`).join("") : '<p class="empty-state">No order items were found.</p>';
     $("orderModalOriginalTotal").textContent = formatCurrency(order.original_total);
     $("orderApprovedTotal").value = order.approved_total || order.original_total || "";
     $("orderAdminComments").value = order.admin_notes || "";
-    $("orderDecisionActions").hidden = true;
+    const reviewable = ["Pending Approval", "Under Review", "Changes Requested"].includes(order.status);
+    $("orderDecisionActions").hidden = !reviewable;
     $("orderPaymentNotice").hidden = false;
-    $("orderPaymentNotice").textContent = order.status === "Paid" ? (order.payment_resolution === "manual_payment" ? `Manual payment confirmed by administrator. ${order.payment_resolution_reason || ""}` : "Payment verified. This order is ready for service delivery management.") : order.status === "Complimentary" ? `Complimentary / scholarship access approved. No payment was collected. ${order.payment_resolution_reason || ""}` : "Payment is not yet verified. Use the payment decision below only for an externally confirmed payment or approved complimentary access.";
+    $("orderPaymentNotice").textContent = order.status === "Paid" ? (order.payment_resolution === "manual_payment" ? `Manual payment confirmed by administrator. ${order.payment_resolution_reason || ""}` : "Payment verified. Client account activation and onboarding can proceed.") : order.status === "Complimentary" ? `Complimentary / scholarship access approved. No payment was collected. ${order.payment_resolution_reason || ""}` : order.status === "Awaiting Payment" ? "This order is awaiting payment. Regular checkout customers are sent directly to Paystack; payment is confirmed only after server-side verification." : "Payment is not yet due. Review and approve the order before generating a payment link.";
     $("orderPaymentNotice").hidden = false;
     const resolutionPanel = $("orderPaymentResolutionPanel");
-    if (resolutionPanel) resolutionPanel.hidden = ["Paid", "Complimentary", "Rejected", "Cancelled"].includes(order.status);
+    if (resolutionPanel) resolutionPanel.hidden = !["Awaiting Payment", "Payment Pending"].includes(order.status);
+    const paymentLinkPanel = $("approvedPaymentLinkPanel");
+    if (paymentLinkPanel) paymentLinkPanel.hidden = order.status !== "Awaiting Payment";
+    if ($("approvedPaymentUrl")) $("approvedPaymentUrl").value = "";
+    if ($("copyApprovedPaymentLink")) $("copyApprovedPaymentLink").disabled = true;
+    if ($("approvedPaymentLinkFeedback")) $("approvedPaymentLinkFeedback").textContent = "";
     if ($("paymentResolutionType")) $("paymentResolutionType").value = "manual_payment";
     if ($("manualPaymentFields")) $("manualPaymentFields").hidden = false;
     if ($("manualPaymentReference")) $("manualPaymentReference").value = "";
@@ -1782,6 +1897,22 @@ function openOrderModal(id) {
     $("orderModal").hidden = false;
     $("orderModal").classList.add("active");
     document.body.classList.add("modal-open");
+    if (order.status === "Awaiting Payment") {
+        (async () => {
+            const feedback = $("approvedPaymentLinkFeedback"), urlInput = $("approvedPaymentUrl"), copyButton = $("copyApprovedPaymentLink"), generateButton = $("generateApprovedPaymentLink");
+            try {
+                const { data: payment, error } = await supabaseClient.from("order_payments").select("payment_reference,authorization_url,status,created_at").eq("order_id", order.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+                if (error) throw error;
+                if (payment?.authorization_url && payment.status === "Pending") {
+                    urlInput.value = payment.authorization_url; copyButton.disabled = false; generateButton.hidden = true;
+                    feedback.textContent = `Customer checkout is already initialized. Reference: ${payment.payment_reference || "Pending"}.`;
+                } else {
+                    generateButton.hidden = false;
+                    feedback.textContent = "No active Paystack session is recorded. You can generate a manual link for this older approved order if needed.";
+                }
+            } catch (error) { feedback.textContent = error.message || "Unable to load payment details."; }
+        })();
+    }
 }
 
 async function applyOrderPaymentResolution() {
@@ -1824,6 +1955,38 @@ async function applyOrderPaymentResolution() {
         button.disabled = false;
         button.innerHTML = '<i class="fa-solid fa-check-circle"></i> Apply payment decision';
     }
+}
+
+async function decideClientOrder(decision) {
+    if (!selectedOrder) return;
+    const comments = ($("orderAdminComments")?.value || "").trim();
+    const approvedTotal = Number($("orderApprovedTotal")?.value);
+    if (decision === "Approved" && (!Number.isFinite(approvedTotal) || approvedTotal <= 0)) { $("orderDecisionMessage").textContent = "Enter a valid approved amount."; return; }
+    if (decision !== "Approved" && !comments) { $("orderDecisionMessage").textContent = decision === "Rejected" ? "Enter a reason for rejecting this order." : "Explain what changes are required."; return; }
+    if (!confirm(`${decision} ${selectedOrder.order_number}?`)) return;
+    const buttons = [$("approveOrderButton"), $("requestOrderChangesButton"), $("rejectOrderButton")].filter(Boolean);
+    buttons.forEach(b => b.disabled = true); $("orderDecisionMessage").textContent = "Saving your decision…";
+    try {
+        const { data, error } = await supabaseClient.rpc("admin_decide_client_order", { p_order_id: selectedOrder.id, p_decision: decision, p_comments: comments || null, p_approved_total: decision === "Approved" ? approvedTotal : null });
+        if (error) throw error;
+        if (!data?.success) throw new Error("The order decision could not be confirmed.");
+        const id = selectedOrder.id; await loadOrders(); openOrderModal(id);
+        $("orderDecisionMessage").textContent = decision === "Approved" ? "Order approved. Generate a Paystack link below and share it with the customer." : `Order ${decision.toLowerCase()} and recorded.`;
+    } catch (error) { $("orderDecisionMessage").textContent = error.message || "Unable to save the order decision."; }
+    finally { buttons.forEach(b => b.disabled = false); }
+}
+
+async function generateApprovedPaymentLink() {
+    if (!selectedOrder) return;
+    const button = $("generateApprovedPaymentLink"), feedback = $("approvedPaymentLinkFeedback");
+    button.disabled = true; button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generating…'; feedback.textContent = "Connecting securely to Paystack…";
+    try {
+        const { data, error } = await supabaseClient.functions.invoke("initialize-approved-payment", { body: { order_id: selectedOrder.id } });
+        if (error || !data?.success || !data?.authorization_url) throw new Error(data?.error || error?.message || "The payment link could not be generated.");
+        $("approvedPaymentUrl").value = data.authorization_url; $("copyApprovedPaymentLink").disabled = false;
+        feedback.textContent = data.reused ? "Existing pending payment link loaded." : "Payment link generated. Copy and send it to the customer.";
+    } catch (error) { feedback.textContent = error.message || "Unable to generate the payment link."; }
+    finally { button.disabled = false; button.innerHTML = '<i class="fa-solid fa-link"></i> Generate Paystack link'; }
 }
 
 function closeOrderModal() {
@@ -2118,7 +2281,7 @@ function canAccessSection(section) {
 }
 
 function applyWorkspacePermissions() {
-    const ownerOnly = ["team"];
+    const ownerOnly = ["team", "scholarships"];
     document.querySelectorAll(".sidebar-link[data-section]").forEach(link => {
         const section = link.dataset.section;
         const allowed = ownerOnly.includes(section) ? window.__nexusPrimaryAdmin : canAccessSection(section);
@@ -2129,26 +2292,89 @@ function applyWorkspacePermissions() {
 }
 
 function auditSafeText(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c])); }
-async function loadAuditLog() {
+let auditPage = 1;
+const AUDIT_PAGE_SIZE = 10;
+let auditFilteredRows = [];
+function auditActionLabel(item) {
+    const action = String(item.action || "Activity").replace(/_/g, " ").toLowerCase();
+    const entity = String(item.entity_table || "record").replace(/_/g, " ").toLowerCase();
+    const verbs = { INSERT: "Created", UPDATE: "Updated", DELETE: "Deleted" };
+    const verb = verbs[String(item.action || "").toUpperCase()] || action.replace(/^./, c => c.toUpperCase());
+    return `${verb} ${entity}`;
+}
+async function loadAuditLog(resetPage = true) {
     const rows = $("auditLogRows"); if (!rows) return;
+    if (resetPage) auditPage = 1;
     rows.innerHTML = '<div class="audit-empty">Loading audit activity…</div>';
-    let query = supabaseClient.from("nexus_audit_log").select("id,actor_email,action,entity_table,record_id,record_label,old_data,new_data,created_at").order("created_at", { ascending: false }).limit(200);
+    let query = supabaseClient.from("nexus_audit_log").select("id,actor_name,actor_email,action,entity_table,record_id,record_label,old_data,new_data,created_at").order("created_at", { ascending: false }).limit(1000);
     const filter = $("auditEntityFilter")?.value || "all"; if (filter !== "all") query = query.eq("entity_table", filter);
     const { data, error } = await query;
-    if (error) { rows.innerHTML = `<div class="audit-empty">${auditSafeText(error.message)}. Apply migration 202612300003 first.</div>`; return; }
+    if (error) { rows.innerHTML = `<div class="audit-empty">${auditSafeText(error.message)}. Apply the latest audit-log update migration.</div>`; return; }
     const term = ($("auditSearch")?.value || "").toLowerCase();
-    const filtered = (data || []).filter(item => `${item.action} ${item.entity_table} ${item.record_label || ""} ${item.record_id || ""} ${item.actor_email || ""}`.toLowerCase().includes(term));
-    rows.innerHTML = filtered.length ? filtered.map(item => `<article class="audit-entry"><div class="audit-entry-main"><span class="audit-entry-type">${auditSafeText(item.entity_table.replaceAll("_", " "))}</span><strong>${auditSafeText(item.action)}</strong><p>${auditSafeText(item.record_label || item.record_id || "Record")}</p></div><div class="audit-entry-meta"><span><i class="fa-regular fa-user"></i> ${auditSafeText(item.actor_email || "System / automated process")}</span><time><i class="fa-regular fa-clock"></i> ${auditSafeText(formatDateTime(item.created_at))}</time></div></article>`).join("") : '<div class="audit-empty">No matching audit activity yet.</div>';
+    auditFilteredRows = (data || []).filter(item => `${item.action} ${item.entity_table} ${item.record_label || ""} ${item.record_id || ""} ${item.actor_name || ""} ${JSON.stringify(item.old_data || {})} ${JSON.stringify(item.new_data || {})}`.toLowerCase().includes(term));
+    const totalPages = Math.max(1, Math.ceil(auditFilteredRows.length / AUDIT_PAGE_SIZE)); auditPage = Math.min(auditPage, totalPages);
+    const pageRows = auditFilteredRows.slice((auditPage - 1) * AUDIT_PAGE_SIZE, auditPage * AUDIT_PAGE_SIZE);
+    rows.innerHTML = pageRows.length ? pageRows.map(item => {
+        const changes = [];
+        const oldData = item.old_data || {}, newData = item.new_data || {};
+        [...new Set([...Object.keys(oldData), ...Object.keys(newData)])].slice(0, 5).forEach(key => {
+            if (JSON.stringify(oldData[key]) !== JSON.stringify(newData[key])) changes.push(`${key.replace(/_/g," ")}: ${oldData[key] === undefined ? "—" : String(oldData[key])} → ${newData[key] === undefined ? "—" : String(newData[key])}`);
+        });
+        const actor = item.actor_name || "Administrator name not recorded";
+        return `<article class="audit-entry"><div class="audit-entry-main"><span class="audit-entry-type">${auditSafeText(item.entity_table.replaceAll("_", " "))}</span><strong>${auditSafeText(auditActionLabel(item))}</strong><p>${auditSafeText(item.record_label || "Record")}</p>${changes.length ? `<small class="audit-change-summary">${auditSafeText(changes.join(" · "))}</small>` : ""}</div><div class="audit-entry-meta"><span><i class="fa-regular fa-user"></i> ${auditSafeText(actor)}</span><time><i class="fa-regular fa-clock"></i> ${auditSafeText(formatDateTime(item.created_at))}</time></div></article>`;
+    }).join("") : '<div class="audit-empty">No matching audit activity yet.</div>';
+    let pager = $("auditPager"); if (!pager) { pager = document.createElement("div"); pager.id = "auditPager"; pager.className = "audit-pagination"; rows.after(pager); }
+    pager.innerHTML = `<span>Showing ${auditFilteredRows.length ? (auditPage-1)*AUDIT_PAGE_SIZE+1 : 0}–${Math.min(auditPage*AUDIT_PAGE_SIZE,auditFilteredRows.length)} of ${auditFilteredRows.length}</span><div><button type="button" data-audit-page="prev" ${auditPage<=1?"disabled":""}>Previous</button><strong>Page ${auditPage} of ${totalPages}</strong><button type="button" data-audit-page="next" ${auditPage>=totalPages?"disabled":""}>Next</button></div>`;
+    pager.querySelectorAll("[data-audit-page]").forEach(button => button.addEventListener("click", () => { auditPage += button.dataset.auditPage === "next" ? 1 : -1; loadAuditLog(false); }));
 }
 
 async function loadTeamMembers() {
     const target = $("teamMembersList"); if (!target) return;
     target.innerHTML = '<p class="empty-state">Loading team members…</p>';
-    const { data, error } = await supabaseClient.from("nexus_team_members").select("id,email,role,permissions,is_active,invited_at,accepted_at").order("invited_at", { ascending: false });
+    const { data, error } = await supabaseClient.from("nexus_team_members").select("id,email,display_name,role,permissions,is_active,invited_at,accepted_at").order("invited_at", { ascending: false });
     if (error) { target.innerHTML = `<p class="empty-state">${auditSafeText(error.message)}. Apply migration 202612300003 first.</p>`; return; }
-    target.innerHTML = data?.length ? data.map(member => `<div class="team-member-row"><div class="team-member-avatar">${auditSafeText(member.email.slice(0,1).toUpperCase())}</div><div class="team-member-details"><strong>${auditSafeText(member.email)}</strong><small>${member.role === "administrator" ? "Administrator" : `Restricted · ${Object.entries(member.permissions || {}).filter(([,v])=>v).map(([k])=>k).join(", ") || "No sections"}`}</small><small>${member.accepted_at ? "Invitation accepted" : "Invitation pending"}</small></div><span class="team-member-status ${member.is_active ? "is-active" : "is-disabled"}">${member.is_active ? "Active" : "Disabled"}</span><button type="button" class="secondary-button team-toggle-button" data-team-id="${member.id}" data-active="${member.is_active}">${member.is_active ? "Remove access" : "Restore"}</button></div>`).join("") : '<p class="empty-state">No team members have been invited yet.</p>';
+    const permissionLabels = { enquiries: "Client Enquiries & Conversations", clients: "Clients", orders: "Orders & Payments", tasks: "Tasks & Follow-ups", insights: "Service Insights" };
+    const now = Date.now();
+    const expiredPending = (data || []).filter(m => !m.accepted_at && m.is_active && now - new Date(m.invited_at).getTime() > 24*60*60*1000);
+    if (expiredPending.length) await supabaseClient.from("nexus_team_members").update({is_active:false}).in("id", expiredPending.map(m=>m.id));
+    target.innerHTML = data?.length ? data.map(member => {
+      const invitationExpired = !member.accepted_at && now - new Date(member.invited_at).getTime() > 24*60*60*1000;
+      const permissions = member.permissions || {};
+      const accessSummary = member.role === "administrator" ? "Administrator · Full dashboard access" : Object.entries(permissionLabels).filter(([key]) => permissions[key]).map(([,label]) => label).join(" · ") || "No sections assigned";
+      return `<article class="team-member-card" data-team-card="${member.id}">
+        <div class="team-member-row"><div class="team-member-avatar">${auditSafeText((member.display_name || member.email).slice(0,1).toUpperCase())}</div><div class="team-member-details"><strong>${auditSafeText(member.display_name || (member.accepted_at ? "Name not provided" : "Invitation pending"))}</strong><small>${auditSafeText(member.email)}</small><small>${auditSafeText(accessSummary)}</small><small>${member.accepted_at ? "Registered · invitation accepted" : invitationExpired ? "Invitation expired · resend required" : "Invitation pending · expires after 24 hours"}</small></div><span class="team-member-status ${member.is_active && !invitationExpired ? "is-active" : "is-disabled"}">${member.accepted_at ? (member.is_active ? "Active" : "Disabled") : invitationExpired ? "Expired" : "Pending"}</span><div class="team-member-actions"><button type="button" class="secondary-button" data-team-edit="${member.id}">Manage access</button><button type="button" class="secondary-button team-toggle-button" data-team-id="${member.id}" data-active="${member.is_active && !invitationExpired}">${member.is_active && !invitationExpired ? "Disable" : "Restore"}</button></div></div>
+        <div class="team-access-editor" id="teamAccess-${member.id}" hidden>
+          <div class="team-access-editor-heading"><strong>Access permissions</strong><small>Choose exactly which dashboard areas this person can access.</small></div>
+          <label class="team-role-label">Access type<select data-team-role="${member.id}"><option value="restricted" ${member.role === "restricted" ? "selected" : ""}>Restricted team member</option><option value="administrator" ${member.role === "administrator" ? "selected" : ""}>Administrator · Full access</option></select></label>
+          <div class="team-access-options" data-team-permissions="${member.id}">${Object.entries(permissionLabels).map(([key,label]) => `<label><input type="checkbox" value="${key}" ${permissions[key] ? "checked" : ""} ${member.role === "administrator" ? "disabled" : ""}> ${label}</label>`).join("")}</div>
+          <div class="team-access-footer"><span class="team-access-feedback" role="status"></span><button type="button" class="primary-button" data-team-save="${member.id}">Save access changes</button></div>
+        </div>
+      </article>`;
+    }).join("") : '<p class="empty-state">No team members have been invited yet.</p>';
+
+    target.querySelectorAll("[data-team-edit]").forEach(button => button.addEventListener("click", () => {
+      const editor = $("teamAccess-" + button.dataset.teamEdit);
+      editor.hidden = !editor.hidden;
+      button.textContent = editor.hidden ? "Manage access" : "Close editor";
+    }));
+    target.querySelectorAll("[data-team-role]").forEach(select => select.addEventListener("change", () => {
+      const options = target.querySelector(`[data-team-permissions="${select.dataset.teamRole}"]`);
+      const full = select.value === "administrator";
+      options.querySelectorAll("input").forEach(input => { input.disabled = full; if (full) input.checked = true; });
+    }));
+    target.querySelectorAll("[data-team-save]").forEach(button => button.addEventListener("click", async () => {
+      const id = button.dataset.teamSave, editor = $("teamAccess-" + id), role = editor.querySelector(`[data-team-role="${id}"]`).value;
+      const options = editor.querySelector(`[data-team-permissions="${id}"]`);
+      const permissions = role === "administrator" ? { enquiries: true, clients: true, orders: true, tasks: true, insights: true } : Object.fromEntries([...options.querySelectorAll("input")].map(input => [input.value, input.checked]));
+      if (role === "restricted" && !Object.values(permissions).some(Boolean)) { editor.querySelector(".team-access-feedback").textContent = "Select at least one permission before saving."; return; }
+      button.disabled = true; button.textContent = "Saving…";
+      const { error: saveError } = await supabaseClient.from("nexus_team_members").update({ role, permissions, updated_at: new Date().toISOString() }).eq("id", id);
+      button.disabled = false; button.textContent = "Save access changes";
+      if (saveError) { editor.querySelector(".team-access-feedback").textContent = saveError.message || "Unable to update access."; return; }
+      await loadTeamMembers();
+    }));
     target.querySelectorAll("[data-team-id]").forEach(button => button.addEventListener("click", async () => {
-      const active = button.dataset.active === "true"; if (!confirm(`${active ? "Remove access for" : "Restore access for"} this team member?`)) return;
+      const active = button.dataset.active === "true"; if (!confirm(`${active ? "Disable access for" : "Restore access for"} this team member?`)) return;
       const { error: updateError } = await supabaseClient.from("nexus_team_members").update({ is_active: !active, updated_at: new Date().toISOString() }).eq("id", button.dataset.teamId);
       if (updateError) alert(updateError.message); else await loadTeamMembers();
     }));
@@ -2166,10 +2392,147 @@ async function inviteTeamMember(event) {
     feedback.textContent = data.message || "Invitation sent."; $("teamInviteForm").reset(); $("teamInviteRole").value = "restricted"; $("teamPermissionFields").hidden = false; await loadTeamMembers();
 }
 
+
+// SCHOLARSHIP AND TRAINING MANAGEMENT (primary administrator)
+async function loadScholarshipWorkspace() {
+    if (!window.__nexusPrimaryAdmin) return;
+    const requestBox = $("scholarshipRequestsList"), codeFeedback = $("scholarshipCodeFeedback");
+    if (requestBox) requestBox.innerHTML = '<p class="empty-state">Loading scholarship requests…</p>';
+    const [programmesResult, codesResult, requestsResult] = await Promise.all([
+        supabaseClient.from("training_programmes").select("programme_key,title,description,duration,price,is_active").order("title"),
+        supabaseClient.from("scholarship_codes").select("id,code,learner_email,programme_key,expires_at,is_active,used_at,redeemed_email,created_at").order("created_at", { ascending: false }).limit(100),
+        supabaseClient.from("scholarship_requests").select("id,learner_user_id,learner_email,programme_key,status,decision_notes,created_at,order:client_orders(order_number,original_total,client_profile_id)").order("created_at", { ascending: false }).limit(100)
+    ]);
+    const programmeBox = $("trainingProgrammesList"), programmeSelect = $("scholarshipProgramme");
+    const fallbackProgrammes = [
+        { programme_key: "training-cx", title: "Customer Experience Management", duration: "To be confirmed", price: 150000, is_active: true },
+        { programme_key: "training-email", title: "Email Management & Marketing", duration: "To be confirmed", price: 150000, is_active: true },
+        { programme_key: "training-calendar", title: "Calendar & Appointment Management", duration: "To be confirmed", price: 150000, is_active: true },
+        { programme_key: "training-admin", title: "Virtual Administrative Support", duration: "To be confirmed", price: 150000, is_active: true },
+        { programme_key: "training-operations", title: "Business Data & Operations", duration: "To be confirmed", price: 150000, is_active: true },
+        { programme_key: "training-professional", title: "Professional Administrative Skills", duration: "To be confirmed", price: 150000, is_active: true }
+    ];
+    const databaseProgrammes = programmesResult.data || [];
+    const programmes = databaseProgrammes.length ? databaseProgrammes : fallbackProgrammes;
+    const programmeOptions = programmes.filter(p => p.is_active).map(p => `<option value="${auditSafeText(p.programme_key)}">${auditSafeText(p.title)}</option>`).join("");
+    if (programmesResult.error || !databaseProgrammes.length) {
+        const note = programmesResult.error ? programmesResult.error.message : "The training catalogue is awaiting its Supabase setup.";
+        if (programmeBox) programmeBox.innerHTML = `<p class="learning-catalogue-note">${auditSafeText(note)} Programme options are shown below as a preview; apply the training migration to save and manage them.</p>` + fallbackProgrammes.map(p => `<div class="training-programme-row training-programme-preview"><div><strong>${auditSafeText(p.title)}</strong><small>${auditSafeText(p.programme_key)} · Individual learner · Live Zoom and recorded lessons</small></div><span class="programme-preview-price">₦${Number(p.price).toLocaleString("en-NG")}</span></div>`).join("");
+    }
+    if (programmeSelect) programmeSelect.innerHTML = programmeOptions;
+    if ($("trainingResourceProgramme")) $("trainingResourceProgramme").innerHTML = programmeOptions;
+    if (programmeBox && databaseProgrammes.length) programmeBox.innerHTML = programmes.map(p => `<div class="training-programme-row" data-programme-row="${auditSafeText(p.programme_key)}"><div><strong>${auditSafeText(p.title)}</strong><small>${auditSafeText(p.programme_key)} · Individual delivery · Live Zoom and recorded lessons</small></div><div><label class="sr-only" for="programme-price-${auditSafeText(p.programme_key)}">Programme price</label><input id="programme-price-${auditSafeText(p.programme_key)}" type="number" min="0" step="1000" value="${Number(p.price)||0}" aria-label="${auditSafeText(p.title)} price"></div><div><label class="sr-only" for="programme-duration-${auditSafeText(p.programme_key)}">Programme duration</label><input id="programme-duration-${auditSafeText(p.programme_key)}" type="text" maxlength="100" value="${auditSafeText(p.duration||"")}" placeholder="Duration" aria-label="${auditSafeText(p.title)} duration"></div><button type="button" class="secondary-button" data-save-programme="${auditSafeText(p.programme_key)}">Save</button></div>`).join("");
+    programmeBox?.querySelectorAll("[data-save-programme]").forEach(button => button.addEventListener("click", async () => {
+        const key = button.dataset.saveProgramme, row = button.closest("[data-programme-row]");
+        const price = Number(row.querySelector("input[type=number]").value), duration = row.querySelector("input[type=text]").value.trim();
+        if (!Number.isFinite(price) || price < 0) { alert("Enter a valid programme price."); return; }
+        button.disabled = true; button.textContent = "Saving…";
+        const { error } = await supabaseClient.from("training_programmes").update({ price, duration, updated_at: new Date().toISOString() }).eq("programme_key", key);
+        button.disabled = false; button.textContent = "Save";
+        if (error) alert(error.message); else { if (codeFeedback) codeFeedback.textContent = "Training programme updated."; }
+    }));
+    if (codesResult.error) {
+        if (requestBox) requestBox.innerHTML = `<p class="empty-state">${auditSafeText(codesResult.error.message)}</p>`;
+    } else {
+        const codes = codesResult.data || [];
+        const codesPanel = $("scholarshipCodesList");
+        if (codesPanel) codesPanel.innerHTML = codes.length ? codes.map(c => `<div class="scholarship-record"><div class="scholarship-record-main"><strong class="scholarship-code-value">${auditSafeText(c.code)}</strong><small>${auditSafeText(c.learner_email)} · ${auditSafeText(c.programme_key)} · ${c.used_at ? `Redeemed by ${auditSafeText(c.redeemed_email || "learner")}` : c.is_active ? "Unused" : "Disabled"}${c.expires_at ? ` · Expires ${auditSafeText(formatDateTime(c.expires_at))}` : ""}</small></div><button class="secondary-button" type="button" data-copy-scholarship="${auditSafeText(c.code)}">Copy code</button></div>`).join("") : '<p class="empty-state">No scholarship codes issued yet.</p>';
+        codesPanel?.querySelectorAll("[data-copy-scholarship]").forEach(button => button.addEventListener("click", async () => { try { await navigator.clipboard.writeText(button.dataset.copyScholarship); button.textContent = "Copied"; } catch { alert(button.dataset.copyScholarship); } }));
+    }
+    if (requestsResult.error) {
+        if (requestBox) requestBox.innerHTML = `<p class="empty-state">${auditSafeText(requestsResult.error.message)}</p>`;
+        return;
+    }
+    const requests = requestsResult.data || [];
+    const pending = requests.filter(r => r.status === "Pending Review").length;
+    if ($("pendingScholarshipCount")) $("pendingScholarshipCount").textContent = `${pending} pending`;
+    if (!requests.length) { requestBox.innerHTML = '<p class="empty-state">No scholarship requests have been submitted yet.</p>'; return; }
+    requestBox.innerHTML = requests.map(r => `<article class="scholarship-record"><div class="scholarship-record-main"><strong>${auditSafeText(r.learner_email)}</strong><small>${auditSafeText(r.order?.order_number || "Training request")} · ${auditSafeText(r.programme_key)} · ${auditSafeText(formatDateTime(r.created_at))}</small><span class="scholarship-status ${r.status === "Approved" ? "approved" : r.status === "Rejected" ? "rejected" : "pending"}">${auditSafeText(r.status)}</span>${r.decision_notes ? `<small>${auditSafeText(r.decision_notes)}</small>` : ""}</div><div class="scholarship-record-actions">${r.status === "Pending Review" ? `<button type="button" class="primary-button" data-scholarship-decision="Approved" data-scholarship-id="${r.id}">Approve</button><button type="button" class="danger-button" data-scholarship-decision="Rejected" data-scholarship-id="${r.id}">Reject</button>` : r.status === "Approved" && (!r.learner_user_id || !r.order?.client_profile_id) ? `<button type="button" class="secondary-button" data-scholarship-decision="Approved" data-scholarship-id="${r.id}">Retry portal activation</button>` : ""}</div></article>`).join("");
+    requestBox.querySelectorAll("[data-scholarship-decision]").forEach(button => button.addEventListener("click", async () => {
+        const decision = button.dataset.scholarshipDecision;
+        const retryActivation = button.textContent.toLowerCase().includes("retry");
+        const notes = decision === "Rejected" ? prompt("Enter the reason for rejecting this scholarship request:") : (retryActivation ? "" : (prompt("Optional approval note:") || ""));
+        if (decision === "Rejected" && !String(notes || "").trim()) return;
+        if (!confirm(retryActivation ? "Retry the approved learner's portal invitation and profile activation?" : `${decision} this scholarship request?`)) return;
+        button.disabled = true;
+        const { data, error } = await supabaseClient.functions.invoke("review-scholarship-request", { body: { request_id: button.dataset.scholarshipId, decision, notes: notes || null } });
+        if (error || !data?.success) { alert(data?.error || error?.message || "The decision could not be saved."); button.disabled = false; return; }
+        if (data.account_activation === "pending") alert(data.warning || "Scholarship approved. Please complete the learner account activation from the Supabase Auth dashboard.");
+        else if (decision === "Approved") alert("Scholarship approved. The learner invitation has been sent; portal access is now being prepared.");
+        await loadScholarshipWorkspace();
+        await loadOrders();
+    }));
+    if ($("trainingResourceProgramme")) $("trainingResourceProgramme").onchange = () => {
+        const selectedProgramme = $("trainingResourceProgramme").value, learnerSelect = $("trainingResourceLearner");
+        if (learnerSelect) [...learnerSelect.options].forEach(option => { option.hidden = Boolean(option.value) && option.dataset.programme !== selectedProgramme; if (option.hidden && option.selected) learnerSelect.value = ""; });
+    };
+    const enrolmentBox = $("trainingEnrolmentsList");
+    if (enrolmentBox) {
+        const { data: enrolments, error: enrolmentError } = await supabaseClient.from("training_enrolments").select("id,learner_email,programme_key,status,progress_percent").order("created_at", { ascending: false }).limit(200);
+        const learnerSelect = $("trainingResourceLearner");
+        if (learnerSelect) learnerSelect.innerHTML = '<option value="">Select an enrolled learner</option>' + (enrolments || []).map(e => `<option value="${auditSafeText(e.id)}" data-programme="${auditSafeText(e.programme_key)}">${auditSafeText(e.learner_email)} · ${auditSafeText(e.programme_key)}</option>`).join("");
+        if (enrolmentError) enrolmentBox.innerHTML = `<p class="empty-state">${auditSafeText(enrolmentError.message)}</p>`;
+        else if (!enrolments?.length) enrolmentBox.innerHTML = '<p class="empty-state">Approved training enrolments will appear here.</p>';
+        else {
+            enrolmentBox.innerHTML = enrolments.map(e => `<div class="training-enrolment-row" data-enrolment-row="${e.id}"><div><strong>${auditSafeText(e.learner_email)}</strong><small>${auditSafeText(e.programme_key)} · Individual training</small></div><select data-enrolment-status aria-label="Training status"><option ${e.status === "Awaiting Onboarding" ? "selected" : ""}>Awaiting Onboarding</option><option ${e.status === "Scheduled" ? "selected" : ""}>Scheduled</option><option ${e.status === "Active" ? "selected" : ""}>Active</option><option ${e.status === "On Hold" ? "selected" : ""}>On Hold</option><option ${e.status === "Completed" ? "selected" : ""}>Completed</option><option ${e.status === "Cancelled" ? "selected" : ""}>Cancelled</option></select><input data-enrolment-progress type="number" min="0" max="100" value="${Number(e.progress_percent)||0}" aria-label="Learning progress percent"><button type="button" class="secondary-button" data-save-enrolment="${e.id}">Save</button></div>`).join("");
+            enrolmentBox.querySelectorAll("[data-save-enrolment]").forEach(button => button.addEventListener("click", async () => {
+                const row = button.closest("[data-enrolment-row]"), status = row.querySelector("[data-enrolment-status]").value, progress = Number(row.querySelector("[data-enrolment-progress]").value);
+                if (!Number.isInteger(progress) || progress < 0 || progress > 100) { alert("Progress must be between 0 and 100."); return; }
+                button.disabled = true;
+                const { error } = await supabaseClient.from("training_enrolments").update({ enrolment_type: "individual", cohort_id: null, status, progress_percent: progress, completed_at: status === "Completed" ? new Date().toISOString() : null, updated_at: new Date().toISOString() }).eq("id", button.dataset.saveEnrolment);
+                button.disabled = false;
+                if (error) alert(error.message); else { button.textContent = "Saved"; }
+            }));
+        }
+    }
+}
+
+async function saveTrainingResource(event) {
+    event.preventDefault();
+    const feedback = $("trainingResourceFeedback"), button = event.submitter || event.currentTarget.querySelector("button[type=submit]");
+    const programmeKey = $("trainingResourceProgramme").value, title = $("trainingResourceTitle").value.trim(), mode = $("trainingResourceMode").value, url = $("trainingResourceUrl").value.trim(), date = $("trainingResourceDate").value;
+    let parsedUrl; try { parsedUrl = new URL(url); } catch { parsedUrl = null; }
+    if (!programmeKey || !title || !url || !parsedUrl || parsedUrl.protocol !== "https:") { feedback.textContent = "Complete the programme, title and a valid HTTPS URL."; return; }
+    if (mode === "live_zoom" && !date) { feedback.textContent = "Choose the live session date and start time before publishing."; return; }
+    button.disabled = true; feedback.textContent = "Publishing…";
+    const learnerId = $("trainingResourceLearner")?.value || "";
+    if (!learnerId) { feedback.textContent = "Select the individual learner before publishing this session or lesson."; return; }
+    const row = { programme_key: programmeKey, enrolment_id: learnerId, cohort_id: null, session_title: title, delivery_mode: mode, zoom_url: mode === "live_zoom" ? url : null, recording_url: mode === "recorded" ? url : null, starts_at: date ? new Date(date).toISOString() : null, duration_minutes: Number($("trainingResourceDuration")?.value || 60) };
+    const { error } = await supabaseClient.from("training_sessions").insert(row);
+    if (error) { feedback.textContent = error.message; button.disabled = false; return; }
+    if (mode === "recorded") {
+        const { error: lessonError } = await supabaseClient.from("training_lessons").insert({ programme_key: programmeKey, title, content_url: url, is_published: true });
+        if (lessonError) { feedback.textContent = "Session saved, but lesson publishing failed: " + lessonError.message; button.disabled = false; return; }
+    }
+    feedback.textContent = "Training resource published. Enrolled learners can now access it in My Training.";
+    event.currentTarget.reset(); button.disabled = false;
+}
+
+async function issueScholarshipCode(event) {
+    event.preventDefault();
+    if (!window.__nexusPrimaryAdmin) return;
+    const feedback = $("scholarshipCodeFeedback"), button = $("issueScholarshipCode");
+    const email = $("scholarshipLearnerEmail").value.trim().toLowerCase(), programmeKey = $("scholarshipProgramme").value, expiry = $("scholarshipExpiry").value;
+    if (!email || !programmeKey) { feedback.textContent = "Enter the learner email and programme."; return; }
+    const { data: authData } = await supabaseClient.auth.getUser();
+    const userId = authData?.user?.id;
+    if (!userId) { feedback.textContent = "Your administrator session has expired."; return; }
+    const random = new Uint8Array(8); crypto.getRandomValues(random);
+    const code = "NEXUS-" + Array.from(random, b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+    button.disabled = true; feedback.textContent = "Generating code…";
+    const { error } = await supabaseClient.from("scholarship_codes").insert({ code, learner_email: email, programme_key: programmeKey, expires_at: expiry ? new Date(`${expiry}T23:59:59`).toISOString() : null, issued_by: userId });
+    button.disabled = false;
+    if (error) { feedback.textContent = error.message; return; }
+    feedback.textContent = `Code created: ${code}. Copy it and send it directly to the assigned learner.`;
+    $("scholarshipCodeForm").reset();
+    await loadScholarshipWorkspace();
+}
+
 // NAVIGATION
 
 function openSection(sectionId) {
     if (sectionId === "team" && !window.__nexusPrimaryAdmin) sectionId = "overview";
+    if (["audit", "settings", "scholarships"].includes(sectionId) && !window.__nexusPrimaryAdmin) sectionId = "overview";
     if (["audit", "settings"].includes(sectionId) && !canAccessSection("audit")) sectionId = "overview";
     if (["enquiries", "clients", "orders", "tasks", "insights"].includes(sectionId) && !canAccessSection(sectionId)) sectionId = "overview";
     document.querySelectorAll(".dashboard-section").forEach(section => {
@@ -2201,6 +2564,7 @@ function openSection(sectionId) {
     }
     if (sectionId === "audit") loadAuditLog();
     if (sectionId === "team" && window.__nexusPrimaryAdmin) loadTeamMembers();
+    if (sectionId === "scholarships" && window.__nexusPrimaryAdmin) loadScholarshipWorkspace();
 }
 
 // PROFILE DROPDOWN
@@ -2303,6 +2667,11 @@ function attachEventListeners() {
         }
     });
     $("closeOrderModal")?.addEventListener("click", closeOrderModal);
+    $("approveOrderButton")?.addEventListener("click", () => decideClientOrder("Approved"));
+    $("requestOrderChangesButton")?.addEventListener("click", () => decideClientOrder("Changes Requested"));
+    $("rejectOrderButton")?.addEventListener("click", () => decideClientOrder("Rejected"));
+    $("generateApprovedPaymentLink")?.addEventListener("click", generateApprovedPaymentLink);
+    $("copyApprovedPaymentLink")?.addEventListener("click", async () => { const value = $("approvedPaymentUrl")?.value; if (!value) return; try { await navigator.clipboard.writeText(value); $("copyApprovedPaymentLink").textContent = "Copied"; } catch { $("approvedPaymentUrl").select(); document.execCommand("copy"); $("copyApprovedPaymentLink").textContent = "Copied"; } });
     $("paymentResolutionType")?.addEventListener("change", () => {
         if ($("manualPaymentFields")) $("manualPaymentFields").hidden = $("paymentResolutionType").value !== "manual_payment";
     });
@@ -2347,14 +2716,16 @@ function attachEventListeners() {
     });
 
     $("enquiriesList").addEventListener("click", event => {
+        const deleteButton = event.target.closest("[data-delete-enquiry]");
+        if (deleteButton) { event.preventDefault(); event.stopPropagation(); deleteEnquiry(deleteButton.dataset.deleteEnquiry); return; }
         const button = event.target.closest("[data-view-enquiry]");
-
-        if (button) {
-            openEnquiryModal(button.dataset.viewEnquiry);
-        }
+        if (button) openEnquiryModal(button.dataset.viewEnquiry);
     });
+    $("deleteAllEnquiriesButton")?.addEventListener("click", deleteAllEnquiries);
 
     $("clientsList").addEventListener("click", event => {
+        const profileToggle = event.target.closest(".client-profile-toggle");
+        if (profileToggle) { openClientProfileModal(profileToggle.dataset.clientProfile); return; }
         const button = event.target.closest("[data-view-enquiry]");
 
         if (button) {
@@ -2525,8 +2896,11 @@ function attachEventListeners() {
     // Audit log and team management
     $("refreshAuditLog")?.addEventListener("click", loadAuditLog);
     $("auditEntityFilter")?.addEventListener("change", loadAuditLog);
-    $("auditSearch")?.addEventListener("input", loadAuditLog);
+    $("auditSearch")?.addEventListener("input", () => loadAuditLog(true));
     $("refreshTeamMembers")?.addEventListener("click", loadTeamMembers);
+    $("refreshScholarshipWorkspace")?.addEventListener("click", loadScholarshipWorkspace);
+    $("scholarshipCodeForm")?.addEventListener("submit", issueScholarshipCode);
+    $("trainingResourceForm")?.addEventListener("submit", saveTrainingResource);
     $("teamInviteForm")?.addEventListener("submit", inviteTeamMember);
     $("teamInviteRole")?.addEventListener("change", () => { $("teamPermissionFields").hidden = $("teamInviteRole").value === "administrator"; });
 
@@ -2567,7 +2941,32 @@ function attachEventListeners() {
 
 // START DASHBOARD
 
+
+function initialiseLearningAdminModals() {
+    const modal = $("learningAdminModal"), content = $("learningModalContent");
+    if (!modal || !content || modal.dataset.ready === "true") return;
+    const scholarshipWrap = document.createElement("div"); scholarshipWrap.id = "scholarshipModalWorkspace";
+    const trainingWrap = document.createElement("div"); trainingWrap.id = "trainingModalWorkspace";
+    [$("scholarshipAdminContent"), $("issuedScholarshipPanel")].forEach(node => { if (node) scholarshipWrap.appendChild(node); });
+    if ($("trainingAdminContent")) trainingWrap.appendChild($("trainingAdminContent"));
+    content.append(scholarshipWrap, trainingWrap);
+    scholarshipWrap.hidden = true; trainingWrap.hidden = true;
+    const title = $("learningModalTitle");
+    const close = () => { modal.hidden = true; document.body.classList.remove("learning-modal-open"); };
+    document.querySelectorAll("[data-learning-open]").forEach(button => button.addEventListener("click", () => {
+        const training = button.dataset.learningOpen === "training";
+        scholarshipWrap.hidden = training; trainingWrap.hidden = !training;
+        if (title) title.textContent = training ? "Training management" : "Scholarship management";
+        modal.hidden = false; document.body.classList.add("learning-modal-open");
+    }));
+    $("closeLearningAdminModal")?.addEventListener("click", close);
+    modal.addEventListener("click", event => { if (event.target === modal) close(); });
+    document.addEventListener("keydown", event => { if (event.key === "Escape" && !modal.hidden) close(); });
+    modal.dataset.ready = "true";
+}
+
 async function startDashboard() {
+    initialiseLearningAdminModals();
     initialiseDashboard();
 
     const authorised = await checkAdminAccess();
@@ -2576,7 +2975,33 @@ async function startDashboard() {
 
     startAdminIdleTimeout();
     attachEventListeners();
-    $("messageNotificationButton")?.addEventListener("click", () => openSection("enquiries"));
+    if ($("statusFilter")) $("statusFilter").value = "All";
+    if ($("enquirySearch")) $("enquirySearch").value = "";
+    $("messageNotificationButton")?.addEventListener("click", async event => {
+        event.stopPropagation();
+        const panel = $("messageNotificationPanel");
+        const button = $("messageNotificationButton");
+        const opening = panel.hidden;
+        panel.hidden = !opening;
+        button.setAttribute("aria-expanded", String(opening));
+        if (opening) await loadAdminNotificationDropdown();
+    });
+    $("messageNotificationList")?.addEventListener("click", event => {
+        const button = event.target.closest("[data-admin-notification]");
+        if (!button) return;
+        const enquiryId = button.dataset.adminNotification;
+        $("messageNotificationPanel").hidden = true;
+        $("messageNotificationButton").setAttribute("aria-expanded", "false");
+        openSection("enquiries");
+        openEnquiryModal(enquiryId);
+    });
+    document.addEventListener("click", event => {
+        if (!event.target.closest(".message-notification-wrap")) {
+            const panel = $("messageNotificationPanel");
+            if (panel) panel.hidden = true;
+            $("messageNotificationButton")?.setAttribute("aria-expanded", "false");
+        }
+    });
     await loadAdministratorProfile();
     applyWorkspacePermissions();
 
@@ -2586,6 +3011,7 @@ async function startDashboard() {
         "overview",
         "enquiries",
         "orders",
+        "scholarships",
         "clients",
         "insights",
         "tasks",

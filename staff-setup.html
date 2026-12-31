@@ -30,6 +30,7 @@
       <p class="intro" id="intro">Choose a secure password to activate your ATUSERI'S NEXUS team account.</p>
       <form id="setupForm" class="hidden">
         <div class="field"><label for="email">Invited email address</label><input id="email" type="email" readonly autocomplete="username"></div>
+        <div class="field"><label for="fullName">Your full name</label><input id="fullName" type="text" maxlength="150" required autocomplete="name" placeholder="Enter your first and last name"></div>
         <div class="field"><label for="password">Create password</label><input id="password" type="password" minlength="10" autocomplete="new-password" required placeholder="At least 10 characters"></div>
         <div class="field"><label for="confirmPassword">Confirm password</label><input id="confirmPassword" type="password" minlength="10" autocomplete="new-password" required placeholder="Enter your password again"></div>
         <button class="submit" id="submit" type="submit">Activate team account</button>
@@ -62,12 +63,14 @@
       if (error) throw error;
       if (!data.session?.user) throw new Error('We could not verify this invitation. Open the most recent invitation email on this device, or ask the administrator to resend it.');
       const user = data.session.user;
-      const { data: member, error: memberError } = await supabaseClient.from('nexus_team_members').select('id,email,is_active').eq('user_id', user.id).maybeSingle();
+      const { data: member, error: memberError } = await supabaseClient.from('nexus_team_members').select('id,email,is_active,invited_at').eq('user_id', user.id).maybeSingle();
       if (memberError) throw new Error('Your invitation was verified, but your team access could not be checked. Please contact the administrator.');
+      if (member && !member.accepted_at && member.invited_at && Date.now() - new Date(member.invited_at).getTime() > 24*60*60*1000) { await supabaseClient.from('nexus_team_members').update({is_active:false}).eq('id',member.id); throw new Error('This team invitation has expired after 24 hours. Please ask the administrator to send a new invitation.'); }
       if (!member || !member.is_active || member.email.toLowerCase() !== user.email.toLowerCase()) throw new Error('This account does not have an active ATUSERI\'S NEXUS team invitation. Please contact the administrator.');
       $('email').value = user.email || member.email;
       form.classList.remove('hidden');
-      say('Invitation verified. Create a password to activate your account.', 'success');
+      $('fullName').value = user.user_metadata?.full_name && !user.user_metadata.full_name.includes('@') ? user.user_metadata.full_name : '';
+      say('Invitation verified. Enter your name and create a password to activate your account.', 'success');
     }
     form.addEventListener('submit', async event => {
       event.preventDefault();
@@ -76,7 +79,9 @@
       if (password !== confirmation) return say('The passwords do not match. Please check and try again.', 'error');
       button.disabled = true; button.textContent = 'Activating account…'; say('Securing your account…');
       try {
-        const { data: updated, error: updateError } = await supabaseClient.auth.updateUser({ password });
+        const fullName = $('fullName').value.trim();
+        if (!fullName) return say('Enter your full name to complete your team profile.', 'error');
+        const { data: updated, error: updateError } = await supabaseClient.auth.updateUser({ password, data: { full_name: fullName } });
         if (updateError) throw updateError;
         if (!updated.user) throw new Error('Your password could not be confirmed. Please try again.');
         const { error: acceptedError } = await supabaseClient.rpc('nexus_accept_team_invitation');

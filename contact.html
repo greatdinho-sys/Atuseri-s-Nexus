@@ -107,6 +107,7 @@
             <option>Virtual Administrative Support</option>
             <option>Business Data & Operations</option>
             <option>One-off Project Support</option>
+            <option>Projects — MBA / MPA / Master's in Information</option>
             <option>Multiple Services</option>
             <option>Not Sure Yet</option>
           </select>
@@ -140,5 +141,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-config.js"></script>
 <script src="js/script.js"></script>
+<script>
+(()=>{const params=new URLSearchParams(location.search),service=params.get('service');if(service==='Projects'){const select=document.getElementById('service'),message=document.getElementById('message');if(select)select.value="Projects — MBA / MPA / Master's in Information";if(message)message.value="I would like to discuss academic project support for my MBA, MPA or Masters in Information programme. Please contact me to discuss the project scope and quotation.";}})();
+</script>
 </body>
 </html>

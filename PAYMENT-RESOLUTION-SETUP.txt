@@ -31,3 +31,6 @@ A client may still have an old Paystack checkout page open when an administrator
 
 TESTING STATUS
 Static JavaScript syntax and ZIP integrity are checked. The SQL migration has not been run against your live Supabase database, the Edge Functions have not been deployed from this package, and the live browser appearance has not been verified. Complete those steps before using the new payment controls with real clients.
+
+31 DECEMBER 2026 UPDATE
+Direct-to-Paystack checkout is disabled. Only an administrator-approved order can receive a Paystack link through initialize-approved-payment. verify-payment and paystack-webhook activate the client profile only after a server-verified transaction. Deploy the updated functions and apply migration 202612310002_approved_payment_activation.sql. See README-INSTALL.txt for deployment and testing instructions.

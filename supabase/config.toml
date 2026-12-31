@@ -2,13 +2,22 @@
 verify_jwt = false
 
 [functions.initialize-payment]
-verify_jwt = true
+verify_jwt = false
 
 [functions.verify-payment]
-verify_jwt = true
+verify_jwt = false
 
 [functions.paystack-webhook]
 verify_jwt = false
 
 [functions.invite-team-member]
+verify_jwt = true
+
+[functions.submit-scholarship-request]
+verify_jwt = false
+
+[functions.review-scholarship-request]
+verify_jwt = true
+
+[functions.initialize-approved-payment]
 verify_jwt = true

@@ -37,3 +37,6 @@ TESTING
 IMPORTANT
 - The public Edge Function is intentionally unauthenticated because customers submit orders before they have accounts. It has strict input validation and server-controlled pricing, but production launch should also add abuse protection/rate limiting and, if needed, CAPTCHA.
 - This does not implement admin order management, Paystack, payment verification, or automatic client account creation. Those remain the next stages.
+
+31 DECEMBER 2026 UPDATE
+The website checkout now submits normal orders for administrator review first. Deploy/redeploy submit-order and run the new approved-payment migrations. The administrator approves the order, then generates the Paystack link in the order detail modal. See README-INSTALL.txt and IMPLEMENTATION-UPDATE-20261231.txt for the complete updated flow.

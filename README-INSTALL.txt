@@ -36,31 +36,33 @@ IMPORTANT IMPLEMENTATION BOUNDARY
 This is the first front-end and enquiry-workflow rebuild. Checkout currently submits an order request for admin review; it does NOT collect money. Paystack payment verification, admin proposal/order management, client authentication, and automatic account activation require secure server-side functions and confirmed Supabase database policies/schema. Do not describe the current checkout as a live payment checkout until those integrations are implemented and tested.
 
 
-CLIENT ACCOUNTS + PAYSTACK CHECKOUT (29 DECEMBER 2026)
+CLIENT ACCOUNTS + APPROVAL-FIRST PAYSTACK (31 DECEMBER 2026)
 
-WHAT THIS UPDATE ADDS
-- A real client account page with sign-up, sign-in and password reset.
-- A client workspace showing the customer's own orders.
-- Checkout requires an authenticated client account.
-- Orders are created with server-controlled catalogue prices and sent to Paystack for payment.
-- A callback page verifies payment server-side; a signed Paystack webhook also updates paid status.
-- Admin enquiries are presented as a customer-message inbox; website order records are separated into Orders.
-- The Orders section is loaded on dashboard start and has a redesigned register and order detail view.
+WHAT THIS UPDATE DOES
+- Visitors can submit an order without creating a portal account first.
+- The checkout uses server-controlled catalogue prices and saves the request as Pending Approval.
+- The administrator reviews the order and can approve, reject or request changes.
+- Only after approval does the administrator generate a Paystack link from the order detail modal.
+- The payment link can be copied and shared with the customer. Automated email delivery of approval/payment links is not connected yet.
+- Paystack callback verification and the signed webhook verify transactions server-side.
+- Only after a verified payment does the server create/link the client profile, activate portal access and send the client invitation.
+- New self-registered profiles remain Pending Approval and cannot open the client workspace until activated.
+- The previous direct-to-Paystack initialize-payment endpoint is disabled to prevent bypassing administrator review.
 
-REQUIRED SUPABASE SETUP BEFORE TESTING
-1. Back up your database and website first.
-2. Run supabase/migrations/202612290003_client_accounts_payments.sql in Supabase SQL Editor.
-3. Deploy the functions: initialize-payment, verify-payment and paystack-webhook. Keep PAYSTACK_SECRET_KEY only in Supabase Edge Function Secrets.
-4. In Paystack Test Mode, set the webhook URL to https://bhlyldezqdppkvurycal.supabase.co/functions/v1/paystack-webhook.
-5. Add payment-callback.html to your published website root. The initialise-payment function returns to that page on the same website origin.
-6. Publish the updated HTML, CSS and JavaScript files.
-7. In Supabase Auth settings, configure your production site URL and allowed redirect URLs, including client-login.html. Confirm the email signup behaviour you want.
+REQUIRED SUPABASE SETUP
+1. Back up the database.
+2. Apply migrations 202612310001_scholarships_and_training.sql and 202612310002_approved_payment_activation.sql after the existing project migrations.
+3. Deploy submit-order, initialize-approved-payment, initialize-payment (disabled replacement), verify-payment and paystack-webhook.
+4. Keep PAYSTACK_SECRET_KEY and SUPABASE_SERVICE_ROLE_KEY only in Supabase Edge Function Secrets.
+5. In Paystack Test Mode, set the webhook URL to https://bhlyldezqdppkvurycal.supabase.co/functions/v1/paystack-webhook.
+6. Confirm Supabase Auth site and redirect URLs include the published client-login.html page.
+7. Test the complete approval → payment link → verified payment → invitation flow before using live keys.
 
-IMPORTANT TESTING BOUNDARY
-- These files have been syntax-checked locally, but the migration and Edge Functions have not been deployed to your Supabase project from this environment.
-- Paystack Test Mode must be enabled and PAYSTACK_SECRET_KEY must be the test secret in Supabase secrets.
-- The webhook must be configured after deployment. Do not switch to live keys until Paystack has enabled live mode and you have completed end-to-end testing.
-- This checkout takes a one-time payment for the displayed basket. It does not silently enrol a customer in automatic recurring deductions.
+IMPORTANT
+- The payment callback function is public by reference and must be deployed with verify_jwt=false as configured in supabase/config.toml. It independently verifies the reference with Paystack's secret key.
+- The webhook verifies Paystack's HMAC signature before changing any order or payment record.
+- Existing Active client profiles are not automatically deactivated by this update.
+- The payment flow remains NGN-only in this package; international currency arrangements still need implementation.
 
 
 ADMIN CONVERSATIONS + CLIENT DIRECTORY REFINEMENT (29 DECEMBER 2026)
@@ -93,3 +95,121 @@ Before using Delete in the Orders register, apply this migration in Supabase SQL
 The migration creates the admin_delete_client_order RPC. It permanently deletes the selected order, its line items, approval records and payment records. This action cannot be undone.
 
 If an enquiry displays “Conversation history could not be loaded”, it means the browser could not read the client_enquiry_messages table. Usually migration 202612290004_enquiry_conversations.sql has not yet been run, or its RLS policy does not permit the signed-in administrator. Apply that migration in Supabase SQL Editor, confirm it succeeds, then sign out and back in / refresh the admin dashboard. The updated message also displays the underlying Supabase error to help diagnose the issue.
+
+SCHOLARSHIP + TRAINING WORKSPACE UPDATE (31 DECEMBER 2026)
+----------------------------------------------------------
+This package adds an optional scholarship route alongside the existing regular checkout route.
+
+Scholarship learner journey
+1. The learner selects one training programme and enters their name, email, phone number and country at checkout. A portal account is not required to submit the scholarship request.
+2. The learner enters the unique scholarship code issued to their email address.
+3. The server validates that the code exists, is active, has not been used, has not expired, matches the learner email and is assigned to the selected programme.
+4. The request is recorded as Pending Scholarship Review. A valid code is NOT an approval.
+5. The administrator opens Scholarships & Training, reviews the request and manually approves or rejects it.
+6. On approval, the related order is recorded as Complimentary, a training enrolment is created and a client account invitation is sent. The scholarship route does not redirect to Paystack.
+7. On rejection, the learner's request and decision note remain recorded. The one-time code remains redeemed; issue a new code if a fresh request is appropriate.
+
+ADMIN SCHOLARSHIP MANAGEMENT
+- Generate unique learner-specific codes and optionally set an expiry date.
+- Review pending requests.
+- Approve or reject with a recorded reason/note.
+- View issued codes and redemption status.
+- Manage training programme price and duration.
+
+TRAINING WORKSPACE FOUNDATION
+- Training programmes are stored centrally.
+- Enrolments support individual or group delivery and can be assigned to a named cohort.
+- Delivery modes support live Zoom sessions and recorded lessons.
+- The admin workspace can create cohorts, publish Zoom/recorded resources and assign existing learners to individual or group delivery.
+- Training sessions and published lessons are stored separately from service-delivery tasks.
+- The client dashboard now includes My Training and displays approved enrolments, progress, published lessons and Zoom/recording links when configured.
+- Certificates are not automatically issued by this update; certificate records and earned-status workflow still require a later implementation.
+
+REQUIRED SUPABASE SETUP
+1. Back up your database before applying changes.
+2. Run: supabase/migrations/202612310001_scholarships_and_training.sql
+3. Deploy the new Edge Functions: submit-scholarship-request and review-scholarship-request.
+4. Confirm SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are available to Edge Functions. Keep the service-role key private in Supabase secrets only.
+5. Publish the updated checkout.html, dashboard.html, client-dashboard.html, js/catalogue.js, js/dashboard.js, and css/scholarships-training.css.
+6. Test with a dedicated test learner and a newly generated code before issuing real codes.
+
+IMPORTANT
+- Scholarship codes are for one training programme at a time; a basket containing services, multiple programmes or mixed items is not eligible for scholarship checkout.
+- The code must match the learner email entered at checkout and the exact training programme.
+- Code validation only records a request. Only the administrator's review RPC can approve it.
+- Regular checkout now follows the approval-first process in the project plan: submit the order, wait for administrator approval, then receive a Paystack link. The old direct-to-Paystack endpoint is disabled so it cannot bypass review.
+- Customers can submit an order without creating a portal account. New client profiles remain Pending Approval until Paystack payment is verified or a scholarship is approved.
+- After a verified Paystack payment, the server creates or links the client account, activates the profile and creates training enrolments for training items. A client invitation is sent by Supabase Auth.
+- Scholarship requests can be submitted without a portal account. After administrator approval, the server sends the client invitation and activates the training enrolment. No Paystack payment is initiated for an approved full scholarship.
+- This package has not been deployed to or tested against the live Supabase project. Apply the migrations and test in a staging/test environment first.
+
+
+APPROVAL-FIRST CHECKOUT + CLIENT ACTIVATION UPDATE (31 DECEMBER 2026)
+--------------------------------------------------------------------
+REGULAR ORDER FLOW
+1. Checkout collects customer name, email, phone, country, optional business name, optional business website and notes.
+2. The submit-order Edge Function validates the request and the database calculates prices from the server-controlled catalogue.
+3. The order appears in Admin > Orders with Pending Approval. No Paystack redirect occurs at this point.
+4. The administrator approves, rejects or requests changes. Approval records the approved amount and moves the order to Awaiting Payment.
+5. The administrator generates a Paystack link from the order details and shares it with the customer. The link can be copied from the admin modal.
+6. Paystack callback verification and the signed webhook verify the transaction server-side. Only a verified payment marks the order Paid.
+7. After verification, the server creates or links the client profile, activates portal access, sends a client invitation and creates training enrolments where the order includes training.
+
+CLIENT ACCESS CONTROL
+- New self-registered identities receive a Pending Approval client profile.
+- Pending profiles cannot open the client workspace.
+- A regular client profile is activated after the approved order's Paystack payment is verified.
+- A scholarship learner profile is activated after the administrator approves the scholarship request.
+- Existing Active client profiles are not changed by the new trigger.
+
+REQUIRED MIGRATIONS (RUN IN ORDER)
+1. supabase/migrations/202612310001_scholarships_and_training.sql
+2. supabase/migrations/202612310002_approved_payment_activation.sql
+
+EDGE FUNCTIONS TO DEPLOY
+- submit-order (public order submission; existing function, redeploy with this package)
+- submit-scholarship-request (public scholarship request submission)
+- review-scholarship-request (primary-admin-only scholarship review and account invitation)
+- initialize-approved-payment (primary-admin-only Paystack link generation)
+- initialize-payment (redeploy disabled version; prevents old direct payment bypass)
+- verify-payment (public reference verification; deploy with --no-verify-jwt as configured)
+- paystack-webhook (signed webhook; no JWT, signature is verified in the function)
+
+Supabase Functions configuration is included in supabase/config.toml. Keep PAYSTACK_SECRET_KEY and SUPABASE_SERVICE_ROLE_KEY only in Supabase Edge Function Secrets. Never place either secret in browser JavaScript.
+
+PAYMENT LINK HANDLING
+The current package generates a secure Paystack link in the administrator order modal and lets the administrator copy it. Automated email delivery of approval decisions/payment links is not included yet; the link must be shared with the customer manually until the email notification workflow is connected.
+
+LATEST CHECKOUT / CLIENT WORKSPACE UPDATE (31 DECEMBER 2026)
+
+Before deploying the latest changes:
+1. Apply supabase/migrations/202612310003_client_workspace_access.sql in Supabase SQL Editor.
+2. Deploy the updated payment initializer with: supabase functions deploy initialize-payment
+3. Confirm the Supabase function secrets are set: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY and PAYSTACK_SECRET_KEY.
+4. The standard checkout now goes directly to Paystack. The optional scholarship-code dropdown submits a scholarship request for manual review instead.
+5. The Projects service is quotation-based and covers MBA, MPA and Master's in Information only; MIT projects are not offered.
+6. Test the full payment callback, verification, account activation and client portal access with Paystack test mode before going live.
+
+
+LATEST ADMIN DISPLAY MIGRATION
+Apply supabase/migrations/202612310004_audit_team_display_names.sql in the Supabase SQL Editor. It adds readable actor/team display-name fields and backfills audit actor names from Auth user metadata where available. Team members must have a full_name/name/display_name value in their Supabase Auth user metadata for their name to appear.
+
+
+CLIENT PORTAL DATA ACCESS FIX
+Apply supabase/migrations/202612310005_client_portal_order_message_access.sql in Supabase SQL Editor. It adds row-level-security policies allowing a signed-in client to read only orders, order items, payments, enquiries and messages associated with their own profile/email.
+
+Team members are asked to enter their full name during invitation activation. This populates the team directory and future audit actor-name records after the display-name migration is applied.
+
+PROJECTS CATALOGUE PRICE
+Apply supabase/migrations/202612310006_projects_catalogue_price.sql before accepting Projects orders. This updates the server-side checkout catalogue to validate Projects at ₦150,000 per project.
+
+FINAL UI REFINEMENTS
+Apply supabase/migrations/202612310007_private_internal_tasks.sql in Supabase SQL Editor after the earlier migrations. This revokes client access to the former client-facing task RPC because internal follow-up tasks are now administrator/team-only. No cohort workflow is exposed in the dashboard; individual training sessions must be assigned to a specific learner enrolment.
+
+
+FINAL PRE-SUPABASE CORRECTIONS (2026-12-31)
+- Client enquiry cards are balanced and arranged under separate Open Conversations and Closed Conversations groups.
+- Closed enquiries are read-only in the admin interface; reply, external contact shortcuts, response marking and status editing are disabled.
+- Training programme dropdowns now display the configured programme list as soon as the database is available, and a clear preview list is shown if the training migration has not yet been applied.
+- Scholarship selection popup dimensions have been reduced.
+- Apply supabase/migrations/202612310008_lock_closed_enquiry_conversations.sql during the next Supabase setup step to enforce closed-conversation locking at database level for both client and admin message inserts and prevent reopening closed enquiries.

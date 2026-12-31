@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="./css/enquiries.css">
     <link rel="stylesheet" href="./css/task-cards.css">
     <link rel="stylesheet" href="./css/nexus-workspace-theme.css">
+    <link rel="stylesheet" href="./css/scholarships-training.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
@@ -39,6 +40,9 @@
                 <i class="fa-solid fa-bag-shopping"></i>
                 <span>Orders</span>
                 <span class="sidebar-count" id="sidebarOrderCount">0</span>
+            </a>
+            <a href="#scholarships" class="sidebar-link" data-section="scholarships">
+                <i class="fa-solid fa-graduation-cap"></i><span>Scholarships & Training</span>
             </a>
             <a href="#clients" class="sidebar-link" data-section="clients">
                 <i class="fa-solid fa-users"></i><span>Clients</span>
@@ -106,10 +110,16 @@
                     <span id="connectionText">Checking connection</span>
                 </div>
 
-                <button type="button" class="message-notification-button" id="messageNotificationButton" aria-label="Unread client messages" title="Unread client messages">
-                    <i class="fa-regular fa-bell" aria-hidden="true"></i>
-                    <span class="message-notification-badge" id="messageNotificationBadge" hidden>0</span>
-                </button>
+                <div class="message-notification-wrap">
+                    <button type="button" class="message-notification-button" id="messageNotificationButton" aria-label="Unread client messages" title="Unread client messages" aria-expanded="false" aria-controls="messageNotificationPanel">
+                        <i class="fa-regular fa-bell" aria-hidden="true"></i>
+                        <span class="message-notification-badge" id="messageNotificationBadge" hidden>0</span>
+                    </button>
+                    <section class="message-notification-panel" id="messageNotificationPanel" hidden aria-label="Unread message notifications">
+                        <header><strong>New messages</strong><span>Recent unread messages</span></header>
+                        <div id="messageNotificationList"><p class="notification-empty">No unread messages.</p></div>
+                    </section>
+                </div>
 
                 <div class="topbar-date">
                     <i class="fa-regular fa-calendar"></i>
@@ -321,7 +331,7 @@
                     <h3>Conversation inbox</h3>
                     <p id="resultCount">0 enquiries</p>
                 </div>
-                <span>Customer messages · newest first</span>
+                <div class="enquiry-list-actions"><span>Customer messages · newest first</span><button type="button" class="enquiry-delete-all-button" id="deleteAllEnquiriesButton"><i class="fa-regular fa-trash-can"></i> Delete all enquiries</button></div>
             </div>
 
             <div id="enquiriesList" class="enquiries-list">
@@ -538,6 +548,42 @@
         </section>
 
 
+        <!-- SCHOLARSHIPS AND TRAINING -->
+        <section class="dashboard-section" id="scholarships">
+            <div class="page-heading"><div><span class="section-eyebrow">LEARNING & ACCESS</span><h1>Scholarships & Training</h1><p>Issue individual scholarship codes, review requests and manage the training programme catalogue.</p></div><button class="secondary-button" id="refreshScholarshipWorkspace" type="button"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
+            <div class="learning-admin-launchers"><button type="button" data-learning-open="scholarship"><span>01</span><strong>Scholarship management</strong><small>Issue codes and review requests</small><b>Open workspace →</b></button><button type="button" data-learning-open="training"><span>02</span><strong>Training management</strong><small>Programmes, sessions and learner schedules</small><b>Open workspace →</b></button></div>
+            <div class="learning-modal-backdrop" id="learningAdminModal" hidden><section class="learning-modal" role="dialog" aria-modal="true" aria-labelledby="learningModalTitle"><header><div><span class="section-eyebrow">LEARNING & ACCESS</span><h2 id="learningModalTitle">Workspace</h2></div><button type="button" id="closeLearningAdminModal" aria-label="Close">×</button></header><div id="learningModalContent"></div></section></div>
+            <div class="scholarship-admin-grid" id="scholarshipAdminContent">
+                <article class="dashboard-panel scholarship-panel">
+                    <div class="panel-heading"><div><h3>Issue a scholarship code</h3><p>Each code is unique and assigned to one learner and one programme.</p></div></div>
+                    <form id="scholarshipCodeForm" class="scholarship-admin-form">
+                        <label for="scholarshipLearnerEmail">Learner email address</label><input id="scholarshipLearnerEmail" type="email" required placeholder="learner@example.com">
+                        <label for="scholarshipProgramme">Training programme</label><select id="scholarshipProgramme" required></select>
+                        <label for="scholarshipExpiry">Expiry date (optional)</label><input id="scholarshipExpiry" type="date">
+                        <button class="primary-button" id="issueScholarshipCode" type="submit"><i class="fa-solid fa-key"></i> Generate unique code</button>
+                        <p id="scholarshipCodeFeedback" class="settings-note" role="status"></p>
+                    </form>
+                </article>
+                <article class="dashboard-panel scholarship-panel">
+                    <div class="panel-heading"><div><h3>Scholarship requests</h3><p>Codes are validated at checkout. Final approval remains with you.</p></div><span class="sidebar-count" id="pendingScholarshipCount">0 pending</span></div>
+                    <div id="scholarshipRequestsList" class="scholarship-record-list"><p class="empty-state">Scholarship requests will appear here.</p></div>
+                </article>
+            </div>
+            <article class="dashboard-panel scholarship-panel" id="issuedScholarshipPanel">
+                <div class="panel-heading"><div><h3>Issued scholarship codes</h3><p>Review codes, assigned learners and redemption status.</p></div></div>
+                <div id="scholarshipCodesList" class="scholarship-record-list"><p class="empty-state">Issued codes will appear here.</p></div>
+            </article>
+            <article class="dashboard-panel scholarship-panel training-admin-panel" id="trainingAdminContent">
+                <div class="panel-heading"><div><h3>Training programmes</h3><p>Manage programme descriptions, prices and durations. Training is assigned to individual learners, with live Zoom and recorded lessons.</p></div></div>
+                <div id="trainingProgrammesList" class="training-programme-list"><p class="empty-state">Loading training programmes…</p></div>
+                <div class="training-resource-grid individual-training-grid">
+                    <form id="trainingResourceForm" class="scholarship-admin-form"><h4>Publish a lesson or session</h4><label for="trainingResourceProgramme">Programme</label><select id="trainingResourceProgramme" required></select><label for="trainingResourceTitle">Title</label><input id="trainingResourceTitle" required maxlength="180" placeholder="Lesson or session title"><label for="trainingResourceMode">Delivery format</label><select id="trainingResourceMode"><option value="live_zoom">Live Zoom session</option><option value="recorded">Recorded lesson</option></select><label for="trainingResourceLearner">Individual learner</label><select id="trainingResourceLearner" required><option value="">Select an enrolled learner</option></select><label for="trainingResourceUrl">Zoom or recording URL</label><input id="trainingResourceUrl" type="url" required placeholder="https://..."><label for="trainingResourceDate">Session date and start time</label><input id="trainingResourceDate" type="datetime-local"><label for="trainingResourceDuration">Session length</label><select id="trainingResourceDuration"><option value="60">1 hour</option><option value="90">1 hour 30 minutes</option><option value="120">2 hours</option></select><button class="primary-button" type="submit">Publish training resource</button><p id="trainingResourceFeedback" class="settings-note" role="status"></p></form>
+                </div>
+                <div class="training-enrolment-management"><h4>Training learner enrolments</h4><p>Manage each learner’s training schedule and progress individually.</p><div id="trainingEnrolmentsList" class="training-programme-list"><p class="empty-state">Loading enrolments…</p></div></div>
+            </article>
+            <p class="settings-note scholarship-setup-note">Setup required: apply <code>supabase/migrations/202612310001_scholarships_and_training.sql</code> and deploy <code>submit-scholarship-request</code> before using these controls.</p>
+        </section>
+
         <!-- AUDIT LOG -->
         <section class="dashboard-section" id="audit">
             <div class="page-heading"><div><span class="section-eyebrow">ACCOUNTABILITY</span><h1>Audit Log</h1><p>A chronological record of important activity across your workspace.</p></div><button class="secondary-button" id="refreshAuditLog" type="button"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
@@ -575,6 +621,9 @@
                     <div class="settings-row"><span>Tagline</span><strong>Client &amp; Service Management</strong></div>
                     <div class="settings-row"><span>Phone</span><strong>08134606572</strong></div>
                     <div class="settings-row"><span>Website</span><strong>Coming soon</strong></div>
+                    <div class="settings-row"><span>Working days</span><strong>Monday – Friday</strong></div>
+                    <div class="settings-row"><span>Delivery model</span><strong>Virtual / Remote</strong></div>
+                    <p class="settings-note">Standard business availability is Monday to Friday. Weekend sessions are scheduled separately when required.</p>
                 </article>
 
                 <article class="dashboard-panel settings-card">
@@ -622,6 +671,7 @@
                     <div><span class="section-eyebrow">IN-PLATFORM MESSAGES</span><h3>Conversation</h3><p>Messages sent here are saved to this enquiry.</p></div>
                     <span class="conversation-live-label"><i class="fa-solid fa-circle"></i> Message history</span>
                 </div>
+                <div id="closedConversationNotice" class="closed-conversation-notice" hidden><i class="fa-solid fa-lock"></i><span><strong>Conversation closed</strong><small>This conversation is read-only. No further messages can be sent.</small></span></div>
                 <div id="enquiryConversationMessages" class="conversation-messages"><p class="conversation-empty">Loading conversation…</p></div>
                 <form id="enquiryReplyForm" class="conversation-composer">
                     <label for="enquiryReplyText">Your reply</label>
@@ -727,6 +777,10 @@
                     <div class="detail-item"><small>Phone number</small><strong id="orderModalPhone">—</strong></div>
                 </div>
             </div>
+            <div class="order-modal-section order-client-notes-section">
+                <h3>Customer requirements & notes</h3>
+                <p id="orderModalClientNotes" class="order-client-notes">No additional requirements were provided.</p>
+            </div>
 
             <div class="order-modal-section">
                 <h3>Requested Services</h3>
@@ -779,6 +833,12 @@
             <div class="order-payment-notice" id="orderPaymentNotice" hidden>
                 Payment must be verified before this order can be marked as Paid.
             </div>
+            <section class="order-payment-link-panel" id="approvedPaymentLinkPanel" hidden>
+                <div class="order-section-heading"><div><h3>Payment checkout</h3><p>Regular customers proceed directly to Paystack from My Selection. Use a manual link only for older approved orders without an active checkout session.</p></div><span class="order-section-step">PAY</span></div>
+                <button type="button" class="primary-button" id="generateApprovedPaymentLink"><i class="fa-solid fa-link"></i> Generate Paystack link</button>
+                <div class="approved-payment-link-row"><input type="url" id="approvedPaymentUrl" readonly aria-label="Approved Paystack payment link" placeholder="The payment link will appear here"><button type="button" class="secondary-button" id="copyApprovedPaymentLink" disabled>Copy link</button></div>
+                <p id="approvedPaymentLinkFeedback" class="settings-note" role="status"></p>
+            </section>
             <section class="order-payment-resolution" id="orderPaymentResolutionPanel">
                 <div class="order-section-heading"><div><h3>Payment approval / special access</h3><p>Use this only after confirming the payment outside Paystack, or when granting a scholarship or complimentary service.</p></div><span class="order-section-step">03</span></div>
                 <label for="paymentResolutionType">Admin action</label>

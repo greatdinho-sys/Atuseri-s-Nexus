@@ -1,0 +1,72 @@
+.scholarship-admin-grid{display:grid;grid-template-columns:minmax(280px,.85fr) minmax(0,1.35fr);gap:16px;margin:18px 0}
+.scholarship-panel{min-width:0;padding:20px}
+.scholarship-admin-form{display:grid;gap:8px}
+.scholarship-admin-form label{font-size:12px;font-weight:700;color:#344054;margin-top:5px}
+.scholarship-admin-form input,.scholarship-admin-form select,.training-programme-row input{width:100%;min-height:40px;border:1px solid #d8dfe6;border-radius:8px;padding:9px 11px;background:#fff;color:#17243a;font:13px 'DM Sans',sans-serif}
+.scholarship-admin-form .primary-button{margin-top:8px;justify-content:center}
+.scholarship-record-list,.training-programme-list{display:grid;gap:10px}
+.scholarship-record{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:13px 0;border-bottom:1px solid #edf0f3}
+.scholarship-record:last-child{border-bottom:0}
+.scholarship-record-main{min-width:0;display:grid;gap:4px}
+.scholarship-record-main strong{color:#17243a;font-size:13px}
+.scholarship-record-main small{color:#778292;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.scholarship-record-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0}
+.scholarship-record-actions button{min-height:32px;padding:7px 10px;font-size:11px}
+.scholarship-code-value{font:700 12px ui-monospace,monospace;letter-spacing:.08em;color:#43866a}
+.training-admin-panel{margin-top:16px}
+.training-programme-row{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(120px,.7fr) minmax(110px,.6fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #edf0f3}
+.training-programme-row strong{display:block;color:#17243a;font-size:12px}
+.training-programme-row small{display:block;color:#778292;font-size:10px;margin-top:3px}
+.training-programme-row button{white-space:nowrap}
+.scholarship-status{display:inline-flex;width:max-content;border-radius:20px;padding:4px 8px;background:#edf2f5;color:#526277;font-size:10px;font-weight:700}
+.scholarship-status.pending{background:#fff4df;color:#986a16}.scholarship-status.approved{background:#eaf4ed;color:#34744f}.scholarship-status.rejected{background:#f9eded;color:#a34d4d}
+.scholarship-setup-note{margin:14px 0}
+@media(max-width:900px){.scholarship-admin-grid{grid-template-columns:1fr}.training-programme-row{grid-template-columns:1fr 1fr}.training-programme-row>div:first-child{grid-column:1/-1}}
+@media(max-width:560px){.scholarship-panel{padding:15px}.scholarship-record{flex-direction:column}.scholarship-record-actions{justify-content:flex-start}.training-programme-row{grid-template-columns:1fr}.training-programme-row>div:first-child{grid-column:auto}}
+.training-resource-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:22px;padding-top:20px;border-top:1px solid #edf0f3}.training-resource-grid form{padding:15px;border:1px solid #e7ebef;border-radius:10px;background:#fbfcfc}.training-resource-grid h4{margin:0 0 8px;color:#17243a;font:700 13px Manrope,sans-serif}.training-cohort-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #edf0f3;color:#344054;font-size:11px}.training-cohort-row small{display:block;color:#778292;margin-top:4px}@media(max-width:720px){.training-resource-grid{grid-template-columns:1fr}}
+.training-enrolment-management{margin-top:22px;padding-top:18px;border-top:1px solid #edf0f3}.training-enrolment-management h4{margin:0 0 4px;color:#17243a;font:700 13px Manrope,sans-serif}.training-enrolment-management>p{margin:0 0 12px;color:#778292;font-size:10px}.training-enrolment-row{display:grid;grid-template-columns:minmax(160px,1fr) minmax(140px,.8fr) minmax(170px,1fr) auto;gap:9px;align-items:center;padding:10px 0;border-bottom:1px solid #edf0f3}.training-enrolment-row strong{display:block;color:#17243a;font-size:11px}.training-enrolment-row small{display:block;color:#778292;font-size:10px;margin-top:3px}.training-enrolment-row select{width:100%;min-height:35px;border:1px solid #d8dfe6;border-radius:7px;padding:7px;font:11px 'DM Sans',sans-serif;background:#fff;color:#17243a}@media(max-width:760px){.training-enrolment-row{grid-template-columns:1fr 1fr}.training-enrolment-row>div:first-child{grid-column:1/-1}}@media(max-width:480px){.training-enrolment-row{grid-template-columns:1fr}.training-enrolment-row>div:first-child{grid-column:auto}}
+.order-payment-link-panel{margin:14px 0;padding:16px;border:1px solid #dce8e0;border-radius:10px;background:#f7faf8}.order-payment-link-panel[hidden]{display:none}.approved-payment-link-row{display:flex;gap:8px;margin-top:10px}.approved-payment-link-row input{min-width:0;flex:1;padding:9px 10px;border:1px solid #d8dfe6;border-radius:7px;background:#fff;color:#17243a;font-size:11px}.approved-payment-link-row button{white-space:nowrap}.order-payment-link-panel .settings-note{font-size:10px;color:#667487;margin:8px 0 0}@media(max-width:540px){.approved-payment-link-row{flex-direction:column}.approved-payment-link-row button{width:100%}}
+.training-enrolment-row{grid-template-columns:minmax(140px,1fr) minmax(100px,.55fr) minmax(145px,.8fr) minmax(130px,.7fr) 82px auto}.training-enrolment-row input{width:100%;min-height:35px;border:1px solid #d8dfe6;border-radius:7px;padding:7px;font:11px 'DM Sans',sans-serif;background:#fff;color:#17243a}@media(max-width:760px){.training-enrolment-row{grid-template-columns:1fr 1fr}.training-enrolment-row>div:first-child{grid-column:1/-1}}@media(max-width:480px){.training-enrolment-row{grid-template-columns:1fr}.training-enrolment-row>div:first-child{grid-column:auto}}
+.order-client-notes{margin:0;color:#647286;font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Compact learning workspace with focused pop-up panels. */
+.learning-admin-launchers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0 10px}.learning-admin-launchers button{display:grid;gap:7px;text-align:left;padding:22px;border:1px solid #e1e7eb;border-radius:13px;background:linear-gradient(145deg,#fff,#f7f9fa);cursor:pointer;box-shadow:0 5px 18px #17243a08}.learning-admin-launchers button>span{color:#43866a;font:800 10px Manrope;letter-spacing:1px}.learning-admin-launchers strong{color:#17243a;font:800 16px Manrope}.learning-admin-launchers small{color:#7b8794;font-size:11px}.learning-admin-launchers b{margin-top:5px;color:#43866a;font-size:11px}.learning-modal-backdrop{position:fixed;inset:0;z-index:9998;display:grid;place-items:center;padding:20px;background:#101b2dcc;backdrop-filter:blur(5px)}.learning-modal-backdrop[hidden]{display:none}.learning-modal{width:min(100%,1040px);max-height:88vh;overflow:auto;padding:22px;border-radius:16px;background:#f7f9fa;box-shadow:0 24px 80px #07132655}.learning-modal>header{position:sticky;top:-22px;z-index:2;display:flex;justify-content:space-between;align-items:center;margin:-22px -22px 18px;padding:18px 22px;background:#fff;border-bottom:1px solid #e7ebef}.learning-modal h2{margin:4px 0 0;color:#17243a;font:800 20px Manrope}.learning-modal>header button{width:36px;height:36px;border:0;border-radius:50%;background:#eef1f4;color:#526071;font-size:24px;cursor:pointer}.learning-modal .scholarship-admin-grid{margin-top:0}.learning-modal .training-admin-panel{margin-top:0}.learning-modal .scholarship-panel{margin-bottom:12px}@media(max-width:650px){.learning-admin-launchers{grid-template-columns:1fr}.learning-modal{padding:14px;max-height:94vh}.learning-modal>header{top:-14px;margin:-14px -14px 14px;padding:14px}}
+
+/* Final compact learning workspaces and individual-only training. */
+.learning-modal{width:min(100%,820px);max-height:82vh;padding:18px;border-radius:13px}
+.learning-modal>header{top:-18px;margin:-18px -18px 14px;padding:13px 18px}
+.learning-modal h2{font-size:17px}
+.learning-modal .scholarship-panel{padding:14px;margin-bottom:9px}
+.learning-modal .scholarship-admin-grid{gap:10px}
+.learning-modal .training-admin-panel{padding:15px}
+.learning-modal .training-resource-grid{grid-template-columns:minmax(0,1fr);margin-top:14px;padding-top:12px}
+.learning-modal .training-resource-grid form{padding:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+.learning-modal .training-resource-grid form h4,.learning-modal .training-resource-grid form button,.learning-modal .training-resource-grid form p{grid-column:1/-1}
+.learning-modal .training-resource-grid form label{margin:0;align-self:end}
+.learning-modal .training-resource-grid form input,.learning-modal .training-resource-grid form select{min-width:0}
+.training-enrolment-row{grid-template-columns:minmax(150px,1.2fr) minmax(135px,.7fr) 90px auto!important}
+.training-enrolment-row [data-enrolment-progress]{width:90px}
+@media(max-width:650px){.learning-modal{width:min(100%,96vw);max-height:90vh;padding:12px}.learning-modal>header{top:-12px;margin:-12px -12px 12px;padding:12px}.learning-modal .training-resource-grid form{grid-template-columns:1fr}.learning-modal .training-resource-grid form h4,.learning-modal .training-resource-grid form button,.learning-modal .training-resource-grid form p{grid-column:auto}.training-enrolment-row{grid-template-columns:1fr 1fr!important}}
+.client-profile-modal{position:fixed;inset:0;z-index:10020;display:grid;place-items:center;padding:18px;background:#101b2dcc;backdrop-filter:blur(4px)}
+.client-profile-modal[hidden]{display:none}
+.client-profile-modal>section{width:min(100%,620px);max-height:85vh;overflow:auto;border-radius:15px;background:#fff;box-shadow:0 24px 80px #07132655;padding:20px}
+.client-profile-modal>section>header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #edf0f3;padding-bottom:13px;margin-bottom:15px}
+.client-profile-modal h2{margin:3px 0 0;font:800 19px Manrope;color:#17243a}
+.client-profile-modal header button{width:34px;height:34px;border:0;border-radius:50%;background:#f0f3f5;font-size:23px;cursor:pointer}
+.client-profile-modal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.client-profile-modal-grid>div{padding:11px;border:1px solid #edf0f3;border-radius:9px;min-width:0}
+.client-profile-modal-grid small{display:block;color:#7b8794;font-size:10px;margin-bottom:5px}
+.client-profile-modal-grid strong{display:block;color:#243449;font-size:12px;overflow-wrap:anywhere}
+.client-profile-modal-grid .wide{grid-column:1/-1}
+#clients .client-directory-card{display:flex!important;align-items:center!important;gap:13px!important;min-height:66px;padding:12px 16px!important}
+#clients .client-directory-card .client-card-topline{display:contents}
+#clients .client-directory-card .client-card-avatar{flex:0 0 36px;width:36px;height:36px}
+#clients .client-directory-card h3{margin:0!important;flex:1;min-width:150px}
+#clients .client-directory-card .client-business-name{margin:0!important;flex:1;min-width:100px}
+#clients .client-directory-card .client-active{white-space:nowrap}
+#clients .client-directory-card .client-profile-toggle{margin:0 0 0 auto!important;white-space:nowrap}
+@media(max-width:650px){#clients .client-directory-card{flex-wrap:wrap!important;gap:8px!important}#clients .client-directory-card .client-profile-toggle{margin-left:0!important}}
+
+.learning-catalogue-note{margin:0 0 10px;padding:10px 12px;border:1px solid #e5e9ef;border-radius:8px;background:#f7f9fa;color:#687789;font-size:11px;line-height:1.5}
+.training-programme-preview{grid-template-columns:minmax(0,1fr) auto!important;}
+.programme-preview-price{color:#43866a;font-size:12px;font-weight:800;white-space:nowrap}
