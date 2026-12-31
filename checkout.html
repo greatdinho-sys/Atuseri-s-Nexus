@@ -27,7 +27,7 @@
     .selection-links{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:11px;font-weight:700;color:#43866a}
     .selection-field{margin:0 0 10px}
     .selection-field label{display:block;margin-bottom:5px;color:#344054;font-size:11px;font-weight:700}
-    .selection-field input,.selection-field textarea{width:100%;min-height:37px;padding:9px 10px;border:1px solid #d9dfe5;border-radius:6px;background:#fff;color:#17243a;font:12px 'DM Sans',sans-serif}
+    .selection-field input,.selection-field select,.selection-field textarea{width:100%;min-height:37px;padding:9px 10px;border:1px solid #d9dfe5;border-radius:6px;background:#fff;color:#17243a;font:12px 'DM Sans',sans-serif}
     .selection-field textarea{min-height:72px;resize:vertical}
     .selection-submit{width:100%;min-height:40px;justify-content:center;font-size:12px}
     .account-gate{display:flex;flex-direction:column;align-items:flex-start;gap:9px;margin-top:8px;padding:17px 16px;border:1px solid #e5e9ed;border-radius:10px;background:linear-gradient(145deg,#fbfcfb,#f5f7f6)}
@@ -35,7 +35,7 @@
     #accountSummary:not([hidden]){display:block;padding:9px 11px;border:1px solid #d5dee7;border-radius:8px;background:#e8edf3;color:#526277}
     #orderForm[hidden]{display:none}
     .selection-panel{background:#e8edf3;border-color:#d5dee7}
-    .selection-field input,.selection-field textarea{background:#f4f6f8}
+    .selection-field input,.selection-field select,.selection-field textarea{background:#f4f6f8}
     .account-gate-mark{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:9px;background:#eaf1ec;color:#43866a}.account-gate-mark svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
     .account-gate h3{margin:0;color:#17243a;font:700 14px Manrope,sans-serif}
     .account-gate p{margin:0;max-width:340px;color:#778292;font-size:11px;line-height:1.6}
@@ -98,7 +98,7 @@
         <div class="selection-field"><label for="orderEmail">Email address</label><input id="orderEmail" type="email" required autocomplete="email"></div>
         <div class="selection-field"><label for="orderBusiness">Business name (optional)</label><input id="orderBusiness" autocomplete="organization"></div>
         <div class="selection-field"><label for="orderPhone">Phone number *</label><input id="orderPhone" type="tel" required autocomplete="tel"></div>
-        <div class="selection-field"><label for="orderCountry">Country *</label><input id="orderCountry" type="text" required maxlength="100" autocomplete="country-name" placeholder="Enter your country"></div>
+        <div class="selection-field"><label for="orderCountry">Country *</label><select id="orderCountry" data-country-select data-placeholder="Select your country" required autocomplete="country-name"><option value="">Select your country</option></select></div>
         <div class="selection-field"><label for="businessWebsite">Business website (optional)</label><input id="businessWebsite" type="url" maxlength="300" placeholder="https://yourwebsite.com"></div>
         <div class="selection-field"><label for="orderNotes">Order notes (optional)</label><textarea id="orderNotes" rows="3" placeholder="Share any important requirements..."></textarea></div>
         <div class="scholarship-box scholarship-launcher">
@@ -124,5 +124,5 @@
 </main>
 <footer class="site-footer"><div class="container footer-bottom"><p>© <span id="currentYear"></span> Atuseri's Nexus Business Solutions.</p></div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase-config.js"></script><script src="js/script.js"></script><script src="js/catalogue.js"></script>
+<script src="js/supabase-config.js"></script><script src="js/script.js"></script><script src="js/country-select.js"></script><script src="js/catalogue.js"></script>
 </body></html>

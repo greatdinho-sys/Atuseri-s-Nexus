@@ -33,9 +33,9 @@
         form.hidden=true;signedOut.hidden=false;summary.hidden=true;
       }else if(user){
         const meta=user.user_metadata||{};
-        profile={full_name:meta.full_name||user.email||'',business_name:meta.business_name||'',phone:meta.phone||''};
+        profile={full_name:meta.full_name||user.email||'',business_name:meta.business_name||'',phone:meta.phone||'',country:meta.country||''};
         try{
-          const {data:savedProfile,error:profileError}=await supabaseClient.from('client_profiles').select('full_name,business_name,phone,email').eq('user_id',user.id).maybeSingle();
+          const {data:savedProfile,error:profileError}=await supabaseClient.from('client_profiles').select('full_name,business_name,phone,email,country').eq('user_id',user.id).maybeSingle();
           if(profileError)console.warn('Client profile lookup unavailable; using account details:',profileError.message);
           else if(savedProfile)profile={...profile,...savedProfile};
         }catch(profileLookupError){console.warn('Client profile lookup skipped:',profileLookupError);}
@@ -44,7 +44,7 @@
         document.getElementById('orderEmail').value=user.email||'';
         document.getElementById('orderEmail').readOnly=true;
         document.getElementById('orderBusiness').value=profile.business_name||'';
-        document.getElementById('orderPhone').value=profile.phone||'';document.getElementById('orderCountry').value=profile.country||user.user_metadata?.country||'';
+        document.getElementById('orderPhone').value=profile.phone||'';window.setCountrySelectValue?.(document.getElementById('orderCountry'),profile.country||user.user_metadata?.country||'');
         summary.hidden=false;summary.textContent=`Signed in as ${user.email}. Your order will proceed directly to secure Paystack payment unless you choose the scholarship-code option.`;
         signedOut.hidden=true;form.hidden=false;
       }else{
