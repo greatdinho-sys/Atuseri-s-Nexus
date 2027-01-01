@@ -29,10 +29,10 @@ IMPLEMENTED IN THIS PACKAGE
 - Six existing programme keys are seeded into a central training_programmes table.
 - Admin can edit programme price and duration.
 - Admin can publish live Zoom sessions and recorded lessons.
-- Every enrolment and training resource is assigned to one individual learner. Group cohorts are not part of this workspace.
+- Admin can create group cohorts and assign approved learners to individual or group delivery.
 - Admin can update enrolment status and progress.
 - Client dashboard includes My Training with programme status, progress, lesson links and Zoom/recording links.
-- Delivery supports individual enrolments with both live Zoom sessions and recorded materials.
+- Delivery supports both individual and group enrolments, and live Zoom plus recorded materials.
 
 4. Portal access control
 - New client identities receive Pending Approval profile status.
@@ -59,7 +59,7 @@ TEST BEFORE LIVE USE
 - Try a wrong email, wrong programme, expired code and reused code; each should be rejected.
 - Approve the scholarship request and confirm the invitation and My Training enrolment.
 - Reject a scholarship request with a reason and confirm it remains recorded.
-- Assign a learner to an individual training enrolment, publish a Zoom session and a recorded lesson, and confirm the learner sees only resources assigned to that enrolment.
+- Create a group cohort, assign a learner, publish a Zoom session and a recorded lesson, and confirm the learner sees only the resources allowed by their enrolment/cohort.
 
 NOT YET COMPLETE
 This package is a functional implementation update, not completion of every item in the broader 49-point plan. The following still require separate implementation and live testing:
@@ -123,7 +123,7 @@ DEPLOYMENT NOTES
 
 FINAL UI REFINEMENTS — 31 DECEMBER 2026
 - Reduced the Scholarship Management and Training Management modal footprint and tightened their internal spacing.
-- Removed group-cohort creation and cohort selection from the training administrator interface. Training resources now require an individual learner and are attached to that learner's enrolment. The scholarship/training migration and active application code now omit cohort tables, cohort columns and group-enrolment fields entirely.
+- Removed group-cohort creation and cohort selection from the training administrator interface. Training resources now require an individual learner and are attached to that learner's enrolment. Existing cohort database structures are left dormant for safe compatibility; the interface no longer offers cohort workflows.
 - Replaced expanding client-directory details with a compact client information modal. Client cards now use a single-row layout and retain alphabetical sorting.
 - Moved Monday–Friday virtual/remote business availability into the Business Profile card.
 - Reduced the public scholarship-code dialog size.
@@ -178,11 +178,3 @@ FINAL CLIENT ENQUIRY PRESENTATION CORRECTIONS
 - Client Messages: updated the client conversation list to use the same open/closed visual language as the admin enquiry inbox. Website order cards now surface selected product names and client comments in a larger readable preview.
 - Client conversation detail: added client identity/contact details, submitted date, selected website order items, and client comments alongside the private message thread. Closed conversations clearly explain that the history is read-only. Increased message and enquiry text size and arranged the content in a balanced, moderate two-column modal on desktop, stacking on smaller screens.
 - Existing messaging, read notifications, replies, and closed-conversation restrictions are preserved. No database schema, SQL migrations, or live records were changed.
-
-
-SCHOLARSHIP AND INDIVIDUAL TRAINING DATABASE CORRECTION — 1 JANUARY 2027
-- Reworked 202612310001_scholarships_and_training.sql to create scholarship_codes, scholarship_requests, training_programmes, individual training_enrolments, training_sessions and training_lessons without group/cohort schema.
-- Added explicit table grants alongside the existing row-level security policies.
-- Removed obsolete cohort_id and enrolment_type writes from the administrator dashboard and paid-order activation helper.
-- Scholarship approval creates a Complimentary order and an individual enrolment; the review Edge Function then prepares the learner identity/profile and links it to the enrolment. Existing client profiles are reused by email to avoid duplicates.
-- No production database migration or Edge Function deployment was performed while preparing this package.

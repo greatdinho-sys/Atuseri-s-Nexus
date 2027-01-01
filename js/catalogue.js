@@ -12,13 +12,25 @@
     const form=document.getElementById('orderForm');if(!form)return;
     const signedOut=document.getElementById('checkoutSignedOut'),summary=document.getElementById('accountSummary');
     const scholarshipToggle=document.getElementById('scholarshipToggle'),scholarshipModal=document.getElementById('scholarshipModal'),scholarshipCodeInput=document.getElementById('scholarshipCode');
-    const openScholarship=()=>{scholarshipToggle?.setAttribute('aria-expanded','true');if(scholarshipModal)scholarshipModal.hidden=false;document.body.classList.add('scholarship-modal-open');document.getElementById('orderSubmit').textContent='Submit order for review →';setTimeout(()=>scholarshipCodeInput?.focus(),50);};
-    const closeScholarship=()=>{scholarshipToggle?.setAttribute('aria-expanded','false');if(scholarshipModal)scholarshipModal.hidden=true;document.body.classList.remove('scholarship-modal-open');if(scholarshipCodeInput)scholarshipCodeInput.value='';document.getElementById('orderSubmit').textContent='Proceed to checkout →';};
+    const scholarshipFeedback=document.getElementById('scholarshipModalFeedback');
+    const showScholarshipFeedback=message=>{if(scholarshipFeedback){scholarshipFeedback.textContent=message;scholarshipFeedback.hidden=!message;} };
+    const clearScholarshipFeedback=()=>showScholarshipFeedback('');
+    const getFunctionErrorMessage=async error=>{
+      let message=error?.message||'Your scholarship request could not be submitted. Please try again.';
+      const context=error?.context;
+      if(context&&typeof context.clone==='function'){
+        try{const response=context.clone();let body;try{body=await response.json();}catch{body=null;}if(body?.error)message=body.error;else if(body?.message)message=body.message;else if(body?.msg)message=body.msg;}catch{}
+      }
+      return message;
+    };
+    const openScholarship=()=>{clearScholarshipFeedback();scholarshipToggle?.setAttribute('aria-expanded','true');if(scholarshipModal)scholarshipModal.hidden=false;document.body.classList.add('scholarship-modal-open');document.getElementById('orderSubmit').textContent='Submit order for review →';setTimeout(()=>scholarshipCodeInput?.focus(),50);};
+    const closeScholarship=()=>{clearScholarshipFeedback();scholarshipToggle?.setAttribute('aria-expanded','false');if(scholarshipModal)scholarshipModal.hidden=true;document.body.classList.remove('scholarship-modal-open');if(scholarshipCodeInput)scholarshipCodeInput.value='';document.getElementById('orderSubmit').textContent='Proceed to checkout →';};
+    scholarshipCodeInput?.addEventListener('input',clearScholarshipFeedback);
     scholarshipToggle?.addEventListener('click',openScholarship);
     document.getElementById('closeScholarshipModal')?.addEventListener('click',closeScholarship);
     scholarshipModal?.addEventListener('click',e=>{if(e.target===scholarshipModal)closeScholarship();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&scholarshipModal&&!scholarshipModal.hidden)closeScholarship();});
-    document.getElementById('scholarshipModalSubmit')?.addEventListener('click',()=>{if(!scholarshipCodeInput?.value.trim()){scholarshipCodeInput?.focus();document.getElementById('orderMessage').textContent='Please enter your scholarship code.';document.getElementById('orderMessage').className='form-message error';return;}document.getElementById('orderForm').requestSubmit();});
+    document.getElementById('scholarshipModalSubmit')?.addEventListener('click',()=>{if(!scholarshipCodeInput?.value.trim()){scholarshipCodeInput?.focus();showScholarshipFeedback('Please enter your scholarship code.');return;}document.getElementById('orderForm').requestSubmit();});
     let user=null,profile={};
     try{
       if(!window.supabase||!supabaseClient)throw new Error('The secure order service is not available. Please refresh the page.');
@@ -70,7 +82,7 @@
       if(payload.business_website){try{const website=new URL(payload.business_website);if(website.protocol!=='https:')throw new Error();}catch{msg.textContent='Enter a valid HTTPS business website or leave the field blank.';msg.className='form-message error';return;}}
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)){msg.textContent='Please enter a valid email address.';msg.className='form-message error';return;}
       if(scholarshipOpen&&!scholarshipCode){msg.textContent='Please enter the scholarship code issued to you, or close the scholarship option to pay normally.';msg.className='form-message error';return;}
-      button.disabled=true;button.textContent=scholarshipOpen?'Submitting scholarship request...':'Connecting to Paystack...';const modalSubmit=document.getElementById('scholarshipModalSubmit');if(modalSubmit)modalSubmit.disabled=true;msg.textContent='';msg.className='form-message';
+      if(scholarshipOpen)clearScholarshipFeedback();button.disabled=true;button.textContent=scholarshipOpen?'Submitting scholarship request...':'Connecting to Paystack...';const modalSubmit=document.getElementById('scholarshipModalSubmit');if(modalSubmit)modalSubmit.disabled=true;msg.textContent='';msg.className='form-message';
       try{
         if(scholarshipCode){
           if(items.length!==1||!String(items[0].id).startsWith('training-'))throw new Error('Scholarship codes can only be used for one training programme at a time. Remove other items and submit the training programme separately.');
@@ -86,7 +98,20 @@
         msg.className='form-message success';button.textContent='Opening Paystack…';
         window.location.assign(data.authorization_url);
       }catch(err){
-        console.error('Order submission failed:',err);msg.textContent=err?.context?.error||err.message||'Unable to submit your request. Please try again.';msg.className='form-message error';button.disabled=false;button.textContent=scholarshipToggle?.getAttribute('aria-expanded')==='true'?'Submit order for review →':'Proceed to checkout →';const modalSubmit=document.getElementById('scholarshipModalSubmit');if(modalSubmit)modalSubmit.disabled=false;
+        console.error(scholarshipCode?'Scholarship request submission failed:':'Order submission failed:',err);
+        if(scholarshipCode){
+          const detail=await getFunctionErrorMessage(err);
+          showScholarshipFeedback(detail);
+          // Keep the scholarship dialog open and the learner's code intact for correction/retry.
+          if(scholarshipModal)scholarshipModal.hidden=false;
+          document.body.classList.add('scholarship-modal-open');
+        }else{
+          msg.textContent=err?.context?.error||err.message||'Unable to submit your request. Please try again.';
+          msg.className='form-message error';
+        }
+        button.disabled=false;
+        button.textContent=scholarshipToggle?.getAttribute('aria-expanded')==='true'?'Submit order for review →':'Proceed to checkout →';
+        const modalSubmit=document.getElementById('scholarshipModalSubmit');if(modalSubmit)modalSubmit.disabled=false;
       }
     });
   });

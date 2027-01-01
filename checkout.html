@@ -65,6 +65,8 @@
     .scholarship-modal input{width:100%;min-height:33px;padding:7px 8px;border:1px solid #d7e0e4;border-radius:8px;background:#fbfcfc;font:700 12px 'DM Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase}
     .scholarship-modal .selection-submit{min-height:34px;margin:8px 0;width:100%;padding:0 10px;font-size:9px}
     .scholarship-modal>small{display:block;color:#8994a0;font-size:9px;line-height:1.45}
+    .scholarship-modal .scholarship-modal-feedback{margin:9px 0;padding:9px 10px;border:1px solid #e7b9b5;border-radius:8px;background:#fff5f4;color:#9b3028;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+    .scholarship-modal .scholarship-modal-feedback[hidden]{display:none}
     .scholarship-modal-close{position:absolute;right:15px;top:12px;width:34px;height:34px;border:0;border-radius:50%;background:#f0f3f5;color:#526071;font-size:24px;cursor:pointer}
     body.scholarship-modal-open{overflow:hidden}
     .selection-hero{padding-top:36px!important;padding-bottom:36px!important}
@@ -117,7 +119,8 @@
             <span class="eyebrow">SCHOLARSHIP ACCESS</span><h2 id="scholarshipModalTitle">Have a scholarship code?</h2>
             <p>Enter the unique code issued to you. Your request will be sent to ATUSERI'S NEXUS for review. Submitting a code does not mean the scholarship has already been approved.</p>
             <label for="scholarshipCode">Scholarship code</label>
-            <input id="scholarshipCode" type="text" maxlength="80" autocomplete="off" placeholder="Enter your scholarship code">
+            <input id="scholarshipCode" type="text" maxlength="80" autocomplete="off" placeholder="Enter your scholarship code" aria-describedby="scholarshipModalFeedback">
+            <p id="scholarshipModalFeedback" class="scholarship-modal-feedback" role="alert" aria-live="assertive" hidden></p>
             <button class="btn btn-dark selection-submit" id="scholarshipModalSubmit" type="button">Submit order for review →</button>
             <small>After submission, you will receive a confirmation that your request is awaiting review. You will not be redirected to Paystack.</small>
           </section>

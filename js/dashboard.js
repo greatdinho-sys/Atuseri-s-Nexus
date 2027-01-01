@@ -2651,7 +2651,7 @@ async function loadScholarshipWorkspace() {
                 const row = button.closest("[data-enrolment-row]"), status = row.querySelector("[data-enrolment-status]").value, progress = Number(row.querySelector("[data-enrolment-progress]").value);
                 if (!Number.isInteger(progress) || progress < 0 || progress > 100) { alert("Progress must be between 0 and 100."); return; }
                 button.disabled = true;
-                const { error } = await supabaseClient.from("training_enrolments").update({ status, progress_percent: progress, completed_at: status === "Completed" ? new Date().toISOString() : null, updated_at: new Date().toISOString() }).eq("id", button.dataset.saveEnrolment);
+                const { error } = await supabaseClient.from("training_enrolments").update({ enrolment_type: "individual", cohort_id: null, status, progress_percent: progress, completed_at: status === "Completed" ? new Date().toISOString() : null, updated_at: new Date().toISOString() }).eq("id", button.dataset.saveEnrolment);
                 button.disabled = false;
                 if (error) alert(error.message); else { button.textContent = "Saved"; }
             }));
@@ -2669,7 +2669,7 @@ async function saveTrainingResource(event) {
     button.disabled = true; feedback.textContent = "Publishing…";
     const learnerId = $("trainingResourceLearner")?.value || "";
     if (!learnerId) { feedback.textContent = "Select the individual learner before publishing this session or lesson."; return; }
-    const row = { programme_key: programmeKey, enrolment_id: learnerId, session_title: title, delivery_mode: mode, zoom_url: mode === "live_zoom" ? url : null, recording_url: mode === "recorded" ? url : null, starts_at: date ? new Date(date).toISOString() : null, duration_minutes: Number($("trainingResourceDuration")?.value || 60) };
+    const row = { programme_key: programmeKey, enrolment_id: learnerId, cohort_id: null, session_title: title, delivery_mode: mode, zoom_url: mode === "live_zoom" ? url : null, recording_url: mode === "recorded" ? url : null, starts_at: date ? new Date(date).toISOString() : null, duration_minutes: Number($("trainingResourceDuration")?.value || 60) };
     const { error } = await supabaseClient.from("training_sessions").insert(row);
     if (error) { feedback.textContent = error.message; button.disabled = false; return; }
     if (mode === "recorded") {
