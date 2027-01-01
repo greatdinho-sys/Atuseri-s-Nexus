@@ -2565,6 +2565,108 @@ async function inviteTeamMember(event) {
 }
 
 
+// Branded scholarship decision pop-out (shared for approval and rejection).
+function ensureScholarshipDecisionModal() {
+    let overlay = document.getElementById("scholarshipDecisionModal");
+    if (overlay) return overlay;
+    overlay = document.createElement("div");
+    overlay.id = "scholarshipDecisionModal";
+    overlay.className = "scholarship-decision-overlay";
+    overlay.hidden = true;
+    overlay.innerHTML = `
+      <section class="scholarship-decision-dialog" role="dialog" aria-modal="true" aria-labelledby="scholarshipDecisionTitle">
+        <button type="button" class="scholarship-decision-close" data-scholarship-modal-close aria-label="Close">&times;</button>
+        <div class="scholarship-decision-mark" id="scholarshipDecisionMark"><i class="fa-solid fa-graduation-cap"></i></div>
+        <span class="scholarship-decision-eyebrow">ATUSERI'S NEXUS · SCHOLARSHIP REVIEW</span>
+        <h2 id="scholarshipDecisionTitle">Review scholarship</h2>
+        <p class="scholarship-decision-subtitle" id="scholarshipDecisionSubtitle">Add a note for the learner before confirming your decision.</p>
+        <div class="scholarship-decision-learner" id="scholarshipDecisionLearner"></div>
+        <label for="scholarshipDecisionNotes" id="scholarshipDecisionLabel">Approval note</label>
+        <textarea id="scholarshipDecisionNotes" rows="5" maxlength="1500" placeholder="Write a clear, thoughtful message for the learner…"></textarea>
+        <p class="scholarship-decision-footnote" id="scholarshipDecisionFootnote">This note will be saved with the scholarship decision.</p>
+        <p class="scholarship-decision-error" id="scholarshipDecisionError" role="alert" hidden></p>
+        <div class="scholarship-decision-actions">
+          <button type="button" class="secondary-button" data-scholarship-modal-close>Cancel</button>
+          <button type="button" class="primary-button" id="confirmScholarshipDecision">Confirm decision</button>
+        </div>
+      </section>`;
+    document.body.appendChild(overlay);
+    overlay.querySelectorAll("[data-scholarship-modal-close]").forEach(button => button.addEventListener("click", () => closeScholarshipDecisionModal()));
+    overlay.addEventListener("click", event => { if (event.target === overlay) closeScholarshipDecisionModal(); });
+    document.addEventListener("keydown", event => { if (event.key === "Escape" && !overlay.hidden) closeScholarshipDecisionModal(); });
+    return overlay;
+}
+
+function showScholarshipDecisionToast(message, type = "success") {
+    let toast = document.getElementById("scholarshipDecisionToast");
+    if (!toast) {
+        toast = document.createElement("div");
+        toast.id = "scholarshipDecisionToast";
+        toast.className = "scholarship-decision-toast";
+        toast.setAttribute("role", "status");
+        toast.setAttribute("aria-live", "polite");
+        document.body.appendChild(toast);
+    }
+    toast.className = `scholarship-decision-toast ${type === "warning" ? "is-warning" : "is-success"}`;
+    toast.innerHTML = `<span class="scholarship-toast-icon">${type === "warning" ? '<i class="fa-solid fa-circle-exclamation"></i>' : '<i class="fa-solid fa-circle-check"></i>'}</span><span>${auditSafeText(message)}</span><button type="button" aria-label="Dismiss notification">&times;</button>`;
+    toast.querySelector("button").onclick = () => toast.classList.remove("is-visible");
+    requestAnimationFrame(() => toast.classList.add("is-visible"));
+    window.clearTimeout(toast._dismissTimer);
+    toast._dismissTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 5200);
+}
+
+function closeScholarshipDecisionModal() {
+    const overlay = document.getElementById("scholarshipDecisionModal");
+    if (overlay) overlay.hidden = true;
+    document.body.classList.remove("scholarship-modal-open");
+}
+
+function openScholarshipDecisionModal({ decision, learner, programme, requestId, retryActivation = false, trigger }) {
+    const overlay = ensureScholarshipDecisionModal();
+    const rejected = decision === "Rejected";
+    const title = document.getElementById("scholarshipDecisionTitle");
+    const subtitle = document.getElementById("scholarshipDecisionSubtitle");
+    const label = document.getElementById("scholarshipDecisionLabel");
+    const notes = document.getElementById("scholarshipDecisionNotes");
+    const confirmButton = document.getElementById("confirmScholarshipDecision");
+    document.getElementById("scholarshipDecisionMark").className = `scholarship-decision-mark ${rejected ? "is-rejection" : "is-approval"}`;
+    document.getElementById("scholarshipDecisionMark").innerHTML = rejected ? '<i class="fa-solid fa-message"></i>' : '<i class="fa-solid fa-award"></i>';
+    title.textContent = retryActivation ? "Complete learner activation" : rejected ? "Reason for rejection" : "Approve scholarship";
+    subtitle.textContent = retryActivation ? "Retry the learner's portal invitation and profile activation." : rejected ? "Write a considerate message explaining why this scholarship request cannot be approved." : "Add an optional note to accompany your approval.";
+    document.getElementById("scholarshipDecisionLearner").textContent = `${learner || "Learner"}${programme ? " · " + programme : ""}`;
+    label.textContent = rejected ? "Reason for rejection" : "Approval note (optional)";
+    notes.placeholder = rejected ? "Enter the reason for rejecting this scholarship request…" : "Add a welcome message or any useful approval instructions…";
+    notes.value = "";
+    notes.required = rejected;
+    document.getElementById("scholarshipDecisionFootnote").textContent = rejected ? "The learner-facing reason will be saved with this decision." : "Your note will be saved with the approval record.";
+    const errorBox = document.getElementById("scholarshipDecisionError");
+    errorBox.hidden = true; errorBox.textContent = "";
+    confirmButton.textContent = retryActivation ? "Retry activation" : rejected ? "Confirm rejection" : "Confirm approval";
+    confirmButton.className = rejected ? "danger-button" : "primary-button";
+    overlay.hidden = false;
+    document.body.classList.add("scholarship-modal-open");
+    window.setTimeout(() => notes.focus(), 60);
+    confirmButton.onclick = async () => {
+        const note = notes.value.trim();
+        if (rejected && !note) { errorBox.textContent = "Please enter the reason for rejection."; errorBox.hidden = false; notes.focus(); return; }
+        confirmButton.disabled = true; confirmButton.textContent = "Saving decision…";
+        if (trigger) trigger.disabled = true;
+        const { data, error } = await supabaseClient.functions.invoke("review-scholarship-request", { body: { request_id: requestId, decision, notes: note || null } });
+        if (error || !data?.success) {
+            errorBox.textContent = data?.error || error?.message || "The decision could not be saved.";
+            errorBox.hidden = false; confirmButton.disabled = false;
+            confirmButton.textContent = retryActivation ? "Retry activation" : rejected ? "Confirm rejection" : "Confirm approval";
+            if (trigger) trigger.disabled = false;
+            return;
+        }
+        closeScholarshipDecisionModal();
+        if (data.account_activation === "pending") showScholarshipDecisionToast(data.warning || "Decision saved, but learner account activation is still pending.", "warning");
+        else showScholarshipDecisionToast(decision === "Approved" ? "Scholarship approved successfully." : "Scholarship rejection saved successfully.", "success");
+        await loadScholarshipWorkspace();
+        await loadOrders();
+    };
+}
+
 // SCHOLARSHIP AND TRAINING MANAGEMENT (primary administrator)
 async function loadScholarshipWorkspace() {
     if (!window.__nexusPrimaryAdmin) return;
@@ -2587,29 +2689,25 @@ async function loadScholarshipWorkspace() {
     const databaseProgrammes = programmesResult.data || [];
     const programmes = databaseProgrammes.length ? databaseProgrammes : fallbackProgrammes;
     const programmeOptions = programmes.filter(p => p.is_active).map(p => `<option value="${auditSafeText(p.programme_key)}">${auditSafeText(p.title)}</option>`).join("");
-    if (programmesResult.error || !databaseProgrammes.length) {
-        const note = programmesResult.error ? programmesResult.error.message : "The training catalogue is awaiting its Supabase setup.";
-        if (programmeBox) programmeBox.innerHTML = `<p class="learning-catalogue-note">${auditSafeText(note)} Programme options are shown below as a preview; apply the training migration to save and manage them.</p>` + fallbackProgrammes.map(p => `<div class="training-programme-row training-programme-preview"><div><strong>${auditSafeText(p.title)}</strong><small>${auditSafeText(p.programme_key)} · Individual learner · Live Zoom and recorded lessons</small></div><span class="programme-preview-price">₦${Number(p.price).toLocaleString("en-NG")}</span></div>`).join("");
-    }
     if (programmeSelect) programmeSelect.innerHTML = programmeOptions;
-    if ($("trainingResourceProgramme")) $("trainingResourceProgramme").innerHTML = programmeOptions;
-    if (programmeBox && databaseProgrammes.length) programmeBox.innerHTML = programmes.map(p => `<div class="training-programme-row" data-programme-row="${auditSafeText(p.programme_key)}"><div><strong>${auditSafeText(p.title)}</strong><small>${auditSafeText(p.programme_key)} · Individual delivery · Live Zoom and recorded lessons</small></div><div><label class="sr-only" for="programme-price-${auditSafeText(p.programme_key)}">Programme price</label><input id="programme-price-${auditSafeText(p.programme_key)}" type="number" min="0" step="1000" value="${Number(p.price)||0}" aria-label="${auditSafeText(p.title)} price"></div><div><label class="sr-only" for="programme-duration-${auditSafeText(p.programme_key)}">Programme duration</label><input id="programme-duration-${auditSafeText(p.programme_key)}" type="text" maxlength="100" value="${auditSafeText(p.duration||"")}" placeholder="Duration" aria-label="${auditSafeText(p.title)} duration"></div><button type="button" class="secondary-button" data-save-programme="${auditSafeText(p.programme_key)}">Save</button></div>`).join("");
-    programmeBox?.querySelectorAll("[data-save-programme]").forEach(button => button.addEventListener("click", async () => {
-        const key = button.dataset.saveProgramme, row = button.closest("[data-programme-row]");
-        const price = Number(row.querySelector("input[type=number]").value), duration = row.querySelector("input[type=text]").value.trim();
-        if (!Number.isFinite(price) || price < 0) { alert("Enter a valid programme price."); return; }
-        button.disabled = true; button.textContent = "Saving…";
-        const { error } = await supabaseClient.from("training_programmes").update({ price, duration, updated_at: new Date().toISOString() }).eq("programme_key", key);
-        button.disabled = false; button.textContent = "Save";
-        if (error) alert(error.message); else { if (codeFeedback) codeFeedback.textContent = "Training programme updated."; }
-    }));
     if (codesResult.error) {
         if (requestBox) requestBox.innerHTML = `<p class="empty-state">${auditSafeText(codesResult.error.message)}</p>`;
     } else {
         const codes = codesResult.data || [];
         const codesPanel = $("scholarshipCodesList");
-        if (codesPanel) codesPanel.innerHTML = codes.length ? codes.map(c => `<div class="scholarship-record"><div class="scholarship-record-main"><strong class="scholarship-code-value">${auditSafeText(c.code)}</strong><small>${auditSafeText(c.learner_email)} · ${auditSafeText(c.programme_key)} · ${c.used_at ? `Redeemed by ${auditSafeText(c.redeemed_email || "learner")}` : c.is_active ? "Unused" : "Disabled"}${c.expires_at ? ` · Expires ${auditSafeText(formatDateTime(c.expires_at))}` : ""}</small></div><button class="secondary-button" type="button" data-copy-scholarship="${auditSafeText(c.code)}">Copy code</button></div>`).join("") : '<p class="empty-state">No scholarship codes issued yet.</p>';
+        if (codesPanel) codesPanel.innerHTML = codes.length ? codes.map(c => {
+            const expired = !c.used_at && c.expires_at && new Date(c.expires_at).getTime() <= Date.now();
+            const state = c.used_at ? `Redeemed by ${auditSafeText(c.redeemed_email || "learner")}` : !c.is_active ? "Reclaimed by administrator" : expired ? "Expired · ready to reclaim" : "Unused · redemption open for 5 days";
+            return `<div class="scholarship-record"><div class="scholarship-record-main"><strong class="scholarship-code-value">${auditSafeText(c.code)}</strong><small>${auditSafeText(c.learner_email)} · ${auditSafeText(c.programme_key)} · ${state}${c.expires_at ? ` · ${expired ? "Expired" : "Expires"} ${auditSafeText(formatDateTime(c.expires_at))}` : ""}</small></div><div class="scholarship-record-actions">${!c.used_at && c.is_active && expired ? `<button class="danger-button" type="button" data-reclaim-scholarship="${auditSafeText(c.id)}">Reclaim scholarship</button>` : !c.used_at && c.is_active ? `<span class="scholarship-expiry-hint">Available for 5 days</span>` : ""}<button class="secondary-button" type="button" data-copy-scholarship="${auditSafeText(c.code)}">Copy code</button></div></div>`;
+        }).join("") : '<p class="empty-state">No scholarship codes issued yet.</p>';
         codesPanel?.querySelectorAll("[data-copy-scholarship]").forEach(button => button.addEventListener("click", async () => { try { await navigator.clipboard.writeText(button.dataset.copyScholarship); button.textContent = "Copied"; } catch { alert(button.dataset.copyScholarship); } }));
+        codesPanel?.querySelectorAll("[data-reclaim-scholarship]").forEach(button => button.addEventListener("click", async () => {
+            if (!confirm("Reclaim this expired, unused scholarship? The code will be permanently disabled and can no longer be redeemed.")) return;
+            button.disabled = true; button.textContent = "Reclaiming…";
+            const { error } = await supabaseClient.from("scholarship_codes").update({ is_active: false }).eq("id", button.dataset.reclaimScholarship).eq("is_active", true).is("used_at", null);
+            if (error) { alert("The scholarship could not be reclaimed: " + error.message); button.disabled = false; button.textContent = "Reclaim scholarship"; return; }
+            await loadScholarshipWorkspace();
+        }));
     }
     if (requestsResult.error) {
         if (requestBox) requestBox.innerHTML = `<p class="empty-state">${auditSafeText(requestsResult.error.message)}</p>`;
@@ -2619,25 +2717,27 @@ async function loadScholarshipWorkspace() {
     const pending = requests.filter(r => r.status === "Pending Review").length;
     if ($("pendingScholarshipCount")) $("pendingScholarshipCount").textContent = `${pending} pending`;
     if (!requests.length) { requestBox.innerHTML = '<p class="empty-state">No scholarship requests have been submitted yet.</p>'; return; }
-    requestBox.innerHTML = requests.map(r => `<article class="scholarship-record"><div class="scholarship-record-main"><strong>${auditSafeText(r.learner_email)}</strong><small>${auditSafeText(r.order?.order_number || "Training request")} · ${auditSafeText(r.programme_key)} · ${auditSafeText(formatDateTime(r.created_at))}</small><span class="scholarship-status ${r.status === "Approved" ? "approved" : r.status === "Rejected" ? "rejected" : "pending"}">${auditSafeText(r.status)}</span>${r.decision_notes ? `<small>${auditSafeText(r.decision_notes)}</small>` : ""}</div><div class="scholarship-record-actions">${r.status === "Pending Review" ? `<button type="button" class="primary-button" data-scholarship-decision="Approved" data-scholarship-id="${r.id}">Approve</button><button type="button" class="danger-button" data-scholarship-decision="Rejected" data-scholarship-id="${r.id}">Reject</button>` : r.status === "Approved" && (!r.learner_user_id || !r.order?.client_profile_id) ? `<button type="button" class="secondary-button" data-scholarship-decision="Approved" data-scholarship-id="${r.id}">Retry portal activation</button>` : ""}</div></article>`).join("");
-    requestBox.querySelectorAll("[data-scholarship-decision]").forEach(button => button.addEventListener("click", async () => {
+    requestBox.innerHTML = requests.map(r => `<article class="scholarship-record"><div class="scholarship-record-main"><strong>${auditSafeText(r.learner_email)}</strong><small>${auditSafeText(r.order?.order_number || "Training request")} · ${auditSafeText(r.programme_key)} · ${auditSafeText(formatDateTime(r.created_at))}</small><span class="scholarship-status ${r.status === "Approved" ? "approved" : r.status === "Rejected" || r.status === "Revoked" ? "rejected" : "pending"}">${auditSafeText(r.status)}</span>${r.decision_notes ? `<small>${auditSafeText(r.decision_notes)}</small>` : ""}</div><div class="scholarship-record-actions">${r.status === "Pending Review" ? `<button type="button" class="primary-button" data-scholarship-decision="Approved" data-scholarship-id="${r.id}">Approve</button><button type="button" class="danger-button" data-scholarship-decision="Rejected" data-scholarship-id="${r.id}">Reject</button>` : r.status === "Approved" ? `${(!r.learner_user_id || !r.order?.client_profile_id) ? `<button type="button" class="secondary-button" data-scholarship-decision="Approved" data-scholarship-id="${r.id}">Retry portal activation</button>` : ""}<button type="button" class="danger-button" data-revoke-scholarship="${r.id}">Revoke scholarship</button>` : ""}</div></article>`).join("");
+    requestBox.querySelectorAll("[data-scholarship-decision]").forEach(button => button.addEventListener("click", () => {
         const decision = button.dataset.scholarshipDecision;
         const retryActivation = button.textContent.toLowerCase().includes("retry");
-        const notes = decision === "Rejected" ? prompt("Enter the reason for rejecting this scholarship request:") : (retryActivation ? "" : (prompt("Optional approval note:") || ""));
-        if (decision === "Rejected" && !String(notes || "").trim()) return;
-        if (!confirm(retryActivation ? "Retry the approved learner's portal invitation and profile activation?" : `${decision} this scholarship request?`)) return;
-        button.disabled = true;
-        const { data, error } = await supabaseClient.functions.invoke("review-scholarship-request", { body: { request_id: button.dataset.scholarshipId, decision, notes: notes || null } });
-        if (error || !data?.success) { alert(data?.error || error?.message || "The decision could not be saved."); button.disabled = false; return; }
-        if (data.account_activation === "pending") alert(data.warning || "Scholarship approved. Please complete the learner account activation from the Supabase Auth dashboard.");
-        else if (decision === "Approved") alert("Scholarship approved. The learner invitation has been sent; portal access is now being prepared.");
-        await loadScholarshipWorkspace();
-        await loadOrders();
+        const record = button.closest(".scholarship-record");
+        const learner = record?.querySelector(".scholarship-record-main > strong")?.textContent?.trim() || "Learner";
+        const programme = record?.querySelector(".scholarship-record-main > small")?.textContent?.split(" · ")[1] || "";
+        openScholarshipDecisionModal({ decision, learner, programme, requestId: button.dataset.scholarshipId, retryActivation, trigger: button });
     }));
-    if ($("trainingResourceProgramme")) $("trainingResourceProgramme").onchange = () => {
-        const selectedProgramme = $("trainingResourceProgramme").value, learnerSelect = $("trainingResourceLearner");
-        if (learnerSelect) [...learnerSelect.options].forEach(option => { option.hidden = Boolean(option.value) && option.dataset.programme !== selectedProgramme; if (option.hidden && option.selected) learnerSelect.value = ""; });
-    };
+    requestBox.querySelectorAll("[data-revoke-scholarship]").forEach(button => button.addEventListener("click", async () => {
+        const record = button.closest(".scholarship-record");
+        const learner = record?.querySelector(".scholarship-record-main > strong")?.textContent?.trim() || "this learner";
+        const reason = prompt(`Revoke scholarship access for ${learner}. Enter the reason for the audit record:`);
+        if (reason === null) return;
+        if (!reason.trim()) { alert("A reason is required to revoke scholarship access."); return; }
+        if (!confirm(`Revoke scholarship training access for ${learner}? This will cancel the linked training enrolment and retain an audit record.`)) return;
+        button.disabled = true; button.textContent = "Revoking…";
+        const { data, error } = await supabaseClient.rpc("admin_revoke_scholarship", { p_request_id: button.dataset.revokeScholarship, p_reason: reason.trim() });
+        if (error || !data?.success) { alert(error?.message || data?.error || "Unable to revoke scholarship."); button.disabled = false; button.textContent = "Revoke scholarship"; return; }
+        await loadScholarshipWorkspace();
+    }));
     const enrolmentBox = $("trainingEnrolmentsList");
     if (enrolmentBox) {
         const { data: enrolments, error: enrolmentError } = await supabaseClient.from("training_enrolments").select("id,learner_email,programme_key,status,progress_percent").order("created_at", { ascending: false }).limit(200);
@@ -2657,34 +2757,124 @@ async function loadScholarshipWorkspace() {
             }));
         }
     }
+    await loadTrainingSessions();
+}
+
+
+async function loadTrainingSessions() {
+    const box = $("trainingSessionsList");
+    if (!box) return;
+    const { data, error } = await supabaseClient.from("training_sessions").select("id,session_title,programme_key,delivery_mode,starts_at,duration_minutes,zoom_url,learner_email:training_enrolments(learner_email)").order("starts_at", { ascending: true }).limit(250);
+    if (error) { box.innerHTML = `<p class="empty-state">${auditSafeText(error.message)}</p>`; return; }
+    if (!data?.length) { box.innerHTML = '<p class="empty-state">No published sessions yet.</p>'; return; }
+    box.innerHTML = data.map(s => {
+        const local = s.starts_at ? new Date(new Date(s.starts_at).getTime() + 60*60000).toISOString().slice(0,16) : "";
+        const learner = Array.isArray(s.learner_email) ? s.learner_email[0]?.learner_email : s.learner_email?.learner_email;
+        return `<div class="training-session-row" data-session-row="${auditSafeText(s.id)}"><div><strong>${auditSafeText(s.session_title)}</strong><small>${auditSafeText(learner || "Learner")} · ${auditSafeText(s.programme_key)} · ${auditSafeText(s.delivery_mode)}</small></div><label>New date/time (WAT)<input type="datetime-local" data-session-time value="${auditSafeText(local)}"></label><label>Zoom link<input type="url" data-session-zoom value="${auditSafeText(s.zoom_url || "")}" placeholder="https://zoom.us/…"></label><button type="button" class="secondary-button" data-reschedule-session="${auditSafeText(s.id)}">Save changes</button></div>`;
+    }).join("");
+    box.querySelectorAll("[data-reschedule-session]").forEach(button => button.addEventListener("click", async () => {
+        const row = button.closest("[data-session-row]"), value = row.querySelector("[data-session-time]").value;
+        if (!value) { alert("Choose a new date and time."); return; }
+        button.disabled = true; button.textContent = "Saving…";
+        const zoomUrl = row.querySelector("[data-session-zoom]").value.trim();
+        if (zoomUrl) { try { if (new URL(zoomUrl).protocol !== "https:") throw new Error(); } catch { alert("Enter a valid HTTPS Zoom link."); button.disabled = false; button.textContent = "Save changes"; return; } }
+        const { error: updateError } = await supabaseClient.from("training_sessions").update({ starts_at: new Date(`${value}:00+01:00`).toISOString(), zoom_url: zoomUrl || null }).eq("id", button.dataset.rescheduleSession);
+        if (updateError) { alert(updateError.message); button.disabled = false; button.textContent = "Save changes"; return; }
+        button.textContent = "Saved";
+    }));
 }
 
 async function saveTrainingResource(event) {
     event.preventDefault();
-    const feedback = $("trainingResourceFeedback"), button = event.submitter || event.currentTarget.querySelector("button[type=submit]");
-    const programmeKey = $("trainingResourceProgramme").value, title = $("trainingResourceTitle").value.trim(), mode = $("trainingResourceMode").value, url = $("trainingResourceUrl").value.trim(), date = $("trainingResourceDate").value;
+    const feedback = $("trainingResourceFeedback"), form = event.currentTarget, button = event.submitter || form.querySelector("button[type=submit]");
+    const title = $("trainingResourceTitle").value.trim(), mode = $("trainingResourceMode").value, url = $("trainingResourceUrl").value.trim(), date = $("trainingResourceDate").value;
+    const learnerId = $("trainingResourceLearner")?.value || "";
     let parsedUrl; try { parsedUrl = new URL(url); } catch { parsedUrl = null; }
-    if (!programmeKey || !title || !url || !parsedUrl || parsedUrl.protocol !== "https:") { feedback.textContent = "Complete the programme, title and a valid HTTPS URL."; return; }
+    if (!learnerId || !title || !url || !parsedUrl || parsedUrl.protocol !== "https:") { feedback.textContent = "Select an enrolled learner and enter a title and valid HTTPS URL."; return; }
     if (mode === "live_zoom" && !date) { feedback.textContent = "Choose the live session date and start time before publishing."; return; }
     button.disabled = true; feedback.textContent = "Publishing…";
-    const learnerId = $("trainingResourceLearner")?.value || "";
-    if (!learnerId) { feedback.textContent = "Select the individual learner before publishing this session or lesson."; return; }
-    const row = { programme_key: programmeKey, enrolment_id: learnerId, cohort_id: null, session_title: title, delivery_mode: mode, zoom_url: mode === "live_zoom" ? url : null, recording_url: mode === "recorded" ? url : null, starts_at: date ? new Date(date).toISOString() : null, duration_minutes: Number($("trainingResourceDuration")?.value || 60) };
-    const { error } = await supabaseClient.from("training_sessions").insert(row);
-    if (error) { feedback.textContent = error.message; button.disabled = false; return; }
-    if (mode === "recorded") {
-        const { error: lessonError } = await supabaseClient.from("training_lessons").insert({ programme_key: programmeKey, title, content_url: url, is_published: true });
-        if (lessonError) { feedback.textContent = "Session saved, but lesson publishing failed: " + lessonError.message; button.disabled = false; return; }
-    }
-    feedback.textContent = "Training resource published. Enrolled learners can now access it in My Training.";
-    event.currentTarget.reset(); button.disabled = false;
+    try {
+        const { data: enrolment, error: enrolmentError } = await supabaseClient.from("training_enrolments").select("id,programme_key,status").eq("id", learnerId).single();
+        if (enrolmentError) throw enrolmentError;
+        if (!enrolment || ["Cancelled","Completed"].includes(enrolment.status)) throw new Error("This learner's training enrolment is not available for publishing.");
+        const row = { programme_key: enrolment.programme_key, enrolment_id: enrolment.id, cohort_id: null, session_title: title, delivery_mode: mode, zoom_url: mode === "live_zoom" ? url : null, recording_url: mode === "recorded" ? url : null, starts_at: date ? new Date(`${date}:00+01:00`).toISOString() : null, duration_minutes: Number($("trainingResourceDuration")?.value || 60) };
+        const { error } = await supabaseClient.from("training_sessions").insert(row);
+        if (error) throw error;
+        if (mode === "recorded") {
+            const { error: lessonError } = await supabaseClient.from("training_lessons").insert({ programme_key: enrolment.programme_key, title, content_url: url, is_published: true });
+            if (lessonError) throw new Error("Session saved, but lesson publishing failed: " + lessonError.message);
+        }
+        feedback.textContent = "Training resource published. You can now select the next learner.";
+        form.reset();
+        const learnerSelect = $("trainingResourceLearner"); if (learnerSelect) learnerSelect.value = "";
+    } catch (error) { feedback.textContent = error.message || "Unable to publish training resource."; }
+    finally { button.disabled = false; }
+}
+
+function nexusWATIso(dateString, timeString) {
+    return new Date(`${dateString}T${timeString}:00+01:00`).toISOString();
+}
+
+async function loadTrainingHolidays() {
+    const box = $("trainingHolidayList");
+    if (!box) return;
+    const { data, error } = await supabaseClient.from("nigerian_public_holidays").select("holiday_date,name").order("holiday_date");
+    if (error) { box.textContent = "Holiday calendar unavailable. Apply the training scheduler database update."; return; }
+    box.innerHTML = data?.length ? "Excluded dates: " + data.map(h => `${auditSafeText(h.name)} (${auditSafeText(h.holiday_date)})`).join(" · ") : "No declared holidays recorded yet.";
+}
+
+async function addTrainingHoliday() {
+    const date = $("trainingHolidayDate")?.value, name = $("trainingHolidayName")?.value.trim();
+    if (!date || !name) { $("trainingScheduleFeedback").textContent = "Enter a holiday date and name."; return; }
+    const { error } = await supabaseClient.from("nigerian_public_holidays").upsert({ holiday_date: date, name, source: "Administrator declaration" }, { onConflict: "holiday_date" });
+    if (error) { $("trainingScheduleFeedback").textContent = error.message; return; }
+    $("trainingHolidayDate").value = ""; $("trainingHolidayName").value = "";
+    $("trainingScheduleFeedback").textContent = "Holiday saved. Future timetable generation will exclude this date.";
+    await loadTrainingHolidays();
+}
+
+async function generateTrainingSchedule() {
+    const learnerId = $("trainingResourceLearner")?.value, monthValue = $("trainingScheduleMonth")?.value, feedback = $("trainingScheduleFeedback"), button = $("generateTrainingSchedule");
+    if (!learnerId || !monthValue) { feedback.textContent = "Select an enrolled learner and month first."; return; }
+    button.disabled = true; feedback.textContent = "Generating timetable…";
+    try {
+        const { data: enrolment, error: eErr } = await supabaseClient.from("training_enrolments").select("id,programme_key,status").eq("id", learnerId).single();
+        if (eErr) throw eErr;
+        if (!enrolment || ["Cancelled","Completed"].includes(enrolment.status)) throw new Error("This learner is not eligible for a new timetable.");
+        const [year, month] = monthValue.split("-").map(Number), first = new Date(Date.UTC(year, month - 1, 1)), last = new Date(Date.UTC(year, month, 0));
+        const { data: holidays, error: hErr } = await supabaseClient.from("nigerian_public_holidays").select("holiday_date,name").gte("holiday_date", `${monthValue}-01`).lte("holiday_date", `${monthValue}-${String(last.getUTCDate()).padStart(2,"0")}`);
+        if (hErr) throw hErr;
+        const holidaySet = new Set((holidays || []).map(h => h.holiday_date));
+        const monthStartIso = new Date(Date.UTC(year, month - 1, 1)).toISOString();
+        const monthEndIso = new Date(Date.UTC(year, month, 1)).toISOString();
+        const { data: existingSessions, error: existingError } = await supabaseClient.from("training_sessions").select("starts_at").eq("enrolment_id", enrolment.id).gte("starts_at", monthStartIso).lt("starts_at", monthEndIso);
+        if (existingError) throw existingError;
+        const existingTimes = new Set((existingSessions || []).map(s => new Date(s.starts_at).getTime()));
+        const schedule = [];
+        for (let day = 1; day <= last.getUTCDate(); day++) {
+            const date = new Date(Date.UTC(year, month - 1, day)), weekday = date.getUTCDay();
+            const dayString = `${monthValue}-${String(day).padStart(2,"0")}`;
+            if (holidaySet.has(dayString)) continue;
+            if (weekday === 3) schedule.push({ dayString, title: "Live training session — Wednesday", time: "20:00" });
+            if (weekday === 5) schedule.push({ dayString, title: "Live training session — Friday", time: "20:00" });
+            if (weekday === 6) schedule.push({ dayString, title: "Live training session — Saturday", time: "11:00" });
+        }
+        if (!schedule.length) { feedback.textContent = "No sessions fall in this month after excluding declared holidays."; return; }
+        const rows = schedule.map(s => ({ programme_key: enrolment.programme_key, enrolment_id: enrolment.id, cohort_id: null, session_title: s.title, delivery_mode: "live_zoom", starts_at: nexusWATIso(s.dayString, s.time), duration_minutes: 60 })).filter(s => !existingTimes.has(new Date(s.starts_at).getTime()));
+        if (!rows.length) { feedback.textContent = "This learner already has sessions scheduled for that month; no duplicates were created."; return; }
+        const { error: insertError } = await supabaseClient.from("training_sessions").insert(rows);
+        if (insertError) throw insertError;
+        await supabaseClient.from("training_enrolments").update({ status: "Scheduled", updated_at: new Date().toISOString() }).eq("id", enrolment.id);
+        feedback.textContent = `${rows.length} sessions generated for ${monthValue}, excluding ${holidaySet.size} declared Nigerian public holiday(s). Add Zoom links to each session before sharing with learners.`;
+    } catch (error) { feedback.textContent = error.message || "Unable to generate the timetable."; }
+    finally { button.disabled = false; }
 }
 
 async function issueScholarshipCode(event) {
     event.preventDefault();
     if (!window.__nexusPrimaryAdmin) return;
     const feedback = $("scholarshipCodeFeedback"), button = $("issueScholarshipCode");
-    const email = $("scholarshipLearnerEmail").value.trim().toLowerCase(), programmeKey = $("scholarshipProgramme").value, expiry = $("scholarshipExpiry").value;
+    const email = $("scholarshipLearnerEmail").value.trim().toLowerCase(), programmeKey = $("scholarshipProgramme").value;
     if (!email || !programmeKey) { feedback.textContent = "Enter the learner email and programme."; return; }
     const { data: authData } = await supabaseClient.auth.getUser();
     const userId = authData?.user?.id;
@@ -2692,7 +2882,7 @@ async function issueScholarshipCode(event) {
     const random = new Uint8Array(8); crypto.getRandomValues(random);
     const code = "NEXUS-" + Array.from(random, b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
     button.disabled = true; feedback.textContent = "Generating code…";
-    const { error } = await supabaseClient.from("scholarship_codes").insert({ code, learner_email: email, programme_key: programmeKey, expires_at: expiry ? new Date(`${expiry}T23:59:59`).toISOString() : null, issued_by: userId });
+    const { error } = await supabaseClient.from("scholarship_codes").insert({ code, learner_email: email, programme_key: programmeKey, expires_at: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(), issued_by: userId });
     button.disabled = false;
     if (error) { feedback.textContent = error.message; return; }
     feedback.textContent = `Code created: ${code}. Copy it and send it directly to the assigned learner.`;
@@ -3085,6 +3275,10 @@ function attachEventListeners() {
     $("refreshScholarshipWorkspace")?.addEventListener("click", loadScholarshipWorkspace);
     $("scholarshipCodeForm")?.addEventListener("submit", issueScholarshipCode);
     $("trainingResourceForm")?.addEventListener("submit", saveTrainingResource);
+    $("generateTrainingSchedule")?.addEventListener("click", generateTrainingSchedule);
+    $("addTrainingHoliday")?.addEventListener("click", addTrainingHoliday);
+    loadTrainingHolidays();
+    if ($("trainingScheduleMonth") && !$("trainingScheduleMonth").value) $("trainingScheduleMonth").value = new Date().toISOString().slice(0,7);
     $("teamInviteForm")?.addEventListener("submit", inviteTeamMember);
     $("teamInviteRole")?.addEventListener("change", () => { $("teamPermissionFields").hidden = $("teamInviteRole").value === "administrator"; });
 

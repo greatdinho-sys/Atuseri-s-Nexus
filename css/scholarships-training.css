@@ -70,3 +70,54 @@
 .learning-catalogue-note{margin:0 0 10px;padding:10px 12px;border:1px solid #e5e9ef;border-radius:8px;background:#f7f9fa;color:#687789;font-size:11px;line-height:1.5}
 .training-programme-preview{grid-template-columns:minmax(0,1fr) auto!important;}
 .programme-preview-price{color:#43866a;font-size:12px;font-weight:800;white-space:nowrap}
+
+
+/* Premium scholarship decision pop-out */
+.scholarship-decision-overlay{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:22px;background:rgba(12,24,40,.62);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);opacity:1;animation:scholarshipOverlayIn .18s ease-out}
+.scholarship-decision-overlay[hidden]{display:none!important}
+.scholarship-decision-dialog{position:relative;width:min(100%,560px);max-height:min(90vh,780px);overflow:auto;padding:38px 40px 32px;border:1px solid rgba(255,255,255,.7);border-radius:24px;background:linear-gradient(145deg,#fff 0%,#f8fafc 100%);box-shadow:0 28px 90px rgba(5,18,36,.3);animation:scholarshipDialogIn .24s cubic-bezier(.2,.8,.2,1)}
+.scholarship-decision-close{position:absolute;right:19px;top:17px;width:38px;height:38px;border:0;border-radius:50%;background:#eef2f6;color:#506176;font-size:25px;line-height:1;cursor:pointer;transition:.2s}
+.scholarship-decision-close:hover{background:#e1e8ef;transform:rotate(90deg)}
+.scholarship-decision-mark{display:grid;place-items:center;width:58px;height:58px;margin-bottom:20px;border-radius:18px;background:#e8f2ed;color:#26734f;font-size:23px}
+.scholarship-decision-mark.is-rejection{background:#fff0ee;color:#bd4a43}
+.scholarship-decision-eyebrow{color:#8a96a5;font-size:10px;font-weight:800;letter-spacing:1.7px}
+.scholarship-decision-dialog h2{margin:9px 0 8px;color:#172b43;font-size:27px;line-height:1.2;font-weight:800}
+.scholarship-decision-subtitle{margin:0 0 21px;color:#68788b;font-size:13px;line-height:1.65}
+.scholarship-decision-learner{margin:0 0 22px;padding:13px 15px;border:1px solid #e4eaf0;border-radius:12px;background:#f5f8fb;color:#30445a;font-size:12px;font-weight:700;overflow-wrap:anywhere}
+.scholarship-decision-dialog label{display:block;margin:0 0 9px;color:#30445a;font-size:12px;font-weight:800}
+.scholarship-decision-dialog textarea{display:block;width:100%;min-height:132px;padding:14px 15px;border:1px solid #d9e1e9;border-radius:13px;outline:none;background:#fff;color:#24364b;font:inherit;font-size:13px;line-height:1.6;resize:vertical;transition:border-color .2s,box-shadow .2s}
+.scholarship-decision-dialog textarea:focus{border-color:#8aa99a;box-shadow:0 0 0 4px rgba(65,126,96,.1)}
+.scholarship-decision-footnote{margin:9px 0 0;color:#8a96a5;font-size:11px;line-height:1.5}
+.scholarship-decision-error{margin:12px 0 0;padding:10px 12px;border-radius:9px;background:#fff0ee;color:#ad3932;font-size:12px}
+.scholarship-decision-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:25px}
+.scholarship-decision-actions button{min-height:43px;padding:0 19px;border-radius:10px;font-weight:800}
+body.scholarship-modal-open{overflow:hidden}
+.scholarship-expiry-hint{align-self:center;color:#8a6b32;font-size:11px;font-weight:700}
+@keyframes scholarshipOverlayIn{from{opacity:0}to{opacity:1}}
+@keyframes scholarshipDialogIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:600px){.scholarship-decision-overlay{padding:12px}.scholarship-decision-dialog{padding:30px 22px 23px;border-radius:19px}.scholarship-decision-dialog h2{font-size:23px}.scholarship-decision-actions{flex-direction:column-reverse}.scholarship-decision-actions button{width:100%}}
+
+
+/* Elegant, non-blocking decision confirmation; never use browser alert dialogs. */
+.scholarship-decision-toast{position:fixed;z-index:10060;right:26px;bottom:26px;display:flex;align-items:center;gap:12px;width:min(440px,calc(100vw - 32px));padding:15px 16px;border:1px solid #dce9e1;border-radius:15px;background:rgba(255,255,255,.97);box-shadow:0 16px 48px rgba(13,35,54,.18);color:#294438;font-size:13px;font-weight:650;line-height:1.5;opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .22s ease,transform .22s ease;backdrop-filter:blur(12px)}
+.scholarship-decision-toast.is-visible{opacity:1;transform:translateY(0);pointer-events:auto}
+.scholarship-decision-toast.is-warning{border-color:#f0dfb8;color:#73551d}
+.scholarship-toast-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:11px;background:#e9f5ed;color:#28764c;font-size:16px}
+.scholarship-decision-toast.is-warning .scholarship-toast-icon{background:#fff4dc;color:#a97819}
+.scholarship-decision-toast button{margin-left:auto;border:0;background:transparent;color:#81909d;font-size:22px;line-height:1;cursor:pointer}
+@media(max-width:600px){.scholarship-decision-toast{right:16px;bottom:16px}}
+
+.training-scheduler-panel{margin-top:14px;padding:15px;border:1px solid #dce5e9;border-radius:11px;background:#fbfcfd}
+.training-scheduler-panel h4{margin:0 0 6px}.training-scheduler-panel p{font-size:11px;color:#697789}
+.training-scheduler-panel>label,.training-holiday-entry label{display:block;margin:9px 0 5px;font-size:11px;font-weight:700}
+.training-scheduler-panel input,.training-holiday-entry input{min-height:36px;padding:8px;border:1px solid #d8dfe6;border-radius:7px;background:#fff;color:#17243a}
+.training-scheduler-panel>input{display:block;margin-bottom:10px}
+.training-holiday-entry{display:grid;grid-template-columns:1fr 1.2fr auto;gap:8px;align-items:end;margin-top:14px;padding-top:12px;border-top:1px solid #e7ebef}
+.training-holiday-entry label{grid-column:1/-1}
+.training-session-row{display:grid;grid-template-columns:minmax(150px,1fr) minmax(190px,.8fr) auto;gap:10px;align-items:center;padding:11px;border-bottom:1px solid #edf0f3}
+.training-session-row strong,.training-session-row small{display:block}.training-session-row small{font-size:10px;color:#788596;margin-top:4px}
+.training-session-row label{font-size:10px;color:#657386}.training-session-row input{display:block;width:100%;margin-top:4px;padding:7px;border:1px solid #d8dfe6;border-radius:7px}
+@media(max-width:650px){.training-holiday-entry,.training-session-row{grid-template-columns:1fr}.training-holiday-entry label{grid-column:auto}}
+
+.training-session-row{grid-template-columns:minmax(140px,1fr) minmax(175px,.8fr) minmax(175px,.8fr) auto}
+@media(max-width:760px){.training-session-row{grid-template-columns:1fr}}

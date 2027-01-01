@@ -550,7 +550,7 @@
 
         <!-- SCHOLARSHIPS AND TRAINING -->
         <section class="dashboard-section" id="scholarships">
-            <div class="page-heading"><div><span class="section-eyebrow">LEARNING & ACCESS</span><h1>Scholarships & Training</h1><p>Issue individual scholarship codes, review requests and manage the training programme catalogue.</p></div><button class="secondary-button" id="refreshScholarshipWorkspace" type="button"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
+            <div class="page-heading"><div><span class="section-eyebrow">LEARNING & ACCESS</span><h1>Scholarships & Training</h1><p>Issue individual scholarship codes, review requests and manage learner training access.</p></div><button class="secondary-button" id="refreshScholarshipWorkspace" type="button"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
             <div class="learning-admin-launchers"><button type="button" data-learning-open="scholarship"><span>01</span><strong>Scholarship management</strong><small>Issue codes and review requests</small><b>Open workspace →</b></button><button type="button" data-learning-open="training"><span>02</span><strong>Training management</strong><small>Programmes, sessions and learner schedules</small><b>Open workspace →</b></button></div>
             <div class="learning-modal-backdrop" id="learningAdminModal" hidden><section class="learning-modal" role="dialog" aria-modal="true" aria-labelledby="learningModalTitle"><header><div><span class="section-eyebrow">LEARNING & ACCESS</span><h2 id="learningModalTitle">Workspace</h2></div><button type="button" id="closeLearningAdminModal" aria-label="Close">×</button></header><div id="learningModalContent"></div></section></div>
             <div class="scholarship-admin-grid" id="scholarshipAdminContent">
@@ -559,7 +559,7 @@
                     <form id="scholarshipCodeForm" class="scholarship-admin-form">
                         <label for="scholarshipLearnerEmail">Learner email address</label><input id="scholarshipLearnerEmail" type="email" required placeholder="learner@example.com">
                         <label for="scholarshipProgramme">Training programme</label><select id="scholarshipProgramme" required></select>
-                        <label for="scholarshipExpiry">Expiry date (optional)</label><input id="scholarshipExpiry" type="date">
+                        <p class="scholarship-expiry-hint">Each scholarship code expires automatically after 5 days if it has not been redeemed.</p>
                         <button class="primary-button" id="issueScholarshipCode" type="submit"><i class="fa-solid fa-key"></i> Generate unique code</button>
                         <p id="scholarshipCodeFeedback" class="settings-note" role="status"></p>
                     </form>
@@ -575,13 +575,22 @@
             </article>
             <article class="dashboard-panel scholarship-panel training-admin-panel" id="trainingAdminContent">
                 <div class="panel-heading"><div><h3>Training programmes</h3><p>Manage programme descriptions, prices and durations. Training is assigned to individual learners, with live Zoom and recorded lessons.</p></div></div>
-                <div id="trainingProgrammesList" class="training-programme-list"><p class="empty-state">Loading training programmes…</p></div>
+                
                 <div class="training-resource-grid individual-training-grid">
-                    <form id="trainingResourceForm" class="scholarship-admin-form"><h4>Publish a lesson or session</h4><label for="trainingResourceProgramme">Programme</label><select id="trainingResourceProgramme" required></select><label for="trainingResourceTitle">Title</label><input id="trainingResourceTitle" required maxlength="180" placeholder="Lesson or session title"><label for="trainingResourceMode">Delivery format</label><select id="trainingResourceMode"><option value="live_zoom">Live Zoom session</option><option value="recorded">Recorded lesson</option></select><label for="trainingResourceLearner">Individual learner</label><select id="trainingResourceLearner" required><option value="">Select an enrolled learner</option></select><label for="trainingResourceUrl">Zoom or recording URL</label><input id="trainingResourceUrl" type="url" required placeholder="https://..."><label for="trainingResourceDate">Session date and start time</label><input id="trainingResourceDate" type="datetime-local"><label for="trainingResourceDuration">Session length</label><select id="trainingResourceDuration"><option value="60">1 hour</option><option value="90">1 hour 30 minutes</option><option value="120">2 hours</option></select><button class="primary-button" type="submit">Publish training resource</button><p id="trainingResourceFeedback" class="settings-note" role="status"></p></form>
+                    <form id="trainingResourceForm" class="scholarship-admin-form"><h4>Publish a lesson or session</h4><p class="settings-note" id="trainingResourceProgrammeLabel">The learner’s selected programme will populate automatically.</p><label for="trainingResourceTitle">Title</label><input id="trainingResourceTitle" required maxlength="180" placeholder="Lesson or session title"><label for="trainingResourceMode">Delivery format</label><select id="trainingResourceMode"><option value="live_zoom">Live Zoom session</option><option value="recorded">Recorded lesson</option></select><label for="trainingResourceLearner">Individual learner</label><select id="trainingResourceLearner" required><option value="">Select an enrolled learner</option></select><label for="trainingResourceUrl">Zoom or recording URL</label><input id="trainingResourceUrl" type="url" required placeholder="https://..."><label for="trainingResourceDate">Session date and start time</label><input id="trainingResourceDate" type="datetime-local"><label for="trainingResourceDuration">Session length</label><select id="trainingResourceDuration"><option value="60">1 hour</option><option value="90">1 hour 30 minutes</option><option value="120">2 hours</option></select><button class="primary-button" type="submit">Publish training resource</button><p id="trainingResourceFeedback" class="settings-note" role="status"></p></form>
+                    <section class="training-scheduler-panel" aria-labelledby="trainingSchedulerTitle">
+                      <h4 id="trainingSchedulerTitle">Generate monthly live timetable</h4>
+                      <p>Wednesday and Friday, 8:00–9:00 PM; Saturday, 11:00 AM–12:00 PM (Nigeria time).</p>
+                      <label for="trainingScheduleMonth">Month</label><input id="trainingScheduleMonth" type="month">
+                      <button type="button" class="primary-button" id="generateTrainingSchedule">Generate for selected learner</button>
+                      <p id="trainingScheduleFeedback" class="settings-note" role="status"></p>
+                      <div class="training-holiday-entry"><label for="trainingHolidayDate">Declared Nigerian public holiday</label><input id="trainingHolidayDate" type="date"><input id="trainingHolidayName" maxlength="120" placeholder="Holiday name"><button type="button" class="secondary-button" id="addTrainingHoliday">Add holiday</button></div>
+                      <div id="trainingHolidayList" class="settings-note"></div>
+                    </section>
                 </div>
-                <div class="training-enrolment-management"><h4>Training learner enrolments</h4><p>Manage each learner’s training schedule and progress individually.</p><div id="trainingEnrolmentsList" class="training-programme-list"><p class="empty-state">Loading enrolments…</p></div></div>
+                <div class="training-enrolment-management"><h4>Training learner enrolments</h4><p>Manage each learner’s training schedule and progress individually.</p><div id="trainingEnrolmentsList" class="training-programme-list"><p class="empty-state">Loading enrolments…</p></div><h4>Published sessions · reschedule individually</h4><div id="trainingSessionsList" class="training-programme-list"><p class="empty-state">Loading sessions…</p></div></div>
             </article>
-            <p class="settings-note scholarship-setup-note">Setup required: apply <code>supabase/migrations/202612310001_scholarships_and_training.sql</code> and deploy <code>submit-scholarship-request</code> before using these controls.</p>
+            <p class="settings-note scholarship-setup-note">Database update required: apply <code>supabase/migrations/202701010003_training_scheduler_and_scholarship_revocation.sql</code> before using revocation and scheduling.</p>
         </section>
 
         <!-- AUDIT LOG -->
